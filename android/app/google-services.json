@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "760131458678-ajh4ppuikpptc3f1kj1addsiqa6ko9fu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.slawek.grelich.akwarium",
+            "certificate_hash": "1d4bc40477d567e9dc9b5e53ad282b362581210b"
+          }
+        },
+        {
           "client_id": "760131458678-f90k1ij538ack72hdlqpckk8o51qboum.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

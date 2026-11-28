@@ -34,14 +34,17 @@ class AuthService {
   AuthService({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
+    GoogleSignIn? googleSignIn,
     this._preferences,
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-       _firestore = firestore ?? FirebaseFirestore.instance;
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _googleSignIn =
+        googleSignIn ?? googleSignInForPlatform(defaultTargetPlatform);
 
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
   final SharedPreferences? _preferences;
-  static Future<void>? _googleSignInInitialization;
+  final GoogleSignIn _googleSignIn;
   static const _googleServerClientId =
       '760131458678-o12l0h1a3huqdvrutfnrrhrgpnrhhb3n.apps.googleusercontent.com';
   static const _googleIosClientId = String.fromEnvironment(
@@ -49,6 +52,18 @@ class AuthService {
   );
 
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
+
+  @visibleForTesting
+  static GoogleSignIn googleSignInForPlatform(TargetPlatform platform) =>
+      GoogleSignIn(
+        clientId: platform == TargetPlatform.iOS ||
+                platform == TargetPlatform.macOS
+            ? _googleIosClientId
+            : null,
+        serverClientId: platform == TargetPlatform.android
+            ? _googleServerClientId
+            : null,
+      );
 
   Future<UserCredential?> signInWithGoogle() async {
     var stage = 'google.start';
@@ -67,11 +82,17 @@ class AuthService {
           );
         }
 
-        stage = 'google.initialize';
-        await _ensureGoogleSignInInitialized();
-        stage = 'google.authenticate';
-        final googleAccount = await GoogleSignIn.instance.authenticate();
-        final idToken = googleAccount.authentication.idToken;
+        stage = 'google.signIn';
+        final googleAccount = await _googleSignIn.signIn();
+        if (googleAccount == null) {
+          debugPrint('Google Sign-In was canceled by the user at stage=$stage');
+          return null;
+        }
+
+        stage = 'google.authentication';
+        final googleAuthentication = await googleAccount.authentication;
+        final idToken = googleAuthentication.idToken;
+        final accessToken = googleAuthentication.accessToken;
         if (idToken == null || idToken.isEmpty) {
           throw const AuthException(
             'Google Sign-In is not configured for this app.',
@@ -82,7 +103,10 @@ class AuthService {
 
         stage = 'firebase.signInWithCredential';
         credential = await _firebaseAuth.signInWithCredential(
-          GoogleAuthProvider.credential(idToken: idToken),
+          googleCredential(
+            idToken: idToken,
+            accessToken: accessToken,
+          ),
         );
       }
 
@@ -97,29 +121,6 @@ class AuthService {
         }
       }
       return credential;
-    } on GoogleSignInException catch (error, stackTrace) {
-      debugPrint(
-        'Google Sign-In failed: stage=$stage, '
-        'code=${error.code.name}, description=${error.description}, '
-        'details=${error.details}\n$stackTrace',
-      );
-      final code = switch (error.code) {
-        GoogleSignInExceptionCode.clientConfigurationError ||
-        GoogleSignInExceptionCode.providerConfigurationError =>
-          'google-sign-in-configuration',
-        GoogleSignInExceptionCode.uiUnavailable => 'google-sign-in-unsupported',
-        _ => 'google-sign-in-failed',
-      };
-      throw AuthException(
-        'Google sign-in failed.',
-        code: code,
-        diagnosticStage: stage,
-        diagnosticCode: error.code.name,
-        diagnosticMessage:
-            'description=${error.description ?? 'null'}\n'
-            'details=${error.details ?? 'null'}',
-        diagnosticStackTrace: stackTrace,
-      );
     } on PlatformException catch (error, stackTrace) {
       debugPrint(
         'Google Sign-In platform error: stage=$stage, code=${error.code}, '
@@ -189,33 +190,14 @@ class AuthService {
     }
   }
 
-  Future<void> _ensureGoogleSignInInitialized() async {
-    var initialization = _googleSignInInitialization;
-    if (initialization == null) {
-      final iosClientId = _googleIosClientId.trim();
-      final serverClientId = _googleServerClientId.trim();
-      initialization = GoogleSignIn.instance.initialize(
-        clientId:
-            (defaultTargetPlatform == TargetPlatform.iOS ||
-                    defaultTargetPlatform == TargetPlatform.macOS) &&
-                iosClientId.isNotEmpty
-            ? iosClientId
-            : null,
-        serverClientId: defaultTargetPlatform == TargetPlatform.android
-            ? serverClientId
-            : null,
-      );
-      _googleSignInInitialization = initialization;
-    }
-    try {
-      await initialization;
-    } on Object {
-      if (identical(_googleSignInInitialization, initialization)) {
-        _googleSignInInitialization = null;
-      }
-      rethrow;
-    }
-  }
+  @visibleForTesting
+  static OAuthCredential googleCredential({
+    required String idToken,
+    required String? accessToken,
+  }) => GoogleAuthProvider.credential(
+    idToken: idToken,
+    accessToken: accessToken,
+  );
 
   Future<void> _updateGoogleUserIdentity(User user) async {
     try {
@@ -327,14 +309,10 @@ class AuthService {
   Future<void> signOut() async {
     try {
       await _firebaseAuth.signOut();
-      final googleInitialization = _googleSignInInitialization;
-      if (googleInitialization != null) {
-        try {
-          await googleInitialization;
-          await GoogleSignIn.instance.signOut();
-        } on Object catch (error, stackTrace) {
-          debugPrint('Google Sign-In sign-out failed: $error\n$stackTrace');
-        }
+      try {
+        await _googleSignIn.signOut();
+      } on Object catch (error, stackTrace) {
+        debugPrint('Google Sign-In sign-out failed: $error\n$stackTrace');
       }
       final preferences = _preferences ?? await SharedPreferences.getInstance();
       await preferences.setBool('is_pro_active', false);
