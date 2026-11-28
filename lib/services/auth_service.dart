@@ -13,14 +13,18 @@ class AuthException implements Exception {
   const AuthException(
     this.message, {
     this.code,
+    this.diagnosticStage,
     this.diagnosticCode,
     this.diagnosticMessage,
+    this.diagnosticStackTrace,
   });
 
   final String message;
   final String? code;
+  final String? diagnosticStage;
   final String? diagnosticCode;
   final String? diagnosticMessage;
+  final StackTrace? diagnosticStackTrace;
 
   @override
   String toString() => message;
@@ -47,9 +51,11 @@ class AuthService {
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
 
   Future<UserCredential?> signInWithGoogle() async {
+    var stage = 'google.start';
     try {
       final UserCredential credential;
       if (kIsWeb) {
+        stage = 'firebase.signInWithPopup';
         credential = await _firebaseAuth.signInWithPopup(GoogleAuthProvider());
       } else {
         if (defaultTargetPlatform != TargetPlatform.android &&
@@ -61,16 +67,20 @@ class AuthService {
           );
         }
 
+        stage = 'google.initialize';
         await _ensureGoogleSignInInitialized();
+        stage = 'google.authenticate';
         final googleAccount = await GoogleSignIn.instance.authenticate();
         final idToken = googleAccount.authentication.idToken;
         if (idToken == null || idToken.isEmpty) {
           throw const AuthException(
             'Google Sign-In is not configured for this app.',
             code: 'google-sign-in-configuration',
+            diagnosticStage: 'google.idToken',
           );
         }
 
+        stage = 'firebase.signInWithCredential';
         credential = await _firebaseAuth.signInWithCredential(
           GoogleAuthProvider.credential(idToken: idToken),
         );
@@ -87,10 +97,11 @@ class AuthService {
         }
       }
       return credential;
-    } on GoogleSignInException catch (error) {
-      if (error.code == GoogleSignInExceptionCode.canceled) return null;
+    } on GoogleSignInException catch (error, stackTrace) {
       debugPrint(
-        'Google Sign-In failed: code=${error.code.name}, message=$error',
+        'Google Sign-In failed: stage=$stage, '
+        'code=${error.code.name}, description=${error.description}, '
+        'details=${error.details}\n$stackTrace',
       );
       final code = switch (error.code) {
         GoogleSignInExceptionCode.clientConfigurationError ||
@@ -102,61 +113,78 @@ class AuthService {
       throw AuthException(
         'Google sign-in failed.',
         code: code,
+        diagnosticStage: stage,
         diagnosticCode: error.code.name,
-        diagnosticMessage: error.toString(),
+        diagnosticMessage:
+            'description=${error.description ?? 'null'}\n'
+            'details=${error.details ?? 'null'}',
+        diagnosticStackTrace: stackTrace,
       );
-    } on PlatformException catch (error) {
+    } on PlatformException catch (error, stackTrace) {
       debugPrint(
-        'Google Sign-In platform error: code=${error.code}, '
-        'message=${error.message}, details=${error.details}',
+        'Google Sign-In platform error: stage=$stage, code=${error.code}, '
+        'message=${error.message}, details=${error.details}\n$stackTrace',
       );
       throw AuthException(
         'Google sign-in failed.',
         code: 'google-sign-in-failed',
+        diagnosticStage: stage,
         diagnosticCode: error.code,
         diagnosticMessage: error.message ?? error.toString(),
+        diagnosticStackTrace: stackTrace,
       );
-    } on FirebaseAuthException catch (error) {
+    } on FirebaseAuthException catch (error, stackTrace) {
       if (error.code == 'popup-closed-by-user') return null;
       debugPrint(
-        'Firebase Google credential exchange failed: '
-        'code=${error.code}, message=${error.message}',
+        'Firebase Google credential exchange failed: stage=$stage, '
+        'code=${error.code}, message=${error.message}\n$stackTrace',
       );
       if (error.code == 'operation-not-allowed') {
         throw AuthException(
           'Google Sign-In is not configured for this app.',
           code: 'google-sign-in-configuration',
+          diagnosticStage: stage,
           diagnosticCode: error.code,
           diagnosticMessage: error.message,
+          diagnosticStackTrace: stackTrace,
         );
       }
       throw AuthException(
         _messageForCode(error.code),
         code: error.code,
+        diagnosticStage: stage,
         diagnosticCode: error.code,
         diagnosticMessage: error.message,
+        diagnosticStackTrace: stackTrace,
       );
     } on AuthException catch (error, stackTrace) {
       debugPrint(
         'Google Sign-In configuration/auth error: code=${error.code}, '
+        'stage=${error.diagnosticStage ?? stage}, '
         'message=${error.diagnosticMessage ?? error.message}\n$stackTrace',
       );
       rethrow;
-    } on UnsupportedError catch (error) {
-      debugPrint('Google Sign-In unavailable on this platform: $error');
+    } on UnsupportedError catch (error, stackTrace) {
+      debugPrint(
+        'Google Sign-In unavailable: stage=$stage, error=$error\n$stackTrace',
+      );
       throw AuthException(
         'Google Sign-In is not supported on this platform.',
         code: 'google-sign-in-unsupported',
+        diagnosticStage: stage,
         diagnosticCode: 'UnsupportedError',
         diagnosticMessage: error.toString(),
+        diagnosticStackTrace: stackTrace,
       );
     } on Object catch (error, stackTrace) {
       debugPrint('Google Sign-In failed unexpectedly: $error\n$stackTrace');
       throw AuthException(
         'Google Sign-In failed.',
         code: 'google-sign-in-failed',
+        diagnosticStage: stage,
         diagnosticCode: error.runtimeType.toString(),
         diagnosticMessage: error.toString(),
+        diagnosticStackTrace: stackTrace,
       );
     }
   }

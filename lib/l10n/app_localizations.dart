@@ -200,6 +200,24 @@ abstract class AppLocalizations {
   /// **'Logowanie Google wymaga włączenia dostawcy Google w Firebase Authentication, odcisków SHA podpisu Androida i identyfikatora klienta OAuth web. Dla iOS skonfiguruj klienta OAuth i schemat URL.'**
   String get googleConfigurationHint;
 
+  /// No description provided for @googleDiagnosticTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnostyka logowania Google'**
+  String get googleDiagnosticTitle;
+
+  /// No description provided for @googleDiagnosticCopy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kopiuj diagnostykę'**
+  String get googleDiagnosticCopy;
+
+  /// No description provided for @googleDiagnosticCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnostyka została skopiowana.'**
+  String get googleDiagnosticCopied;
+
   /// No description provided for @forgotPassword.
   ///
   /// In pl, this message translates to:

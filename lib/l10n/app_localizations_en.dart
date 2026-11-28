@@ -66,6 +66,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Google login requires an enabled Google provider in Firebase Authentication, the Android signing SHA fingerprints, and a web OAuth client ID. For iOS, configure the iOS OAuth client and URL scheme.';
 
   @override
+  String get googleDiagnosticTitle => 'Google Sign-In diagnostics';
+
+  @override
+  String get googleDiagnosticCopy => 'Copy diagnostics';
+
+  @override
+  String get googleDiagnosticCopied => 'Diagnostics copied.';
+
+  @override
   String get forgotPassword => 'Forgot password?';
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'dart:async';
 
@@ -30,6 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   String? _errorMessage;
+  String? _googleDiagnostic;
   ReferralCodeValidation? _referralValidation;
   Timer? _referralValidationTimer;
 
@@ -256,6 +258,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                               label: Text(l10n.signInWithGoogle),
                             ),
+                            if (_googleDiagnostic != null) ...[
+                              const SizedBox(height: 12),
+                              _GoogleSignInDiagnosticPanel(
+                                message: _googleDiagnostic!,
+                                onCopy: () =>
+                                    _copyGoogleDiagnostic(_googleDiagnostic!),
+                              ),
+                            ],
                           ],
                           if (!_isRegistering) ...[
                             const SizedBox(height: 8),
@@ -399,6 +409,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
       _isGoogleLoading = true;
       _errorMessage = null;
+      _googleDiagnostic = null;
     });
 
     try {
@@ -407,22 +418,30 @@ class _LoginScreenState extends State<LoginScreen> {
       await Navigator.of(context).pushReplacementNamed('/dashboard');
     } on AuthException catch (error) {
       debugPrint(
-        'Google sign-in UI received error: code=${error.code}, '
+        'Google sign-in UI received error: stage=${error.diagnosticStage}, '
+        'code=${error.code}, '
         'diagnosticCode=${error.diagnosticCode}, '
-        'message=${error.diagnosticMessage ?? error.message}',
+        'message=${error.diagnosticMessage ?? error.message}'
+        '\n${error.diagnosticStackTrace ?? StackTrace.empty}',
       );
       if (!mounted) return;
       final message = _authErrorMessage(error);
-      setState(() => _errorMessage = message);
-      _showMessage(message, error: true);
+      setState(() {
+        _errorMessage = null;
+        _googleDiagnostic = message;
+      });
+      _showGoogleDiagnostic(message);
     } on Object catch (error, stackTrace) {
       debugPrint('Google sign-in screen failed: $error\n$stackTrace');
       if (!mounted) return;
       final message =
           '${AppLocalizations.of(context)!.googleSignInFailed}'
           '\n[unexpected] $error';
-      setState(() => _errorMessage = message);
-      _showMessage(message, error: true);
+      setState(() {
+        _errorMessage = null;
+        _googleDiagnostic = message;
+      });
+      _showGoogleDiagnostic(message);
     } finally {
       if (mounted) {
         setState(() {
@@ -431,6 +450,23 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  void _showGoogleDiagnostic(String message) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _showMessage(message, error: true);
+    });
+  }
+
+  Future<void> _copyGoogleDiagnostic(String message) async {
+    await Clipboard.setData(ClipboardData(text: message));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.googleDiagnosticCopied),
+      ),
+    );
   }
 
   void _onReferralCodeChanged(String value) {
@@ -504,11 +540,21 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showMessage(String message, {bool error = false}) {
+    if (error) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red.shade700,
+            duration: const Duration(seconds: 20),
+          ),
+        );
+      return;
+    }
     context.showAppSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? Colors.red.shade700 : null,
-      ),
+      SnackBar(content: Text(message), backgroundColor: null),
     );
   }
 
@@ -530,8 +576,74 @@ class _LoginScreenState extends State<LoginScreen> {
     };
     final code = error.diagnosticCode ?? error.code;
     final details = error.diagnosticMessage?.trim();
-    if (code == null && (details == null || details.isEmpty)) return localized;
-    return '$localized\n[${code ?? 'unknown'}]${details == null || details.isEmpty ? '' : ' $details'}';
+    final stage = error.diagnosticStage ?? 'unknown';
+    final stackTrace = error.diagnosticStackTrace;
+    if (code == null &&
+        (details == null || details.isEmpty) &&
+        stackTrace == null) {
+      return localized;
+    }
+    return '$localized'
+        '\nstage: $stage'
+        '\ncode: ${code ?? 'unknown'}'
+        '${details == null || details.isEmpty ? '' : '\nmessage: $details'}'
+        '${stackTrace == null ? '' : '\nstackTrace:\n$stackTrace'}';
+  }
+}
+
+class _GoogleSignInDiagnosticPanel extends StatelessWidget {
+  const _GoogleSignInDiagnosticPanel({
+    required this.message,
+    required this.onCopy,
+  });
+
+  final String message;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.bug_report_outlined, color: scheme.onErrorContainer),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.googleDiagnosticTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: scheme.onErrorContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.googleDiagnosticCopy,
+                  onPressed: onCopy,
+                  icon: const Icon(Icons.copy_outlined),
+                  color: scheme.onErrorContainer,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              message,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.onErrorContainer,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

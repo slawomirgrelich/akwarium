@@ -65,6 +65,15 @@ class AppLocalizationsPl extends AppLocalizations {
       'Logowanie Google wymaga włączenia dostawcy Google w Firebase Authentication, odcisków SHA podpisu Androida i identyfikatora klienta OAuth web. Dla iOS skonfiguruj klienta OAuth i schemat URL.';
 
   @override
+  String get googleDiagnosticTitle => 'Diagnostyka logowania Google';
+
+  @override
+  String get googleDiagnosticCopy => 'Kopiuj diagnostykę';
+
+  @override
+  String get googleDiagnosticCopied => 'Diagnostyka została skopiowana.';
+
+  @override
   String get forgotPassword => 'Zapomniałeś hasła?';
 
   @override
