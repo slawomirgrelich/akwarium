@@ -54,6 +54,10 @@
   "passwordsMustMatch": "Passwords must match.",
   "yourDashboard": "Your Dashboard",
   "dashboardSubtitle": "Everything important for your aquarium.",
+  "appUpdateTitle": "A new version is available",
+  "appUpdateDescription": "Update Aquarist PRO to get the latest fixes and improvements.",
+  "laterAction": "Later",
+  "updateNowAction": "Update",
   "helloUser": "Hello, Slawek! 👋",
   "noNewNotifications": "No new notifications",
   "aquariumStatus": "Aquarium status",
@@ -597,6 +601,16 @@
   ,"reminderTaskFilterClean": "Clean filter"
   ,"reminderTaskWaterTest": "Water test"
   ,"reminderTaskFertilizer": "Fertilizing"
+  ,"quickFertilizing": "Fertilizing"
+  ,"quickFertilizingSubtitle": "Add a dose to the active aquarium"
+  ,"repeatLastFertilizing": "Repeat last fertilizing"
+  ,"repeatLastFertilizingSubtitle": "Open a form with the previous product and dose"
+  ,"fertilizerProductLabel": "Fertilizer / product"
+  ,"fertilizerDoseLabel": "Dose"
+  ,"fertilizerUnitLabel": "Unit"
+  ,"fertilizerProductRequired": "Enter the fertilizer or product name."
+  ,"noPreviousFertilizingEntry": "This aquarium has no previous fertilizing entry."
+  ,"fertilizingEntryAdded": "Fertilizing entry added."
   ,"reminderTaskCustom": "Custom task"
   ,"scheduledAquariumTaskNotification": "Scheduled aquarium task"
   ,"localNotificationScheduleFailed": "Could not schedule the notification."
@@ -779,6 +793,7 @@
   ,"adminTicketsTab": "Tickets"
   ,"adminUsersTab": "Users"
   ,"adminPartnersTab": "Partners"
+  ,"adminSubscriptionsTab": "Subscriptions"
   ,"adminSortUsers": "Sort users"
   ,"adminSortLastActive": "Recently active"
   ,"adminSortNewest": "Recently registered"
@@ -827,6 +842,39 @@
   ,"adminExpiryDate": "Expires: {date}"
   ,"@adminExpiryDate": {"placeholders": {"date": {"type": "String"}}}
   ,"adminNoExpiry": "No expiry"
+  ,"adminSubscriptionsAll": "All ({count})"
+  ,"@adminSubscriptionsAll": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminSubscriptionsMonthly": "Monthly · {active}/{count}"
+  ,"@adminSubscriptionsMonthly": {"placeholders": {"active": {"type": "int"}, "count": {"type": "int"}}}
+  ,"adminSubscriptionsYearly": "Yearly · {active}/{count}"
+  ,"@adminSubscriptionsYearly": {"placeholders": {"active": {"type": "int"}, "count": {"type": "int"}}}
+  ,"adminSubscriptionsExpiring": "Expires in 7 days ({count})"
+  ,"@adminSubscriptionsExpiring": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminSubscriptionsCanceled": "Canceled ({count})"
+  ,"@adminSubscriptionsCanceled": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminExpiringSoon": "Expiring soon"
+  ,"adminCanceledActiveUntil": "Canceled · active until {date}"
+  ,"@adminCanceledActiveUntil": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminTimeRemainingDays": "Remaining: {days} days, {hours} h"
+  ,"@adminTimeRemainingDays": {"placeholders": {"days": {"type": "int"}, "hours": {"type": "int"}}}
+  ,"adminTimeRemainingHours": "Remaining: {hours} h, {minutes} min"
+  ,"@adminTimeRemainingHours": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}}
+  ,"adminNoSubscriptions": "There are no purchased plans to display."
+  ,"adminExpires": "Valid until"
+  ,"adminOrderId": "Order ID"
+  ,"adminCopyOrderId": "Copy order ID"
+  ,"adminOrderIdCopied": "Order ID copied."
+  ,"adminSubscriptionPaymentTitle": "Subscription and payment"
+  ,"adminPurchasedAt": "Purchased on"
+  ,"adminValidUntil": "Subscription validity"
+  ,"adminLastVerified": "Last verification"
+  ,"adminNoGooglePlayPurchase": "No Google Play purchase"
+  ,"adminPaymentGooglePlay": "Payment verified"
+  ,"adminPaymentTrial": "Trial period"
+  ,"adminPaymentGranted": "Granted / referral"
+  ,"adminPaymentExpired": "Expired / unpaid"
+  ,"adminPlanMonthly": "Monthly"
+  ,"adminPlanYearly": "Yearly"
   ,"adminGrantPro": "Grant PRO"
   ,"adminRevokePro": "Revoke PRO"
   ,"adminGrantProTitle": "Grant PRO access"
@@ -989,7 +1037,12 @@
   ,"aquariumDetailsLoadError": "Could not load aquarium details."
   ,"noWaterMeasurements": "No water measurements."
   ,"reportPdfAction": "Generate PDF report"
-  ,"reportProHeadline": "Generate professional PDF reports for your Aquarist PRO aquariums."
+  ,"reportProHeadline": "Export water parameters, fertilizing and aquarium-care history to PDF with Aquarist PRO."
+  ,"reportRangeTitle": "Aquarium history report"
+  ,"reportRangeDescription": "Choose the period of measurements and activities included in the PDF report."
+  ,"reportRangeDays": "Last {days} days"
+  ,"@reportRangeDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"reportGenerateAction": "Generate and share"
   ,"reportGenerationError": "Could not generate the report: {error}"
   ,"@reportGenerationError": {"placeholders": {"error": {"type": "String"}}}
   ,"estimatedWeightLabel": "Estimated weight"
@@ -1220,8 +1273,8 @@
   ,"scannerCameraUnavailable": "The camera is unavailable on this device. Choose a photo from the gallery."
   ,"scannerPhotoPickerFailure": "The photo could not be selected. Check permissions and try again."
   ,"scannerInvalidImage": "The selected image is empty or could not be read."
-  ,"scannerApiKeyMissing": "The AI scanner is not configured. Add a Gemini API key in profile settings."
-  ,"scannerApiKeyInvalid": "The AI service rejected its API key. Check the key in profile settings."
+  ,"scannerApiKeyMissing": "The AI scanner is temporarily unavailable. Please try again later."
+  ,"scannerApiKeyInvalid": "The AI service is temporarily unavailable. Please try again later."
   ,"scannerNetworkFailure": "Could not connect to the AI service. Check your internet connection and try again."
   ,"scannerServiceBusy": "The AI service is temporarily busy. Please try again shortly."
   ,"scannerInvalidResponse": "The AI service returned an unreadable result. Try a clearer photo."

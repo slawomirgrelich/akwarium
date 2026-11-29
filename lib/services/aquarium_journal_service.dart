@@ -47,6 +47,9 @@ class JournalEntryModel {
     this.attachedWaterParameters,
     this.tags = const [],
     this.category,
+    this.fertilizerName,
+    this.fertilizerDose,
+    this.fertilizerUnit,
     this.isLocalOnly = false,
   });
 
@@ -60,6 +63,9 @@ class JournalEntryModel {
   final Map<String, double>? attachedWaterParameters;
   final List<String> tags;
   final String? category;
+  final String? fertilizerName;
+  final double? fertilizerDose;
+  final String? fertilizerUnit;
   final bool isLocalOnly;
 
   JournalEntryModel copyWith({
@@ -73,6 +79,9 @@ class JournalEntryModel {
     Map<String, double>? attachedWaterParameters,
     List<String>? tags,
     String? category,
+    String? fertilizerName,
+    double? fertilizerDose,
+    String? fertilizerUnit,
     bool? isLocalOnly,
   }) => JournalEntryModel(
     id: id ?? this.id,
@@ -87,6 +96,9 @@ class JournalEntryModel {
         attachedWaterParameters ?? this.attachedWaterParameters,
     tags: tags ?? this.tags,
     category: category ?? this.category,
+    fertilizerName: fertilizerName ?? this.fertilizerName,
+    fertilizerDose: fertilizerDose ?? this.fertilizerDose,
+    fertilizerUnit: fertilizerUnit ?? this.fertilizerUnit,
     isLocalOnly: isLocalOnly ?? this.isLocalOnly,
   );
 
@@ -101,6 +113,9 @@ class JournalEntryModel {
     'attachedWaterParameters': attachedWaterParameters,
     'tags': tags,
     if (category != null) 'category': category,
+    if (fertilizerName != null) 'fertilizerName': fertilizerName,
+    if (fertilizerDose != null) 'fertilizerDose': fertilizerDose,
+    if (fertilizerUnit != null) 'fertilizerUnit': fertilizerUnit,
   };
 
   factory JournalEntryModel.fromFirestore(
@@ -120,6 +135,9 @@ class JournalEntryModel {
       ),
       tags: List<String>.from(data['tags'] as List? ?? const []),
       category: data['category'] as String?,
+      fertilizerName: data['fertilizerName'] as String?,
+      fertilizerDose: _doubleOrNull(data['fertilizerDose']),
+      fertilizerUnit: data['fertilizerUnit'] as String?,
     );
   }
 }
@@ -185,9 +203,13 @@ class ReminderModel {
     'intervalCount': repeatCount,
     'intervalUnit': intervalUnit.name,
     'nextDueDate': Timestamp.fromDate(nextDueDate),
+    'dueDate': Timestamp.fromDate(nextDueDate),
+    'tankId': aquariumId,
     'isRecurring': isRecurring,
     'isCompleted': isCompleted,
     'isProFeature': isProFeature,
+    'isEnabled': true,
+    'taskType': 'custom',
   };
 
   factory ReminderModel.fromFirestore(
@@ -198,7 +220,10 @@ class ReminderModel {
     final legacyInterval = recurrenceFromLegacyDays(legacyDays);
     return ReminderModel(
       id: _string(data['id'], snapshot.id),
-      aquariumId: _string(data['aquariumId']),
+      aquariumId: _string(
+        data['aquariumId'],
+        _string(data['tankId']),
+      ),
       title: _string(data['title'], 'Przypomnienie'),
       intervalDays: legacyDays,
       intervalCount:
@@ -206,7 +231,10 @@ class ReminderModel {
       intervalUnit: data['intervalUnit'] == null
           ? legacyInterval.unit
           : recurrenceUnitFromName(data['intervalUnit']),
-      nextDueDate: _date(data['nextDueDate']) ?? DateTime.now(),
+      nextDueDate:
+          _date(data['nextDueDate']) ??
+          _date(data['dueDate']) ??
+          DateTime.now(),
       isRecurring: data['isRecurring'] as bool? ?? false,
       isCompleted: data['isCompleted'] as bool? ?? false,
       isProFeature: data['isProFeature'] as bool? ?? false,
@@ -367,11 +395,15 @@ class AquariumJournalService {
   Stream<List<ReminderModel>> getReminders(String aquariumId) {
     return _stream(
       _collection(_userId(), aquariumId, 'reminders')
-          .orderBy('nextDueDate')
           .snapshots()
           .map(
-            (snapshot) =>
-                snapshot.docs.map(ReminderModel.fromFirestore).toList(),
+            (snapshot) => snapshot.docs
+                .map(ReminderModel.fromFirestore)
+                .toList()
+              ..sort(
+                (first, second) =>
+                    first.nextDueDate.compareTo(second.nextDueDate),
+              ),
           ),
     );
   }
@@ -462,6 +494,22 @@ class AquariumJournalService {
       entry.id,
       entry.toMap(),
     );
+  }
+
+  Future<JournalEntryModel?> getLastFertilizingEntry(String aquariumId) async {
+    try {
+      final snapshot = await _collection(
+        _userId(),
+        aquariumId,
+        'journal',
+      ).orderBy('timestamp', descending: true).get();
+      return latestFertilizingEntry(
+        snapshot.docs.map(JournalEntryModel.fromFirestore),
+        aquariumId,
+      );
+    } catch (error) {
+      throw AquariumJournalServiceException(_message(error));
+    }
   }
 
   Future<void> updateJournalEntry(JournalEntryModel entry) async {
@@ -601,4 +649,21 @@ JournalEntryType _entryType(Object? value) {
     (type) => type.name == value,
     orElse: () => JournalEntryType.cleaning,
   );
+}
+
+JournalEntryModel? latestFertilizingEntry(
+  Iterable<JournalEntryModel> entries,
+  String aquariumId,
+) {
+  JournalEntryModel? latest;
+  for (final entry in entries) {
+    if (entry.aquariumId != aquariumId ||
+        entry.entryType != JournalEntryType.fertilizing) {
+      continue;
+    }
+    if (latest == null || entry.timestamp.isAfter(latest.timestamp)) {
+      latest = entry;
+    }
+  }
+  return latest;
 }

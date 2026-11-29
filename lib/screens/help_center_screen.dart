@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/ticket_models.dart';
 import '../services/ticket_service.dart';
+import '../services/review_prompt_service.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -356,6 +357,7 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
         description: _descriptionController.text,
         imageBytes: _imageBytes,
       );
+      ReviewPromptService.instance.markCriticalFailure();
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
       Navigator.pop(context, true);

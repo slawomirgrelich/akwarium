@@ -200,8 +200,9 @@ class AdminService {
       'adminGrantedPro': true,
       'adminGrantedBy': adminId,
       'adminGrantedAt': FieldValue.serverTimestamp(),
-      if (expiresAt == null) 'proExpiryDate': FieldValue.delete(),
-      if (expiresAt != null) 'proExpiryDate': Timestamp.fromDate(expiresAt),
+      if (expiresAt == null) 'proUntil': FieldValue.delete(),
+      if (expiresAt != null) 'proUntil': Timestamp.fromDate(expiresAt),
+      'proExpiryDate': FieldValue.delete(),
     }, SetOptions(merge: true));
   }
 
@@ -211,6 +212,7 @@ class AdminService {
       'isPro': false,
       'subscriptionStatus': 'free',
       'subscriptionPlan': FieldValue.delete(),
+      'proUntil': FieldValue.delete(),
       'proExpiryDate': FieldValue.delete(),
       'adminGrantedPro': FieldValue.delete(),
       'adminGrantedBy': FieldValue.delete(),
@@ -322,6 +324,30 @@ class AdminOverview {
 
 enum AdminUserSort { lastActive, newest, alphabetical }
 
+enum AdminPaymentState { googlePlay, trial, granted, expiredOrUnpaid }
+
+enum AdminSubscriptionPlan { monthly, yearly, other }
+
+enum AdminSubscriptionRetention { all, expiringSoon, canceled }
+
+List<AdminUserRecord> filterAdminSubscriptions(
+  Iterable<AdminUserRecord> users, {
+  AdminSubscriptionPlan? plan,
+  AdminSubscriptionRetention retention =
+      AdminSubscriptionRetention.all,
+  required DateTime now,
+}) {
+  return users.where((user) {
+    if (plan != null && user.normalizedSubscriptionPlan != plan) return false;
+    return switch (retention) {
+      AdminSubscriptionRetention.all => true,
+      AdminSubscriptionRetention.expiringSoon =>
+        user.expiresWithinSevenDays(now),
+      AdminSubscriptionRetention.canceled => user.isCanceled,
+    };
+  }).toList(growable: false);
+}
+
 List<AdminUserRecord> sortAdminUsers(
   Iterable<AdminUserRecord> users,
   AdminUserSort sort,
@@ -369,7 +395,12 @@ class AdminUserRecord {
     required this.displayName,
     required this.isPro,
     required this.subscriptionPlan,
+    this.subscriptionStatus = '',
     required this.proExpiryDate,
+    this.purchasedAt,
+    this.lastVerifiedAt,
+    this.orderId = '',
+    this.purchaseToken = '',
     required this.successfulReferralsCount,
     required this.adminGrantedPro,
     required this.createdAt,
@@ -382,7 +413,12 @@ class AdminUserRecord {
   final String displayName;
   final bool isPro;
   final String subscriptionPlan;
+  final String subscriptionStatus;
   final DateTime? proExpiryDate;
+  final DateTime? purchasedAt;
+  final DateTime? lastVerifiedAt;
+  final String orderId;
+  final String purchaseToken;
   final int successfulReferralsCount;
   final bool adminGrantedPro;
   final DateTime? createdAt;
@@ -393,6 +429,80 @@ class AdminUserRecord {
       subscriptionPlan.toLowerCase() == 'manual' ||
       subscriptionPlan.toLowerCase() == 'admin' ||
       adminGrantedPro;
+
+  AdminSubscriptionPlan get normalizedSubscriptionPlan {
+    final value = subscriptionPlan.toLowerCase();
+    if (value.contains('year') || value.contains('annual') || value.contains('rocz')) {
+      return AdminSubscriptionPlan.yearly;
+    }
+    if (value.contains('month') || value.contains('mies')) {
+      return AdminSubscriptionPlan.monthly;
+    }
+    return AdminSubscriptionPlan.other;
+  }
+
+  bool get hasGooglePlayOrder =>
+      orderId.trim().isNotEmpty || purchaseToken.trim().isNotEmpty;
+
+  bool get hasPurchasePlan =>
+      hasGooglePlayOrder ||
+      normalizedSubscriptionPlan != AdminSubscriptionPlan.other;
+
+  String get normalizedSubscriptionStatus =>
+      subscriptionStatus.trim().isEmpty
+          ? (isPro ? 'UNKNOWN' : 'FREE')
+          : subscriptionStatus.toUpperCase();
+
+  bool get isCanceled =>
+      const {'CANCELED', 'CANCELLED'}.contains(normalizedSubscriptionStatus);
+
+  bool get hasExpired =>
+      proExpiryDate != null && !proExpiryDate!.isAfter(DateTime.now());
+
+  bool expiresWithinSevenDays(DateTime now) {
+    final expiry = proExpiryDate;
+    return isPro &&
+        expiry != null &&
+        expiry.isAfter(now) &&
+        !expiry.isAfter(now.add(const Duration(days: 7)));
+  }
+
+  Duration? remainingProDurationAt(DateTime now) {
+    final expiry = proExpiryDate;
+    if (!isPro || expiry == null || !expiry.isAfter(now)) return null;
+    return expiry.difference(now);
+  }
+
+  AdminPaymentState paymentStateAt(DateTime now) {
+    final expiry = proExpiryDate;
+    if ((expiry != null && !expiry.isAfter(now)) ||
+        const {'EXPIRED', 'PENDING', 'ON_HOLD'}.contains(
+          normalizedSubscriptionStatus,
+        )) {
+      return AdminPaymentState.expiredOrUnpaid;
+    }
+    if (hasGooglePlayOrder &&
+        const {
+          'ACTIVE',
+          'IN_GRACE_PERIOD',
+          'UNKNOWN',
+          'CANCELED',
+          'CANCELLED',
+        }.contains(
+          normalizedSubscriptionStatus,
+        )) {
+      return isPro
+          ? AdminPaymentState.googlePlay
+          : AdminPaymentState.expiredOrUnpaid;
+    }
+    if (normalizedSubscriptionStatus == 'TRIAL' ||
+        subscriptionPlan.toLowerCase() == 'trial') {
+      return AdminPaymentState.trial;
+    }
+    return isPro
+        ? AdminPaymentState.granted
+        : AdminPaymentState.expiredOrUnpaid;
+  }
 
   bool isProActiveAt(DateTime now) =>
       isPro && (proExpiryDate == null || proExpiryDate!.isAfter(now));
@@ -408,7 +518,16 @@ class AdminUserRecord {
           data['displayName'] as String? ?? data['name'] as String? ?? '',
       isPro: data['isPro'] == true,
       subscriptionPlan: data['subscriptionPlan'] as String? ?? '',
-      proExpiryDate: _dateFromValue(data['proExpiryDate']),
+      subscriptionStatus: data['subscriptionStatus'] as String? ?? '',
+      proExpiryDate:
+          _dateFromValue(data['proUntil']) ??
+          _dateFromValue(data['proExpiryDate']),
+      purchasedAt: _dateFromValue(data['purchasedAt']),
+      lastVerifiedAt:
+          _dateFromValue(data['lastVerifiedAt']) ??
+          _dateFromValue(data['purchaseVerifiedAt']),
+      orderId: data['orderId'] as String? ?? '',
+      purchaseToken: data['purchaseToken'] as String? ?? '',
       successfulReferralsCount:
           (data['successfulReferralsCount'] as num?)?.toInt() ?? 0,
       adminGrantedPro: data['adminGrantedPro'] == true,

@@ -19,6 +19,16 @@ service cloud.firestore {
       );
     }
 
+    function entitlementFields() {
+      return [
+        'isPro', 'subscriptionPlan', 'subscriptionStatus', 'proUntil',
+        'proExpiryDate', 'proExpirationDate', 'purchasedAt',
+        'lastVerifiedAt', 'basePlanId', 'purchaseToken', 'orderId',
+        'playProductId', 'purchaseVerifiedAt', 'adminGrantedPro',
+        'adminGrantedBy', 'adminGrantedAt'
+      ];
+    }
+
     match /users/{userId} {
       allow read: if ownsUser(userId) || isAdmin();
       allow create: if ownsUser(userId)
@@ -29,6 +39,7 @@ service cloud.firestore {
         ])
         && request.resource.data.uid == userId
         && request.resource.data.isPro == false
+        && request.resource.data.subscriptionStatus == 'free'
         && request.resource.data.successfulReferralsCount == 0
         && (!('lastActiveAt' in request.resource.data)
           || request.resource.data.lastActiveAt is timestamp);
@@ -39,6 +50,8 @@ service cloud.firestore {
               'displayName', 'photoUrl', 'locale', 'lastActiveAt',
               'blockedUserIds'
             ])
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(entitlementFields())
           && (!('lastActiveAt' in request.resource.data)
             || request.resource.data.lastActiveAt is timestamp)
           && (!('blockedUserIds' in request.resource.data)
@@ -46,13 +59,16 @@ service cloud.firestore {
         ) || (
           isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'isPro', 'subscriptionStatus', 'subscriptionPlan', 'proExpiryDate',
-            'adminGrantedPro', 'adminGrantedBy', 'adminGrantedAt'
+            'isPro', 'subscriptionStatus', 'subscriptionPlan', 'proUntil',
+            'proExpiryDate', 'adminGrantedPro', 'adminGrantedBy',
+            'adminGrantedAt'
           ])
           && request.resource.data.isPro is bool
           && request.resource.data.subscriptionStatus in ['free', 'pro', 'active', 'trial']
           && (!('subscriptionPlan' in request.resource.data)
             || request.resource.data.subscriptionPlan is string)
+          && (!('proUntil' in request.resource.data)
+            || request.resource.data.proUntil is timestamp)
           && (!('proExpiryDate' in request.resource.data)
             || request.resource.data.proExpiryDate is timestamp)
           && (!('adminGrantedPro' in request.resource.data)

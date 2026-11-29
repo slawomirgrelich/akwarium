@@ -1,10 +1,11 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { auth } from 'firebase-functions/v1';
+import { google } from 'googleapis';
 
 initializeApp();
 const db = getFirestore();
@@ -12,6 +13,40 @@ const MAX_REFERRALS_PER_REWARD = 3;
 const CODE_LENGTH = 8;
 const REFERRAL_CODE_PATTERN = /^[A-Z0-9-]{6,20}$/;
 const storage = getStorage();
+const PLAY_PACKAGE_NAME = 'com.slawek.grelich.akwarium';
+const PLAY_SUBSCRIPTION_IDS = new Set([
+  'akwarysta_pro_monthly',
+  'akwarysta_pro_yearly',
+]);
+
+function subscriptionPlanFor(productId: string, basePlanId?: string | null): string {
+  const value = `${basePlanId ?? ''} ${productId}`.toLowerCase();
+  if (value.includes('year') || value.includes('annual') || value.includes('rocz')) {
+    return 'yearly';
+  }
+  return 'monthly';
+}
+
+function subscriptionStatusFor(state?: string | null): string {
+  switch (state) {
+    case 'SUBSCRIPTION_STATE_ACTIVE':
+    case 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD':
+      return 'ACTIVE';
+    case 'SUBSCRIPTION_STATE_CANCELED':
+      return 'CANCELED';
+    case 'SUBSCRIPTION_STATE_EXPIRED':
+      return 'EXPIRED';
+    case 'SUBSCRIPTION_STATE_PENDING':
+    case 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED':
+      return 'PENDING';
+    case 'SUBSCRIPTION_STATE_PAUSED':
+      return 'PAUSED';
+    case 'SUBSCRIPTION_STATE_ON_HOLD':
+      return 'ON_HOLD';
+    default:
+      return 'UNKNOWN';
+  }
+}
 
 function requireAuth(request: Parameters<typeof onCall>[0] extends never ? never : any) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
@@ -54,6 +89,21 @@ function isValidReferralCode(code: string): boolean {
 
 function makeCode(): string {
   return randomBytes(8).toString('hex').slice(0, CODE_LENGTH).toUpperCase();
+}
+
+function normalizeDeviceId(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new HttpsError('invalid-argument', 'A valid deviceId is required.');
+  }
+  const deviceId = value.trim();
+  if (deviceId.length < 8 || deviceId.length > 512) {
+    throw new HttpsError('invalid-argument', 'A valid deviceId is required.');
+  }
+  return deviceId;
+}
+
+function purchaseTokenHash(purchaseToken: string): string {
+  return createHash('sha256').update(purchaseToken).digest('hex');
 }
 
 async function createUniqueCode(): Promise<string> {
@@ -286,7 +336,9 @@ export const completeReferral = onCall(async (request) => {
       completedAt: FieldValue.serverTimestamp(),
     });
     if (nextCount >= MAX_REFERRALS_PER_REWARD) {
-      const currentExpiry = referrer.get('proExpirationDate') as Timestamp | undefined;
+      const currentExpiry = (referrer.get('proUntil') ??
+        referrer.get('proExpiryDate') ??
+        referrer.get('proExpirationDate')) as Timestamp | undefined;
       const base = currentExpiry && currentExpiry.toDate() > new Date()
         ? currentExpiry.toDate()
         : new Date();
@@ -294,8 +346,11 @@ export const completeReferral = onCall(async (request) => {
       transaction.update(referrerRef, {
         successfulReferralsCount: 0,
         isPro: true,
-        subscriptionStatus: 'referral_reward',
-        proExpirationDate: Timestamp.fromDate(base),
+        subscriptionStatus: 'REFERRAL',
+        proUntil: Timestamp.fromDate(base),
+        subscriptionPlan: 'referral',
+        proExpiryDate: FieldValue.delete(),
+        proExpirationDate: FieldValue.delete(),
       });
     } else {
       transaction.update(referrerRef, { successfulReferralsCount: nextCount });
@@ -303,4 +358,266 @@ export const completeReferral = onCall(async (request) => {
     transaction.set(referredUserRef, { referralCompletedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
   return { completed: true };
+});
+
+export const activateFreeTrial = onCall(async (request) => {
+  const uid = requireAuth(request);
+  if (request.auth?.token.email_verified !== true) {
+    throw new HttpsError('failed-precondition', 'email-not-verified');
+  }
+  const email = request.auth.token.email;
+  if (typeof email !== 'string' || email.trim().length === 0) {
+    throw new HttpsError('failed-precondition', 'email-unavailable');
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const deviceId = normalizeDeviceId(request.data?.deviceId);
+  const emailKey = normalizedEmail.replace(/[^a-z0-9]/g, '_');
+  const now = new Date();
+  const trialEndsAt = new Date(now);
+  trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + 7);
+
+  const userRef = db.collection('users').doc(uid);
+  const accountRef = db.collection('trial_registrations').doc(`account_${uid}`);
+  const deviceRef = db.collection('trial_registrations').doc(`device_${deviceId}`);
+  const emailRef = db.collection('trial_registrations').doc(`email_${emailKey}`);
+
+  await db.runTransaction(async (transaction) => {
+    const [user, account, device, emailRegistration] = await Promise.all([
+      transaction.get(userRef),
+      transaction.get(accountRef),
+      transaction.get(deviceRef),
+      transaction.get(emailRef),
+    ]);
+    const userData = user.data();
+    const currentUntil =
+      (userData?.proUntil as Timestamp | undefined) ??
+      (userData?.proExpiryDate as Timestamp | undefined);
+    const hasActiveEntitlement =
+      userData?.isPro === true &&
+      (!currentUntil || currentUntil.toDate() > now);
+    const profileUsed =
+      userData?.hasUsedTrial === true ||
+      userData?.has_used_trial_v1 === true ||
+      userData?.trialActivatedAt != null;
+    if (hasActiveEntitlement) {
+      throw new HttpsError('failed-precondition', 'active-entitlement-exists');
+    }
+    if (profileUsed || account.exists || device.exists || emailRegistration.exists) {
+      throw new HttpsError('already-exists', 'trial-already-used');
+    }
+
+    const registration = {
+      uid,
+      email: normalizedEmail,
+      deviceId,
+      registeredAt: FieldValue.serverTimestamp(),
+      has_used_trial_v1: true,
+      trialActivatedAt: Timestamp.fromDate(now),
+      trialEndsAt: Timestamp.fromDate(trialEndsAt),
+    };
+    transaction.create(accountRef, registration);
+    transaction.create(deviceRef, registration);
+    transaction.create(emailRef, registration);
+    transaction.set(userRef, {
+      isPro: true,
+      subscriptionStatus: 'TRIAL',
+      subscriptionPlan: 'trial',
+      proUntil: Timestamp.fromDate(trialEndsAt),
+      hasUsedTrial: true,
+      has_used_trial_v1: true,
+      trialActivatedAt: Timestamp.fromDate(now),
+      trialEndsAt: Timestamp.fromDate(trialEndsAt),
+    }, { merge: true });
+  });
+
+  return {
+    active: true,
+    proUntil: trialEndsAt.toISOString(),
+  };
+});
+
+export const verifyGooglePlayPurchase = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const productId =
+    typeof request.data?.productId === 'string'
+      ? request.data.productId.trim()
+      : '';
+  const purchaseToken =
+    typeof request.data?.purchaseToken === 'string'
+      ? request.data.purchaseToken.trim()
+      : '';
+  if (!PLAY_SUBSCRIPTION_IDS.has(productId)) {
+    throw new HttpsError('invalid-argument', 'Unknown subscription product.');
+  }
+  if (!purchaseToken || purchaseToken.length > 4096) {
+    throw new HttpsError('invalid-argument', 'A valid purchaseToken is required.');
+  }
+
+  const authClient = await google.auth.getClient({
+    scopes: ['https://www.googleapis.com/auth/androidpublisher'],
+  });
+  const publisher = google.androidpublisher({
+    version: 'v3',
+    auth: authClient,
+  });
+
+  let subscription;
+  try {
+    const response = await publisher.purchases.subscriptionsv2.get({
+      packageName: PLAY_PACKAGE_NAME,
+      token: purchaseToken,
+    });
+    subscription = response.data;
+  } catch (error) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Google Play could not verify the purchase.',
+      error,
+    );
+  }
+
+  const lineItem = subscription.lineItems?.find(
+    (item) => item.productId === productId,
+  );
+  const basePlanId = lineItem?.offerDetails?.basePlanId ?? null;
+  const subscriptionPlan = subscriptionPlanFor(productId, basePlanId);
+  const subscriptionStatus = subscriptionStatusFor(
+    subscription.subscriptionState,
+  );
+  const expiryTimeMillis = Date.parse(lineItem?.expiryTime ?? '');
+  const isActive =
+    lineItem != null &&
+    (
+      subscription.subscriptionState === 'SUBSCRIPTION_STATE_ACTIVE' ||
+      subscription.subscriptionState === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' ||
+      subscription.subscriptionState === 'SUBSCRIPTION_STATE_CANCELED'
+    ) &&
+    Number.isFinite(expiryTimeMillis) &&
+    expiryTimeMillis > Date.now();
+  const externalAccountId =
+    subscription.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+  if (externalAccountId != null && externalAccountId !== uid) {
+    throw new HttpsError(
+      'permission-denied',
+      'The purchase is not linked to the current application account.',
+    );
+  }
+  const tokenHash = purchaseTokenHash(purchaseToken);
+  const userRef = db.collection('users').doc(uid);
+  const purchaseRef = db.collection('play_purchases').doc(tokenHash);
+  const existingPurchase = await purchaseRef.get();
+  if (
+    existingPurchase.exists &&
+    existingPurchase.get('uid') !== uid
+  ) {
+    throw new HttpsError(
+      'already-exists',
+      'The purchase token is already linked to another account.',
+    );
+  }
+
+  if (
+    subscription.acknowledgementState !==
+    'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED'
+  ) {
+    try {
+      await publisher.purchases.subscriptions.acknowledge({
+        packageName: PLAY_PACKAGE_NAME,
+        subscriptionId: productId,
+        token: purchaseToken,
+        requestBody: {
+          developerPayload: JSON.stringify({ uid }),
+        },
+      });
+    } catch (error) {
+      throw new HttpsError(
+        'failed-precondition',
+        'The verified purchase could not be acknowledged.',
+        error,
+      );
+    }
+  }
+
+  const orderId =
+    typeof lineItem?.latestSuccessfulOrderId === 'string'
+      ? lineItem.latestSuccessfulOrderId
+      : '';
+  if (!orderId) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Google Play did not return an orderId.',
+    );
+  }
+  const proUntil = Timestamp.fromMillis(expiryTimeMillis);
+  const startTime = Date.parse(subscription.startTime ?? '');
+  const purchasedAt = Number.isFinite(startTime)
+    ? Timestamp.fromMillis(startTime)
+    : null;
+
+  await db.runTransaction(async (transaction) => {
+    const [purchase, user] = await Promise.all([
+      transaction.get(purchaseRef),
+      transaction.get(userRef),
+    ]);
+    if (purchase.exists && purchase.get('uid') !== uid) {
+      throw new HttpsError(
+        'already-exists',
+        'The purchase token is already linked to another account.',
+      );
+    }
+    const existingUntil =
+      (user.get('proUntil') as Timestamp | undefined) ??
+      (user.get('proExpiryDate') as Timestamp | undefined);
+    const finalUntil =
+      existingUntil && existingUntil.toMillis() > expiryTimeMillis
+        ? existingUntil
+        : proUntil;
+    const isNewOrder = user.get('orderId') !== orderId;
+
+    transaction.set(purchaseRef, {
+      uid,
+      productId,
+      packageName: PLAY_PACKAGE_NAME,
+      orderId,
+      verifiedAt:
+        purchase.get('verifiedAt') ?? FieldValue.serverTimestamp(),
+      lastVerifiedAt: FieldValue.serverTimestamp(),
+      purchasedAt:
+        purchase.exists &&
+        purchase.get('orderId') === orderId &&
+        purchase.get('purchasedAt') != null
+          ? purchase.get('purchasedAt')
+          : purchasedAt ?? FieldValue.serverTimestamp(),
+      status: subscriptionStatus,
+      plan: subscriptionPlan,
+      basePlanId,
+      expiryTimeMillis,
+    }, { merge: true });
+    transaction.set(userRef, {
+      isPro: isActive,
+      subscriptionStatus,
+      subscriptionPlan,
+      basePlanId,
+      proUntil: finalUntil,
+      purchasedAt: isNewOrder
+        ? purchasedAt ?? FieldValue.serverTimestamp()
+        : user.get('purchasedAt') ?? purchasedAt ?? FieldValue.serverTimestamp(),
+      lastVerifiedAt: FieldValue.serverTimestamp(),
+      purchaseToken,
+      orderId,
+      playProductId: productId,
+      purchaseVerifiedAt: FieldValue.serverTimestamp(),
+      proExpiryDate: FieldValue.delete(),
+    }, { merge: true });
+  });
+
+  return {
+    active: isActive,
+    proUntil: new Date(expiryTimeMillis).toISOString(),
+    purchasedAt: purchasedAt?.toDate().toISOString() ?? null,
+    lastVerifiedAt: new Date().toISOString(),
+    subscriptionPlan,
+    subscriptionStatus,
+    orderId,
+  };
 });

@@ -487,6 +487,9 @@ class JournalEntry {
     this.category = JournalCategory.other,
     this.tags = const [],
     this.attachedWaterParameters,
+    this.fertilizerName,
+    this.fertilizerDose,
+    this.fertilizerUnit,
     this.aquariumId = '',
   });
 
@@ -499,6 +502,9 @@ class JournalEntry {
   final JournalCategory category;
   final List<String> tags;
   final Map<String, double>? attachedWaterParameters;
+  final String? fertilizerName;
+  final double? fertilizerDose;
+  final String? fertilizerUnit;
   final String aquariumId;
 
   String get notes => description;
@@ -514,6 +520,9 @@ class JournalEntry {
     'category': category.name,
     'tags': tags,
     'attachedWaterParameters': attachedWaterParameters,
+    if (fertilizerName != null) 'fertilizerName': fertilizerName,
+    if (fertilizerDose != null) 'fertilizerDose': fertilizerDose,
+    if (fertilizerUnit != null) 'fertilizerUnit': fertilizerUnit,
     'aquariumId': aquariumId,
   };
 
@@ -532,6 +541,9 @@ class JournalEntry {
       attachedWaterParameters: (map['attachedWaterParameters'] as Map?)?.map(
         (key, value) => MapEntry(key.toString(), (value as num).toDouble()),
       ),
+      fertilizerName: map['fertilizerName'] as String?,
+      fertilizerDose: (map['fertilizerDose'] as num?)?.toDouble(),
+      fertilizerUnit: map['fertilizerUnit'] as String?,
       aquariumId: map['aquariumId'] as String? ?? '',
     );
   }

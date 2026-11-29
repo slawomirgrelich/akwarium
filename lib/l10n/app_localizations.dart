@@ -422,6 +422,30 @@ abstract class AppLocalizations {
   /// **'Wszystko, co ważne dla Twojego akwarium.'**
   String get dashboardSubtitle;
 
+  /// No description provided for @appUpdateTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dostępna nowa wersja'**
+  String get appUpdateTitle;
+
+  /// No description provided for @appUpdateDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaktualizuj Akwarysta PRO, aby korzystać z najnowszych poprawek i usprawnień.'**
+  String get appUpdateDescription;
+
+  /// No description provided for @laterAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Później'**
+  String get laterAction;
+
+  /// No description provided for @updateNowAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktualizuj'**
+  String get updateNowAction;
+
   /// No description provided for @helloUser.
   ///
   /// In pl, this message translates to:
@@ -3452,6 +3476,66 @@ abstract class AppLocalizations {
   /// **'Nawożenie'**
   String get reminderTaskFertilizer;
 
+  /// No description provided for @quickFertilizing.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie'**
+  String get quickFertilizing;
+
+  /// No description provided for @quickFertilizingSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj dawkowanie do aktywnego akwarium'**
+  String get quickFertilizingSubtitle;
+
+  /// No description provided for @repeatLastFertilizing.
+  ///
+  /// In pl, this message translates to:
+  /// **'Powtórz ostatnie nawożenie'**
+  String get repeatLastFertilizing;
+
+  /// No description provided for @repeatLastFertilizingSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz formularz z ostatnim preparatem i dawką'**
+  String get repeatLastFertilizingSubtitle;
+
+  /// No description provided for @fertilizerProductLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawóz / preparat'**
+  String get fertilizerProductLabel;
+
+  /// No description provided for @fertilizerDoseLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dawka'**
+  String get fertilizerDoseLabel;
+
+  /// No description provided for @fertilizerUnitLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednostka'**
+  String get fertilizerUnitLabel;
+
+  /// No description provided for @fertilizerProductRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wpisz nazwę nawozu lub preparatu.'**
+  String get fertilizerProductRequired;
+
+  /// No description provided for @noPreviousFertilizingEntry.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dla tego akwarium nie ma jeszcze wpisu nawożenia.'**
+  String get noPreviousFertilizingEntry;
+
+  /// No description provided for @fertilizingEntryAdded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodano wpis nawożenia.'**
+  String get fertilizingEntryAdded;
+
   /// No description provided for @reminderTaskCustom.
   ///
   /// In pl, this message translates to:
@@ -4429,6 +4513,12 @@ abstract class AppLocalizations {
   /// **'Partnerzy'**
   String get adminPartnersTab;
 
+  /// No description provided for @adminSubscriptionsTab.
+  ///
+  /// In pl, this message translates to:
+  /// **'Subskrypcje'**
+  String get adminSubscriptionsTab;
+
   /// No description provided for @adminSortUsers.
   ///
   /// In pl, this message translates to:
@@ -4692,6 +4782,156 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Bezterminowo'**
   String get adminNoExpiry;
+
+  /// No description provided for @adminSubscriptionsAll.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie ({count})'**
+  String adminSubscriptionsAll(int count);
+
+  /// No description provided for @adminSubscriptionsMonthly.
+  ///
+  /// In pl, this message translates to:
+  /// **'Miesięczne · {active}/{count}'**
+  String adminSubscriptionsMonthly(int active, int count);
+
+  /// No description provided for @adminSubscriptionsYearly.
+  ///
+  /// In pl, this message translates to:
+  /// **'Roczne · {active}/{count}'**
+  String adminSubscriptionsYearly(int active, int count);
+
+  /// No description provided for @adminSubscriptionsExpiring.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wygasa w 7 dni ({count})'**
+  String adminSubscriptionsExpiring(int count);
+
+  /// No description provided for @adminSubscriptionsCanceled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Anulowane ({count})'**
+  String adminSubscriptionsCanceled(int count);
+
+  /// No description provided for @adminExpiringSoon.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wygasa wkrótce'**
+  String get adminExpiringSoon;
+
+  /// No description provided for @adminCanceledActiveUntil.
+  ///
+  /// In pl, this message translates to:
+  /// **'Anulowana · ważna do {date}'**
+  String adminCanceledActiveUntil(String date);
+
+  /// No description provided for @adminTimeRemainingDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pozostało: {days} dni, {hours} godz.'**
+  String adminTimeRemainingDays(int days, int hours);
+
+  /// No description provided for @adminTimeRemainingHours.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pozostało: {hours} godz., {minutes} min'**
+  String adminTimeRemainingHours(int hours, int minutes);
+
+  /// No description provided for @adminNoSubscriptions.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zakupionych planów do wyświetlenia.'**
+  String get adminNoSubscriptions;
+
+  /// No description provided for @adminExpires.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ważne do'**
+  String get adminExpires;
+
+  /// No description provided for @adminOrderId.
+  ///
+  /// In pl, this message translates to:
+  /// **'ID zamówienia'**
+  String get adminOrderId;
+
+  /// No description provided for @adminCopyOrderId.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kopiuj ID zamówienia'**
+  String get adminCopyOrderId;
+
+  /// No description provided for @adminOrderIdCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'ID zamówienia skopiowano.'**
+  String get adminOrderIdCopied;
+
+  /// No description provided for @adminSubscriptionPaymentTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Subskrypcja i płatność'**
+  String get adminSubscriptionPaymentTitle;
+
+  /// No description provided for @adminPurchasedAt.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kiedy kupił subskrypcję'**
+  String get adminPurchasedAt;
+
+  /// No description provided for @adminValidUntil.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ważność subskrypcji'**
+  String get adminValidUntil;
+
+  /// No description provided for @adminLastVerified.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnia weryfikacja'**
+  String get adminLastVerified;
+
+  /// No description provided for @adminNoGooglePlayPurchase.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zakupu w Google Play'**
+  String get adminNoGooglePlayPurchase;
+
+  /// No description provided for @adminPaymentGooglePlay.
+  ///
+  /// In pl, this message translates to:
+  /// **'Płatność zweryfikowana'**
+  String get adminPaymentGooglePlay;
+
+  /// No description provided for @adminPaymentTrial.
+  ///
+  /// In pl, this message translates to:
+  /// **'Okres próbny'**
+  String get adminPaymentTrial;
+
+  /// No description provided for @adminPaymentGranted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nadane ręcznie / polecenie'**
+  String get adminPaymentGranted;
+
+  /// No description provided for @adminPaymentExpired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wygasła / nieopłacona'**
+  String get adminPaymentExpired;
+
+  /// No description provided for @adminPlanMonthly.
+  ///
+  /// In pl, this message translates to:
+  /// **'Miesięczny'**
+  String get adminPlanMonthly;
+
+  /// No description provided for @adminPlanYearly.
+  ///
+  /// In pl, this message translates to:
+  /// **'Roczny'**
+  String get adminPlanYearly;
 
   /// No description provided for @adminGrantPro.
   ///
@@ -5596,8 +5836,32 @@ abstract class AppLocalizations {
   /// No description provided for @reportProHeadline.
   ///
   /// In pl, this message translates to:
-  /// **'Generuj profesjonalne raporty PDF swoich akwariów z Akwarysta PRO.'**
+  /// **'Eksportuj historię parametrów, nawożenia i prac przy zbiorniku do PDF w Akwarysta PRO.'**
   String get reportProHeadline;
+
+  /// No description provided for @reportRangeTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Raport historii zbiornika'**
+  String get reportRangeTitle;
+
+  /// No description provided for @reportRangeDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz okres pomiarów i czynności uwzględnionych w raporcie PDF.'**
+  String get reportRangeDescription;
+
+  /// No description provided for @reportRangeDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnie {days} dni'**
+  String reportRangeDays(int days);
+
+  /// No description provided for @reportGenerateAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Generuj i udostępnij'**
+  String get reportGenerateAction;
 
   /// No description provided for @reportGenerationError.
   ///
@@ -6886,13 +7150,13 @@ abstract class AppLocalizations {
   /// No description provided for @scannerApiKeyMissing.
   ///
   /// In pl, this message translates to:
-  /// **'Skaner AI nie jest skonfigurowany. Dodaj klucz API Gemini w ustawieniach profilu.'**
+  /// **'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.'**
   String get scannerApiKeyMissing;
 
   /// No description provided for @scannerApiKeyInvalid.
   ///
   /// In pl, this message translates to:
-  /// **'Usługa AI odrzuciła klucz API. Sprawdź klucz w ustawieniach profilu.'**
+  /// **'Usługa AI jest chwilowo niedostępna. Spróbuj ponownie później.'**
   String get scannerApiKeyInvalid;
 
   /// No description provided for @scannerNetworkFailure.

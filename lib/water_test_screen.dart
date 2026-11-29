@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'l10n/app_localizations.dart';
 import 'models/aquarium_model.dart' as models;
 import 'services/experience_mode_controller.dart';
+import 'services/review_prompt_service.dart';
 import 'widgets/experience_mode_banner.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -196,6 +199,7 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     );
 
     provider.addWaterTest(test);
+    unawaited(ReviewPromptService.instance.recordPositiveAction());
     Navigator.of(context).pop();
   }
 

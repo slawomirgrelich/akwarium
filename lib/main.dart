@@ -53,6 +53,8 @@ import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
 import 'services/pro_access_service.dart';
 import 'services/referral_service.dart';
+import 'services/app_update_service.dart';
+import 'services/review_prompt_service.dart';
 import 'services/theme_controller.dart';
 import 'services/locale_controller.dart';
 import 'services/module_visibility_controller.dart';
@@ -274,6 +276,17 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ReviewPromptService.instance.initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(AppUpdateService.instance.checkAndPrompt(context));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -546,8 +559,12 @@ class DashboardPage extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 20),
-            if (context.watch<ProAccessService>().isProUser && !isArchived) ...[
-              const FirestoreRemindersWidget(compact: true),
+            if (!isArchived) ...[
+              FirestoreRemindersWidget(
+                compact: true,
+                allowEditing:
+                    context.watch<ProAccessService>().isProUser,
+              ),
               const SizedBox(height: 20),
             ],
             _SectionHeader(title: l10n.aquariumStatus),
@@ -655,6 +672,24 @@ class DashboardPage extends StatelessWidget {
                 subtitle: l10n.saveVolumeAndNote,
                 accent: true,
                 onTap: () => _showWaterChangeDialog(context),
+              ),
+              const SizedBox(height: 10),
+              _ActionTile(
+                icon: Icons.eco_outlined,
+                title: l10n.quickFertilizing,
+                subtitle: l10n.quickFertilizingSubtitle,
+                accent: true,
+                onTap: () => showFertilizingJournalEntryDialog(context),
+              ),
+              const SizedBox(height: 10),
+              _ActionTile(
+                icon: Icons.history,
+                title: l10n.repeatLastFertilizing,
+                subtitle: l10n.repeatLastFertilizingSubtitle,
+                onTap: () => showFertilizingJournalEntryDialog(
+                  context,
+                  repeatLast: true,
+                ),
               ),
               const SizedBox(height: 24),
             ],
@@ -2270,12 +2305,18 @@ class _AiScannerPageState extends State<AiScannerPage> {
         _state = _AiScannerState.success;
       });
     } on AiDiagnosisException catch (error) {
+      if (error.failure == AiDiagnosisFailure.unavailable ||
+          error.failure == AiDiagnosisFailure.requestFailed ||
+          error.failure == AiDiagnosisFailure.network) {
+        ReviewPromptService.instance.markCriticalFailure();
+      }
       if (!mounted) return;
       setState(() {
         _failure = error;
         _state = _AiScannerState.error;
       });
     } on Object catch (error, stackTrace) {
+      ReviewPromptService.instance.markCriticalFailure();
       debugPrint('AI diagnosis failed unexpectedly: $error\n$stackTrace');
       if (!mounted) return;
       setState(() {
@@ -2610,13 +2651,6 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            _SettingsTile(
-              icon: Icons.key_outlined,
-              title: l10n.geminiApiKeyLabel,
-              subtitle: l10n.aiScannerConfig,
-              onTap: () => _showGeminiKeyDialog(context),
-            ),
-            const SizedBox(height: 10),
             const _ThemeModeTile(),
             const SizedBox(height: 10),
             const _LocaleTile(),
@@ -2693,131 +2727,6 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _showGeminiKeyDialog(BuildContext context) async {
-    final preferences = await SharedPreferences.getInstance();
-    if (!context.mounted) return;
-    final controller = TextEditingController(
-      text: preferences.getString('gemini_api_key') ?? '',
-    );
-    var isTestingKey = false;
-    String? keyTestMessage;
-    bool keyTestSucceeded = false;
-    final key = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(AppLocalizations.of(context)!.geminiApiKeyLabel),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: controller,
-                obscureText: true,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!.apiKeyLabel,
-                  hintText: AiScannerService.defaultApiKey.trim().isEmpty
-                      ? AppLocalizations.of(context)!.geminiApiKeyManualHint
-                      : AppLocalizations.of(context)!.apiKeyHint,
-                ),
-              ),
-              if (keyTestMessage != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  keyTestMessage!,
-                  style: TextStyle(
-                    color: keyTestSucceeded
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: isTestingKey
-                  ? null
-                  : () async {
-                      setDialogState(() {
-                        isTestingKey = true;
-                        keyTestMessage = null;
-                      });
-                      try {
-                        await AiScannerService().testApiKey(controller.text);
-                        if (!dialogContext.mounted) return;
-                        setDialogState(() {
-                          keyTestSucceeded = true;
-                          keyTestMessage = AppLocalizations.of(dialogContext)!
-                              .geminiConnectionSucceeded;
-                        });
-                      } on AiDiagnosisException catch (error) {
-                        if (!dialogContext.mounted) return;
-                        setDialogState(() {
-                          keyTestSucceeded = false;
-                          keyTestMessage = _localizedAiScannerFailure(
-                            AppLocalizations.of(dialogContext)!,
-                            error.failure,
-                          );
-                        });
-                      } on Object catch (error, stackTrace) {
-                        debugPrint(
-                          'Gemini API key verification failed: '
-                          '$error\n$stackTrace',
-                        );
-                        if (!dialogContext.mounted) return;
-                        setDialogState(() {
-                          keyTestSucceeded = false;
-                          keyTestMessage = AppLocalizations.of(dialogContext)!
-                              .scannerUnexpectedFailure;
-                        });
-                      } finally {
-                        if (dialogContext.mounted) {
-                          setDialogState(() => isTestingKey = false);
-                        }
-                      }
-                    },
-              child: isTestingKey
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(AppLocalizations.of(dialogContext)!.testApiKey),
-            ),
-            if (AiScannerService.defaultApiKey.trim().isNotEmpty)
-              TextButton(
-                onPressed: isTestingKey
-                    ? null
-                    : () => Navigator.pop(dialogContext, ''),
-                child: Text(AppLocalizations.of(dialogContext)!.useDefaultKey),
-              ),
-            TextButton(
-              onPressed: isTestingKey
-                  ? null
-                  : () => Navigator.pop(dialogContext),
-              child: Text(AppLocalizations.of(dialogContext)!.cancel),
-            ),
-            FilledButton(
-              onPressed: isTestingKey
-                  ? null
-                  : () => Navigator.pop(dialogContext, controller.text.trim()),
-              child: Text(AppLocalizations.of(dialogContext)!.save),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (key == null) return;
-    if (key.isEmpty) {
-      await preferences.remove('gemini_api_key');
-    } else {
-      await preferences.setString('gemini_api_key', key);
-    }
   }
 
   void _openAquariumManagement(BuildContext context) {

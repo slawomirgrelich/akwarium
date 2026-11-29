@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -63,12 +64,15 @@ class _AdminDashboardTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.adminDashboardTitle),
           bottom: TabBar(
             isScrollable: true,
+            tabAlignment: TabAlignment.startOffset,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 14),
             tabs: [
               Tab(
                 icon: const Icon(Icons.query_stats),
@@ -83,6 +87,10 @@ class _AdminDashboardTabs extends StatelessWidget {
                 text: l10n.adminUsersTab,
               ),
               Tab(
+                icon: const Icon(Icons.workspace_premium_outlined),
+                text: l10n.adminSubscriptionsTab,
+              ),
+              Tab(
                 icon: const Icon(Icons.handshake_outlined),
                 text: l10n.adminPartnersTab,
               ),
@@ -94,9 +102,320 @@ class _AdminDashboardTabs extends StatelessWidget {
             _AdminOverviewTab(service: service),
             _AdminTicketsTab(service: service),
             _AdminUsersTab(service: service),
+            _AdminSubscriptionsTab(service: service),
             _AdminPartnersTab(service: service),
           ],
         ),
+      ),
+    );
+  }
+}
+
+enum _AdminSubscriptionFilter { all, monthly, yearly }
+
+class _AdminSubscriptionsTab extends StatefulWidget {
+  const _AdminSubscriptionsTab({required this.service});
+
+  final AdminService service;
+
+  @override
+  State<_AdminSubscriptionsTab> createState() => _AdminSubscriptionsTabState();
+}
+
+class _AdminSubscriptionsTabState extends State<_AdminSubscriptionsTab> {
+  late Future<List<AdminUserRecord>> _users;
+  _AdminSubscriptionFilter _filter = _AdminSubscriptionFilter.all;
+  AdminSubscriptionRetention _retention = AdminSubscriptionRetention.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _users = widget.service.loadUsers(sort: AdminUserSort.newest);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<List<AdminUserRecord>>(
+      future: _users,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _AdminErrorState(
+            message: l10n.adminLoadError(snapshot.error.toString()),
+            onRetry: () => setState(
+              () =>
+                  _users = widget.service.loadUsers(sort: AdminUserSort.newest),
+            ),
+          );
+        }
+        final all = (snapshot.data ?? const <AdminUserRecord>[])
+            .where((user) => user.hasPurchasePlan)
+            .toList(growable: false);
+        final now = DateTime.now();
+        final monthly = filterAdminSubscriptions(
+          all,
+          plan: AdminSubscriptionPlan.monthly,
+          now: now,
+        );
+        final yearly = filterAdminSubscriptions(
+          all,
+          plan: AdminSubscriptionPlan.yearly,
+          now: now,
+        );
+        final selectedPlan = switch (_filter) {
+          _AdminSubscriptionFilter.all => null,
+          _AdminSubscriptionFilter.monthly => AdminSubscriptionPlan.monthly,
+          _AdminSubscriptionFilter.yearly => AdminSubscriptionPlan.yearly,
+        };
+        final shown = filterAdminSubscriptions(
+          all,
+          plan: selectedPlan,
+          retention: _retention,
+          now: now,
+        );
+        final planFiltered = filterAdminSubscriptions(
+          all,
+          plan: selectedPlan,
+          now: now,
+        );
+        final expiringCount = filterAdminSubscriptions(
+          planFiltered,
+          retention: AdminSubscriptionRetention.expiringSoon,
+          now: now,
+        ).length;
+        final canceledCount = filterAdminSubscriptions(
+          planFiltered,
+          retention: AdminSubscriptionRetention.canceled,
+          now: now,
+        ).length;
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilterChip(
+                    label: Text(l10n.adminSubscriptionsAll(all.length)),
+                    selected: _filter == _AdminSubscriptionFilter.all,
+                    onSelected: (_) =>
+                        setState(() => _filter = _AdminSubscriptionFilter.all),
+                  ),
+                  FilterChip(
+                    label: Text(l10n.adminSubscriptionsExpiring(expiringCount)),
+                    selected:
+                        _retention == AdminSubscriptionRetention.expiringSoon,
+                    onSelected: (_) => setState(
+                      () => _retention =
+                          _retention == AdminSubscriptionRetention.expiringSoon
+                          ? AdminSubscriptionRetention.all
+                          : AdminSubscriptionRetention.expiringSoon,
+                    ),
+                  ),
+                  FilterChip(
+                    label: Text(l10n.adminSubscriptionsCanceled(canceledCount)),
+                    selected: _retention == AdminSubscriptionRetention.canceled,
+                    onSelected: (_) => setState(
+                      () => _retention =
+                          _retention == AdminSubscriptionRetention.canceled
+                          ? AdminSubscriptionRetention.all
+                          : AdminSubscriptionRetention.canceled,
+                    ),
+                  ),
+                  FilterChip(
+                    label: Text(
+                      l10n.adminSubscriptionsMonthly(
+                        monthly.where((u) => u.isProActiveAt(now)).length,
+                        monthly.length,
+                      ),
+                    ),
+                    selected: _filter == _AdminSubscriptionFilter.monthly,
+                    onSelected: (_) => setState(
+                      () => _filter = _AdminSubscriptionFilter.monthly,
+                    ),
+                  ),
+                  FilterChip(
+                    label: Text(
+                      l10n.adminSubscriptionsYearly(
+                        yearly.where((u) => u.isProActiveAt(now)).length,
+                        yearly.length,
+                      ),
+                    ),
+                    selected: _filter == _AdminSubscriptionFilter.yearly,
+                    onSelected: (_) => setState(
+                      () => _filter = _AdminSubscriptionFilter.yearly,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: shown.isEmpty
+                  ? Center(child: Text(l10n.adminNoSubscriptions))
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final user = shown[index];
+                        return AdminSubscriptionTile(
+                          user: user,
+                          onTap: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AdminUserDetailScreen(
+                                service: widget.service,
+                                user: user,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class AdminSubscriptionTile extends StatelessWidget {
+  const AdminSubscriptionTile({
+    required this.user,
+    required this.onTap,
+    super.key,
+  });
+
+  final AdminUserRecord user;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = user.displayName.trim().isEmpty
+        ? (user.email.trim().isEmpty ? l10n.adminNameUnavailable : user.email)
+        : user.displayName;
+    final remaining = user.remainingProDurationAt(DateTime.now());
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final header = Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(Icons.workspace_premium_outlined),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  if (constraints.maxWidth >= 520) ...[
+                    const SizedBox(width: 10),
+                    _SubscriptionLifecycleBadge(user: user),
+                  ],
+                ],
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  header,
+                  if (constraints.maxWidth < 520) ...[
+                    const SizedBox(height: 10),
+                    _SubscriptionLifecycleBadge(user: user),
+                  ],
+                  const SizedBox(height: 12),
+                  _SubscriptionMetadataRow(
+                    label: l10n.adminSubscriptionPlan,
+                    value: _subscriptionPlanLabel(
+                      l10n,
+                      user.normalizedSubscriptionPlan,
+                    ),
+                  ),
+                  _SubscriptionMetadataRow(
+                    label: l10n.adminPurchasedAt,
+                    value: _optionalDateLabel(
+                      context,
+                      user.purchasedAt,
+                      l10n.adminNoGooglePlayPurchase,
+                    ),
+                  ),
+                  _SubscriptionMetadataRow(
+                    label: l10n.adminExpires,
+                    value: _optionalDateLabel(
+                      context,
+                      user.proExpiryDate,
+                      l10n.adminNoExpiry,
+                    ),
+                  ),
+                  _SubscriptionMetadataRow(
+                    label: l10n.adminOrderId,
+                    value: user.orderId.isEmpty
+                        ? l10n.adminNoData
+                        : user.orderId,
+                  ),
+                  if (remaining != null) ...[
+                    const SizedBox(height: 7),
+                    Text(
+                      _remainingProLabel(l10n, remaining),
+                      style: TextStyle(
+                        color: remaining <= const Duration(days: 7)
+                            ? Colors.orange.shade800
+                            : Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubscriptionMetadataRow extends StatelessWidget {
+  const _SubscriptionMetadataRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 112,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1085,11 +1404,9 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
               if (snapshot.hasError) {
                 return _AdminErrorState(
                   message: l10n.adminLoadError(snapshot.error.toString()),
-                  onRetry: () =>
-                      setState(
-                        () =>
-                            _users = widget.service.loadUsers(sort: _sort),
-                      ),
+                  onRetry: () => setState(
+                    () => _users = widget.service.loadUsers(sort: _sort),
+                  ),
                 );
               }
               final query = _searchController.text.trim().toLowerCase();
@@ -1122,8 +1439,7 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
                       );
                       if (mounted) {
                         setState(
-                          () =>
-                              _users = widget.service.loadUsers(sort: _sort),
+                          () => _users = widget.service.loadUsers(sort: _sort),
                         );
                       }
                     },
@@ -1561,6 +1877,8 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          AdminSubscriptionPaymentCard(user: widget.user, fallbackPlan: _plan),
+          const SizedBox(height: 16),
           Text(
             l10n.adminInvitedUsers,
             style: Theme.of(context).textTheme.titleMedium,
@@ -1575,6 +1893,7 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
+
               if (snapshot.hasError) {
                 return _InlineError(
                   message: l10n.adminLoadError(snapshot.error.toString()),
@@ -1617,6 +1936,129 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
   }
 }
 
+class AdminSubscriptionPaymentCard extends StatelessWidget {
+  const AdminSubscriptionPaymentCard({
+    required this.user,
+    this.fallbackPlan,
+    super.key,
+  });
+
+  final AdminUserRecord user;
+  final String? fallbackPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final title = Text(
+              l10n.adminSubscriptionPaymentTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            );
+            final badge = _SubscriptionLifecycleBadge(user: user);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (constraints.maxWidth >= 440)
+                  Row(
+                    children: [
+                      Expanded(child: title),
+                      const SizedBox(width: 12),
+                      badge,
+                    ],
+                  )
+                else ...[
+                  title,
+                  const SizedBox(height: 10),
+                  badge,
+                ],
+                const SizedBox(height: 14),
+                _InfoLine(
+                  label: l10n.adminPurchasedAt,
+                  value: _optionalDateLabel(
+                    context,
+                    user.purchasedAt,
+                    user.isPro
+                        ? l10n.adminNoGooglePlayPurchase
+                        : l10n.adminNoData,
+                  ),
+                  icon: Icons.shopping_bag_outlined,
+                ),
+                _InfoLine(
+                  label: l10n.adminSubscriptionPlan,
+                  value: _subscriptionPlanLabel(
+                    l10n,
+                    user.normalizedSubscriptionPlan,
+                    fallback: fallbackPlan,
+                  ),
+                  icon: Icons.calendar_month_outlined,
+                ),
+                _InfoLine(
+                  label: l10n.adminValidUntil,
+                  value: _optionalDateLabel(
+                    context,
+                    user.proExpiryDate,
+                    l10n.adminNoExpiry,
+                  ),
+                  icon: Icons.event_available_outlined,
+                ),
+                _InfoLine(
+                  label: l10n.adminLastVerified,
+                  value: _optionalDateLabel(
+                    context,
+                    user.lastVerifiedAt,
+                    l10n.adminNoData,
+                  ),
+                  icon: Icons.verified_outlined,
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.receipt_long_outlined,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${l10n.adminOrderId}: '
+                        '${user.orderId.isEmpty ? l10n.adminNoData : user.orderId}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (user.orderId.isNotEmpty)
+                      IconButton(
+                        tooltip: l10n.adminCopyOrderId,
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: user.orderId),
+                          );
+                          if (!context.mounted) return;
+                          context.showAppSnackBar(
+                            SnackBar(content: Text(l10n.adminOrderIdCopied)),
+                          );
+                        },
+                        icon: const Icon(Icons.copy_outlined, size: 18),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 enum _ProGrantPeriod { day1, days7, days14, month, year, indefinite }
 
 String _periodLabel(AppLocalizations l10n, _ProGrantPeriod period) =>
@@ -1628,6 +2070,109 @@ String _periodLabel(AppLocalizations l10n, _ProGrantPeriod period) =>
       _ProGrantPeriod.year => l10n.adminDuration1Year,
       _ProGrantPeriod.indefinite => l10n.adminDurationIndefinite,
     };
+
+class _PaymentBadge extends StatelessWidget {
+  const _PaymentBadge({required this.state});
+
+  final AdminPaymentState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (label, icon, color) = switch (state) {
+      AdminPaymentState.googlePlay => (
+        l10n.adminPaymentGooglePlay,
+        Icons.verified,
+        Colors.green,
+      ),
+      AdminPaymentState.trial => (
+        l10n.adminPaymentTrial,
+        Icons.timer_outlined,
+        Colors.blue,
+      ),
+      AdminPaymentState.granted => (
+        l10n.adminPaymentGranted,
+        Icons.admin_panel_settings_outlined,
+        Colors.amber.shade800,
+      ),
+      AdminPaymentState.expiredOrUnpaid => (
+        l10n.adminPaymentExpired,
+        Icons.cancel_outlined,
+        Theme.of(context).colorScheme.error,
+      ),
+    };
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      avatar: Icon(icon, size: 16, color: color),
+      label: Text(label),
+      backgroundColor: color.withValues(alpha: 0.1),
+      side: BorderSide(color: color.withValues(alpha: 0.35)),
+    );
+  }
+}
+
+class _SubscriptionLifecycleBadge extends StatelessWidget {
+  const _SubscriptionLifecycleBadge({required this.user});
+
+  final AdminUserRecord user;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final expiry = user.proExpiryDate;
+    if (expiry == null || !expiry.isAfter(now)) {
+      return _PaymentBadge(state: AdminPaymentState.expiredOrUnpaid);
+    }
+    final (label, icon, color) = user.isCanceled
+        ? (
+            l10n.adminCanceledActiveUntil(_shortDate(expiry)),
+            Icons.cancel_schedule_send_outlined,
+            Colors.orange.shade800,
+          )
+        : user.expiresWithinSevenDays(now)
+        ? (l10n.adminExpiringSoon, Icons.timer_outlined, Colors.orange.shade800)
+        : (null, null, null);
+    if (label == null) {
+      return _PaymentBadge(state: user.paymentStateAt(now));
+    }
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      avatar: Icon(icon, size: 16, color: color),
+      label: Text(label),
+      backgroundColor: color!.withValues(alpha: 0.1),
+      side: BorderSide(color: color.withValues(alpha: 0.35)),
+    );
+  }
+}
+
+String _remainingProLabel(AppLocalizations l10n, Duration duration) {
+  if (duration.inDays > 0) {
+    return l10n.adminTimeRemainingDays(
+      duration.inDays,
+      duration.inHours.remainder(24),
+    );
+  }
+  return l10n.adminTimeRemainingHours(
+    duration.inHours,
+    duration.inMinutes.remainder(60),
+  );
+}
+
+String _shortDate(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}.'
+    '${date.month.toString().padLeft(2, '0')}.${date.year}';
+
+String _subscriptionPlanLabel(
+  AppLocalizations l10n,
+  AdminSubscriptionPlan plan, {
+  String? fallback,
+}) => switch (plan) {
+  AdminSubscriptionPlan.monthly => l10n.adminPlanMonthly,
+  AdminSubscriptionPlan.yearly => l10n.adminPlanYearly,
+  AdminSubscriptionPlan.other =>
+    fallback?.trim().isNotEmpty == true ? fallback! : l10n.adminNoData,
+};
 
 class _AdminRouteGuard extends StatefulWidget {
   const _AdminRouteGuard({required this.title, required this.message});

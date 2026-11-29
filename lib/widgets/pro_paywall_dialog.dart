@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
 
@@ -86,10 +87,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
       _selectedProduct != null;
 
   bool get _storePlatformSupported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {
@@ -234,13 +232,23 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
 
     Object? activationError;
     try {
-      await context.read<ProAccessService>().setProUser(true, plan: plan);
+      final purchaseToken = purchase.verificationData.serverVerificationData
+          .trim();
+      if (purchaseToken.isEmpty) {
+        throw StateError('Brakuje tokenu zakupu Google Play.');
+      }
+      await context.read<ProAccessService>().verifyGooglePlayPurchase(
+        productId: purchase.productID,
+        purchaseToken: purchaseToken,
+      );
     } on Object catch (error, stackTrace) {
       activationError = error;
       debugPrint('PRO subscription activation failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
-    final completed = await _completePurchase(purchase);
+    final completed = activationError == null
+        ? await _completePurchase(purchase)
+        : false;
     if (!mounted) return;
 
     setState(() {
@@ -296,7 +304,10 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     });
     try {
       final purchaseStarted = await inAppPurchase.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
+        purchaseParam: PurchaseParam(
+          productDetails: product,
+          applicationUserName: FirebaseAuth.instance.currentUser?.uid,
+        ),
       );
       if (!purchaseStarted && mounted) {
         setState(() {

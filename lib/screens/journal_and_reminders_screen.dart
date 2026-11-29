@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -14,6 +16,7 @@ import '../services/database_service.dart';
 import '../services/firestore_service.dart';
 import '../services/module_visibility_controller.dart';
 import '../services/pro_access_service.dart';
+import '../services/review_prompt_service.dart';
 import '../utils/recurrence_interval.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
@@ -30,6 +33,111 @@ String _journalTypeLabel(AppLocalizations l10n, JournalEntryType type) =>
       JournalEntryType.fertilizing => l10n.fertilizersTab,
       JournalEntryType.waterTest => l10n.waterTestTitle,
     };
+
+Future<bool> showFertilizingJournalEntryDialog(
+  BuildContext context, {
+  bool repeatLast = false,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final provider = context.read<AquariumProvider>();
+  final aquariumId = provider.resolveAquariumId();
+  if (aquariumId.isEmpty) {
+    context.showAppSnackBar(SnackBar(content: Text(l10n.addAquariumToStart)));
+    return false;
+  }
+
+  final service = AquariumJournalService();
+  JournalEntryModel? previous;
+  if (repeatLast) {
+    try {
+      previous = await service.getLastFertilizingEntry(aquariumId);
+    } on AquariumJournalServiceException catch (error) {
+      if (!context.mounted) return false;
+      context.showAppSnackBar(SnackBar(content: Text(error.message)));
+      return false;
+    }
+    final localCandidates = provider.journalEntries
+        .where((entry) => entry.aquariumId == aquariumId)
+        .map(
+          (entry) => JournalEntryModel(
+            id: entry.id,
+            aquariumId: entry.aquariumId,
+            timestamp: entry.timestamp,
+            entryType: switch (entry.type) {
+              'fertilizing' => JournalEntryType.fertilizing,
+              'waterTest' => JournalEntryType.waterTest,
+              'waterChange' => JournalEntryType.waterChange,
+              'filter' => JournalEntryType.filter,
+              'trimming' => JournalEntryType.trimming,
+              'medication' => JournalEntryType.medication,
+              _ => JournalEntryType.cleaning,
+            },
+            title: entry.title,
+            notes: entry.description,
+            attachedWaterParameters: entry.attachedWaterParameters,
+            tags: entry.tags,
+            category: entry.category.name,
+            fertilizerName: entry.fertilizerName,
+            fertilizerDose: entry.fertilizerDose,
+            fertilizerUnit: entry.fertilizerUnit,
+            isLocalOnly: true,
+          ),
+        );
+    previous = latestFertilizingEntry([
+      ...localCandidates,
+      ?previous,
+    ], aquariumId);
+    if (previous == null) {
+      if (!context.mounted) return false;
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.noPreviousFertilizingEntry)),
+      );
+      return false;
+    }
+  }
+
+  final initial = previous == null
+      ? JournalEntryModel(
+          id: '',
+          aquariumId: aquariumId,
+          timestamp: DateTime.now(),
+          entryType: JournalEntryType.fertilizing,
+          title: l10n.reminderTaskFertilizer,
+          notes: '',
+        )
+      : previous.copyWith(
+          id: '',
+          timestamp: DateTime.now(),
+          isLocalOnly: false,
+        );
+  if (!context.mounted) return false;
+  final entry = await showDialog<JournalEntryModel>(
+    context: context,
+    builder: (_) => _JournalEntryFormDialog(initial: initial),
+  );
+  if (entry == null || !context.mounted) return false;
+
+  final saved = entry.copyWith(
+    id: DateTime.now().microsecondsSinceEpoch.toString(),
+    aquariumId: aquariumId,
+    entryType: JournalEntryType.fertilizing,
+  );
+  try {
+    await service.addJournalEntry(saved);
+    unawaited(ReviewPromptService.instance.recordPositiveAction());
+    if (context.mounted) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.fertilizingEntryAdded)),
+      );
+    }
+    return true;
+  } on AquariumJournalServiceException catch (error) {
+    if (context.mounted) {
+      context.showAppSnackBar(SnackBar(content: Text(error.message)));
+    }
+    return false;
+  }
+}
 
 class JournalAndRemindersScreen extends StatefulWidget {
   const JournalAndRemindersScreen({super.key});
@@ -303,6 +411,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
           attachedWaterParameters: entry.attachedWaterParameters,
           tags: entry.tags,
           category: entry.category.name,
+          fertilizerName: entry.fertilizerName,
+          fertilizerDose: entry.fertilizerDose,
+          fertilizerUnit: entry.fertilizerUnit,
           isLocalOnly: true,
         ),
       );
@@ -394,6 +505,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       title: entry.title,
       notes: entry.notes,
       percentageWaterChanged: entry.percentageWaterChanged,
+      fertilizerName: entry.fertilizerName,
+      fertilizerDose: entry.fertilizerDose,
+      fertilizerUnit: entry.fertilizerUnit,
     );
     try {
       if (entry.entryType == JournalEntryType.waterChange) {
@@ -437,10 +551,12 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       } else {
         await _journalService.addJournalEntry(savedEntry);
       }
+      unawaited(ReviewPromptService.instance.recordPositiveAction());
       if (context.mounted) {
         _showMessage(context, AppLocalizations.of(context)!.entryAddedMessage);
       }
     } on AquariumJournalServiceException catch (error) {
+      ReviewPromptService.instance.markCriticalFailure();
       if (context.mounted) _showMessage(context, error.message, error: true);
     }
   }
@@ -497,6 +613,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
             category: original.category,
             tags: original.tags,
             attachedWaterParameters: original.attachedWaterParameters,
+            fertilizerName: edited.fertilizerName,
+            fertilizerDose: edited.fertilizerDose,
+            fertilizerUnit: edited.fertilizerUnit,
           ),
         );
       } else {
@@ -1060,15 +1179,15 @@ class _TimelineTab extends StatelessWidget {
                         showWaterTests || type != JournalEntryType.waterTest,
                   )
                   .map(
-                (type) => Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: ChoiceChip(
-                    label: Text(_journalTypeLabel(l10n, type)),
-                    selected: filter == type,
-                    onSelected: (_) => onFilterChanged(type),
+                    (type) => Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ChoiceChip(
+                        label: Text(_journalTypeLabel(l10n, type)),
+                        selected: filter == type,
+                        onSelected: (_) => onFilterChanged(type),
+                      ),
+                    ),
                   ),
-                ),
-              ),
             ],
           ),
         ),
@@ -1674,6 +1793,10 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
   final _percentage = TextEditingController();
+  final _fertilizerName = TextEditingController();
+  final _fertilizerDose = TextEditingController();
+  final _fertilizerUnit = TextEditingController(text: 'ml');
+  String? _fertilizerError;
   JournalEntryType _type = JournalEntryType.waterChange;
   bool _waterChangeAsPercent = true;
   String? _waterChangeError;
@@ -1688,6 +1811,11 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
       _title.text = initial.title;
       _notes.text = initial.notes;
       _type = initial.entryType;
+      _fertilizerName.text = initial.fertilizerName ?? '';
+      _fertilizerDose.text = initial.fertilizerDose?.toString() ?? '';
+      if (initial.fertilizerUnit?.trim().isNotEmpty == true) {
+        _fertilizerUnit.text = initial.fertilizerUnit!;
+      }
       if (initial.percentageWaterChanged case final percentage?) {
         _percentage.text = percentage.toString();
       }
@@ -1699,6 +1827,9 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
     _title.dispose();
     _notes.dispose();
     _percentage.dispose();
+    _fertilizerName.dispose();
+    _fertilizerDose.dispose();
+    _fertilizerUnit.dispose();
     super.dispose();
   }
 
@@ -1707,7 +1838,9 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(
-        widget.initial == null ? l10n.newActivity : l10n.journalEditEntry,
+        widget.initial?.id.isNotEmpty == true
+            ? l10n.journalEditEntry
+            : l10n.newActivity,
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -1736,10 +1869,47 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
                     ),
                   )
                   .toList(),
-              onChanged: widget.initial == null
+              onChanged: widget.initial?.id.isEmpty != false
                   ? (value) => setState(() => _type = value ?? _type)
                   : null,
             ),
+            if (_type == JournalEntryType.fertilizing) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _fertilizerName,
+                onChanged: (_) => setState(() => _fertilizerError = null),
+                decoration: InputDecoration(
+                  labelText: l10n.fertilizerProductLabel,
+                  errorText: _fertilizerError,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _fertilizerDose,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.fertilizerDoseLabel,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _fertilizerUnit,
+                      decoration: InputDecoration(
+                        labelText: l10n.fertilizerUnitLabel,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (_type == JournalEntryType.waterChange) ...[
               const SizedBox(height: 10),
               SegmentedButton<bool>(
@@ -1792,6 +1962,15 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
 
   void _save() {
     if (_title.text.trim().isEmpty) return;
+    if (_type == JournalEntryType.fertilizing &&
+        _fertilizerName.text.trim().isEmpty) {
+      setState(
+        () =>
+            _fertilizerError = AppLocalizations.of(context)!
+                .fertilizerProductRequired,
+      );
+      return;
+    }
     double? percentageWaterChanged;
     if (_type == JournalEntryType.waterChange) {
       final l10n = AppLocalizations.of(context)!;
@@ -1826,6 +2005,19 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
         attachedWaterParameters: widget.initial?.attachedWaterParameters,
         tags: widget.initial?.tags ?? const [],
         category: widget.initial?.category,
+        fertilizerName:
+            _type == JournalEntryType.fertilizing &&
+                _fertilizerName.text.trim().isNotEmpty
+            ? _fertilizerName.text.trim()
+            : null,
+        fertilizerDose: _type == JournalEntryType.fertilizing
+            ? double.tryParse(_fertilizerDose.text.trim().replaceAll(',', '.'))
+            : null,
+        fertilizerUnit:
+            _type == JournalEntryType.fertilizing &&
+                _fertilizerUnit.text.trim().isNotEmpty
+            ? _fertilizerUnit.text.trim()
+            : null,
         isLocalOnly: widget.initial?.isLocalOnly ?? false,
       ),
     );

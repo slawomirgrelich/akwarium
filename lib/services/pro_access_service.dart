@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -24,16 +25,15 @@ class ProAccessService extends ChangeNotifier {
     this.preferences,
     this.firebaseAuth,
     this.firestore,
+    this.functions,
   }) : _user = user ?? const UserDataModel(uid: '');
 
   static const proStatusKey = 'is_pro_active';
   static const _hasUsedTrialKey = 'has_used_trial';
   static const _hasUsedTrialFirestoreKey = 'has_used_trial_v1';
   static const _deviceIdKey = 'trial_device_id';
-  static const _trialCollection = 'trial_registrations';
   static const freeAquariumLimit = 1;
   static const freeTankPhotoLimit = 5;
-  static const _trialDuration = Duration(days: 7);
   static const _temporaryEmailDomains = <String>{
     '10minutemail.com',
     '10minutemail.net',
@@ -53,6 +53,7 @@ class ProAccessService extends ChangeNotifier {
   SharedPreferences? preferences;
   final FirebaseAuth? firebaseAuth;
   final FirebaseFirestore? firestore;
+  final FirebaseFunctions? functions;
   SharedPreferences? _loadedPreferences;
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
@@ -117,71 +118,26 @@ class ProAccessService extends ChangeNotifier {
       return TrialActivationResult.temporaryEmail;
     }
 
-    final firestore = _tryGetFirestore();
-    if (firestore == null) {
-      _lastTrialError = 'Firebase Firestore nie jest dostępny.';
+    final functions = _tryGetFunctions();
+    if (functions == null) {
+      _lastTrialError = 'Firebase Functions nie są dostępne.';
       return TrialActivationResult.unavailable;
     }
 
     try {
       final storedPreferences = await _getPreferences();
       if (storedPreferences.getBool(_hasUsedTrialKey) ?? false) {
-        await _setFreeForCurrentUser();
         return TrialActivationResult.alreadyUsed;
       }
 
       final deviceId = await _getDeviceId();
-      final emailKey = email.replaceAll(RegExp(r'[^a-z0-9]'), '_');
-      final userReference = firestore.collection('users').doc(currentUser.uid);
-      final accountReference = firestore
-          .collection(_trialCollection)
-          .doc('account_${currentUser.uid}');
-      final deviceReference = firestore
-          .collection(_trialCollection)
-          .doc('device_$deviceId');
-      final emailReference = firestore
-          .collection(_trialCollection)
-          .doc('email_$emailKey');
-      final trialEndsAt = DateTime.now().toUtc().add(_trialDuration);
-      final trialActivatedAt = DateTime.now().toUtc();
-      final registration = {
-        'uid': currentUser.uid,
-        'email': email,
-        'deviceId': deviceId,
-        'registeredAt': FieldValue.serverTimestamp(),
-        _hasUsedTrialFirestoreKey: true,
-        'trialActivatedAt': Timestamp.fromDate(trialActivatedAt),
-        'trialEndsAt': Timestamp.fromDate(trialEndsAt),
-      };
-      await firestore.runTransaction((transaction) async {
-        final user = await transaction.get(userReference);
-        final account = await transaction.get(accountReference);
-        final device = await transaction.get(deviceReference);
-        final emailRegistration = await transaction.get(emailReference);
-        final userData = user.data() ?? const <String, dynamic>{};
-        final profileUsed =
-            userData['hasUsedTrial'] == true ||
-            userData[_hasUsedTrialFirestoreKey] == true ||
-            userData['trialActivatedAt'] != null;
-        if (profileUsed ||
-            account.exists ||
-            device.exists ||
-            emailRegistration.exists) {
-          throw const _TrialAlreadyUsed();
-        }
-        transaction.set(accountReference, registration);
-        transaction.set(deviceReference, registration);
-        transaction.set(emailReference, registration);
-      });
-      await userReference.set({
-        'uid': currentUser.uid,
-        'isPro': true,
-        'subscriptionStatus': 'trial',
-        'hasUsedTrial': true,
-        _hasUsedTrialFirestoreKey: true,
-        'trialActivatedAt': Timestamp.fromDate(trialActivatedAt),
-        'trialEndsAt': Timestamp.fromDate(trialEndsAt),
-      }, SetOptions(merge: true));
+      final result = await functions
+          .httpsCallable('activateFreeTrial')
+          .call({'deviceId': deviceId});
+      final data = result.data;
+      if (data is! Map || data['active'] != true) {
+        throw StateError('Trial activation was not confirmed by the backend.');
+      }
       _trialExpired = false;
       await storedPreferences.setBool(_hasUsedTrialKey, true);
       await _applyStatus(
@@ -191,8 +147,15 @@ class ProAccessService extends ChangeNotifier {
       );
       await _completeReferralAfterActivation();
       return TrialActivationResult.activated;
-    } on _TrialAlreadyUsed {
-      await _setFreeForCurrentUser();
+    } on FirebaseFunctionsException catch (error) {
+      if (error.code != 'already-exists') {
+        _lastTrialError = _messageForFirebaseError(error);
+        debugPrint(
+          'Free PRO trial activation failed: code=${error.code}, '
+          'message=${error.message}',
+        );
+        return TrialActivationResult.unavailable;
+      }
       return TrialActivationResult.alreadyUsed;
     } catch (error) {
       _lastTrialError = _messageForFirebaseError(error);
@@ -201,26 +164,34 @@ class ProAccessService extends ChangeNotifier {
     }
   }
 
-  Future<void> setProUser(bool value, {String? plan}) async {
+  Future<void> verifyGooglePlayPurchase({
+    required String productId,
+    required String purchaseToken,
+  }) async {
     final currentUser = _tryGetAuth()?.currentUser;
-    final firestore = _tryGetFirestore();
-    if (currentUser != null && firestore != null) {
-      await firestore.collection('users').doc(currentUser.uid).set({
-        'uid': currentUser.uid,
-        'isPro': value,
-        'subscriptionStatus': value ? 'pro' : 'free',
-        if (value && plan != null) 'subscriptionPlan': plan,
-        if (!value) 'subscriptionPlan': FieldValue.delete(),
-        if (!value) 'trialEndsAt': FieldValue.delete(),
-      }, SetOptions(merge: true));
+    final functions = _tryGetFunctions();
+    if (currentUser == null || functions == null) {
+      throw StateError('Zaloguj się ponownie, aby zweryfikować zakup.');
     }
-
+    if (productId.trim().isEmpty || purchaseToken.trim().isEmpty) {
+      throw ArgumentError('Brakuje identyfikatora produktu lub tokenu zakupu.');
+    }
+    final result = await functions
+        .httpsCallable('verifyGooglePlayPurchase')
+        .call({
+          'productId': productId.trim(),
+          'purchaseToken': purchaseToken.trim(),
+        });
+    final data = result.data;
+    if (data is! Map || data['active'] != true) {
+      throw StateError('Google Play nie potwierdził aktywnej subskrypcji.');
+    }
     await _applyStatus(
-      uid: currentUser?.uid ?? '',
-      isPro: value,
+      uid: currentUser.uid,
+      isPro: true,
       preferences: await _getPreferences(),
     );
-    if (value) await _completeReferralAfterActivation();
+    await _completeReferralAfterActivation();
   }
 
   Future<void> activateFreeTrial() async {
@@ -270,7 +241,9 @@ class ProAccessService extends ChangeNotifier {
           final data = document.data() ?? const <String, dynamic>{};
           final trialEndsAt = _readTimestamp(data['trialEndsAt']);
           final subscriptionStatus = data['subscriptionStatus'];
-          proExpiryDate = _readTimestamp(data['proExpiryDate']);
+          proExpiryDate =
+              _readTimestamp(data['proUntil']) ??
+              _readTimestamp(data['proExpiryDate']);
           final trialActive =
               trialEndsAt != null &&
               trialEndsAt.isAfter(DateTime.now().toUtc());
@@ -288,13 +261,6 @@ class ProAccessService extends ChangeNotifier {
               subscriptionStatus == 'trial' &&
               trialEndsAt != null &&
               !trialActive;
-          if (expiredTrial) {
-            await userReference.set({
-              'isPro': false,
-              'subscriptionStatus': 'free',
-              'trialEndsAt': FieldValue.delete(),
-            }, SetOptions(merge: true));
-          }
         }
       } catch (error) {
         debugPrint('Firestore PRO status sync failed for $uid: $error');
@@ -321,7 +287,9 @@ class ProAccessService extends ChangeNotifier {
         final data = snapshot.data() ?? const <String, dynamic>{};
         final status = data['subscriptionStatus'];
         final trialEndsAt = _readTimestamp(data['trialEndsAt']);
-        final proExpiryDate = _readTimestamp(data['proExpiryDate']);
+        final proExpiryDate =
+            _readTimestamp(data['proUntil']) ??
+            _readTimestamp(data['proExpiryDate']);
         _scheduleProExpiry(uid, proExpiryDate);
         final proGrantActive =
             proExpiryDate == null ||
@@ -376,6 +344,17 @@ class ProAccessService extends ChangeNotifier {
   }
 
   String _messageForFirebaseError(Object error) {
+    if (error is FirebaseFunctionsException) {
+      return switch (error.code) {
+        'unauthenticated' => 'Sesja wygasła. Zaloguj się ponownie.',
+        'failed-precondition' =>
+          error.message ?? 'Operacja nie jest dostępna w obecnym stanie konta.',
+        'already-exists' => 'Ta opcja została już wykorzystana.',
+        'permission-denied' => 'Brak uprawnień do wykonania operacji.',
+        'unavailable' => 'Usługa jest chwilowo niedostępna. Spróbuj ponownie.',
+        _ => error.message ?? 'Nie udało się potwierdzić statusu PRO.',
+      };
+    }
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'user-token-expired':
@@ -423,32 +402,6 @@ class ProAccessService extends ChangeNotifier {
     return deviceId;
   }
 
-  Future<void> _setFreeForCurrentUser() async {
-    final currentUser = _tryGetAuth()?.currentUser;
-    final firestore = _tryGetFirestore();
-    final storedPreferences = await _getPreferences();
-    await storedPreferences.setBool(_hasUsedTrialKey, true);
-    if (currentUser == null || firestore == null) return;
-
-    try {
-      await firestore.collection('users').doc(currentUser.uid).set({
-        'isPro': false,
-        'subscriptionStatus': 'free',
-        'hasUsedTrial': true,
-        _hasUsedTrialFirestoreKey: true,
-        'trialEndsAt': FieldValue.delete(),
-      }, SetOptions(merge: true));
-      await _applyStatus(
-        uid: currentUser.uid,
-        isPro: false,
-        preferences: storedPreferences,
-      );
-    } catch (error) {
-      _lastTrialError = _messageForFirebaseError(error);
-      debugPrint('Free plan fallback failed: $error');
-    }
-  }
-
   Future<void> _completeReferralAfterActivation() async {
     if (_tryGetAuth()?.currentUser == null) return;
     try {
@@ -490,8 +443,12 @@ class ProAccessService extends ChangeNotifier {
       return null;
     }
   }
-}
 
-class _TrialAlreadyUsed implements Exception {
-  const _TrialAlreadyUsed();
+  FirebaseFunctions? _tryGetFunctions() {
+    try {
+      return functions ?? FirebaseFunctions.instance;
+    } catch (_) {
+      return null;
+    }
+  }
 }

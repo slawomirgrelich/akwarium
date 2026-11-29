@@ -11,9 +11,14 @@ import '../services/database_service.dart';
 import '../utils/app_snackbar.dart';
 
 class FirestoreRemindersWidget extends StatefulWidget {
-  const FirestoreRemindersWidget({this.compact = false, super.key});
+  const FirestoreRemindersWidget({
+    this.compact = false,
+    this.allowEditing = true,
+    super.key,
+  });
 
   final bool compact;
+  final bool allowEditing;
 
   @override
   State<FirestoreRemindersWidget> createState() =>
@@ -36,10 +41,14 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
       stream: _database.getRemindersStream(userId, tankId),
       builder: (context, snapshot) {
         final reminders = snapshot.data ?? const <AquariumReminder>[];
-        final pending = reminders.where((item) => !item.isCompleted).toList();
-        final overdue = pending.where((item) => item.isOverdue).toList();
-        final upcoming = pending.where((item) => !item.isOverdue).toList();
-        final completed = reminders.where((item) => item.isCompleted).toList();
+        final classified = classifyDashboardReminders(
+          reminders,
+          now: DateTime.now(),
+        );
+        final overdue = classified.overdue;
+        final upcoming = classified.upcoming;
+        final completed = classified.completed;
+        final pendingCount = overdue.length + upcoming.length;
         final openReminders = [...overdue, ...upcoming]
           ..sort((first, second) => first.dueDate.compareTo(second.dueDate));
         final compactPreview =
@@ -72,11 +81,12 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                     ),
                     if (overdue.isNotEmpty)
                       _CountBadge(count: overdue.length, color: Colors.red),
-                    IconButton(
-                      tooltip: l10n.addReminder,
-                      onPressed: () => _openForm(context, userId, tankId),
-                      icon: const Icon(Icons.add_alert_outlined),
-                    ),
+                    if (widget.allowEditing)
+                      IconButton(
+                        tooltip: l10n.addReminder,
+                        onPressed: () => _openForm(context, userId, tankId),
+                        icon: const Icon(Icons.add_alert_outlined),
+                      ),
                   ],
                 ),
                 if (snapshot.connectionState == ConnectionState.waiting &&
@@ -87,7 +97,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                   )
                 else if (snapshot.hasError)
                   Text(l10n.remindersLoadError)
-                else if (reminders.isEmpty)
+                else if (pendingCount == 0 && visibleCompleted.isEmpty)
                   Text(l10n.noScheduledTasks)
                 else ...[
                   if (visibleOverdue.isNotEmpty)
@@ -96,9 +106,12 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                       color: Colors.red,
                       reminders: visibleOverdue,
                       onComplete: (item) => _complete(userId, tankId, item),
-                      onSnooze: (item) =>
-                          _snooze(context, userId, tankId, item),
-                      onEdit: (item) => _edit(context, userId, tankId, item),
+                      onSnooze: widget.allowEditing
+                          ? (item) => _snooze(context, userId, tankId, item)
+                          : null,
+                      onEdit: widget.allowEditing
+                          ? (item) => _edit(context, userId, tankId, item)
+                          : null,
                     ),
                   if (visibleUpcoming.isNotEmpty)
                     _ReminderGroup(
@@ -106,9 +119,12 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                       color: Theme.of(context).colorScheme.primary,
                       reminders: visibleUpcoming,
                       onComplete: (item) => _complete(userId, tankId, item),
-                      onSnooze: (item) =>
-                          _snooze(context, userId, tankId, item),
-                      onEdit: (item) => _edit(context, userId, tankId, item),
+                      onSnooze: widget.allowEditing
+                          ? (item) => _snooze(context, userId, tankId, item)
+                          : null,
+                      onEdit: widget.allowEditing
+                          ? (item) => _edit(context, userId, tankId, item)
+                          : null,
                     ),
                   if (visibleCompleted.isNotEmpty)
                     _ReminderGroup(
@@ -116,11 +132,12 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                       color: Colors.blueGrey,
                       reminders: visibleCompleted,
                       onComplete: (item) => _complete(userId, tankId, item),
-                      onSnooze: (item) =>
-                          _snooze(context, userId, tankId, item),
-                      onEdit: (item) => _edit(context, userId, tankId, item),
+                      onSnooze: null,
+                      onEdit: widget.allowEditing
+                          ? (item) => _edit(context, userId, tankId, item)
+                          : null,
                     ),
-                  if (widget.compact && pending.length > 3)
+                  if (widget.compact && pendingCount > 3)
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -290,8 +307,8 @@ class _ReminderGroup extends StatelessWidget {
   final Color color;
   final List<AquariumReminder> reminders;
   final ValueChanged<AquariumReminder> onComplete;
-  final ValueChanged<AquariumReminder> onSnooze;
-  final ValueChanged<AquariumReminder> onEdit;
+  final ValueChanged<AquariumReminder>? onSnooze;
+  final ValueChanged<AquariumReminder>? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -329,17 +346,18 @@ class _ReminderGroup extends StatelessWidget {
             trailing: Wrap(
               spacing: 0,
               children: [
-                if (!item.isCompleted)
+                if (!item.isCompleted && onSnooze != null)
                   IconButton(
                     tooltip: l10n.snoozeOneDay,
-                    onPressed: () => onSnooze(item),
+                    onPressed: () => onSnooze!(item),
                     icon: const Icon(Icons.next_plan_outlined),
                   ),
-                IconButton(
-                  tooltip: l10n.editReminder,
-                  onPressed: () => onEdit(item),
-                  icon: const Icon(Icons.edit_outlined),
-                ),
+                if (onEdit != null)
+                  IconButton(
+                    tooltip: l10n.editReminder,
+                    onPressed: () => onEdit!(item),
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
                 IconButton(
                   tooltip: item.isCompleted
                       ? l10n.markReminderIncomplete

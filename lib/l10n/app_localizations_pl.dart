@@ -177,6 +177,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get dashboardSubtitle => 'Wszystko, co ważne dla Twojego akwarium.';
 
   @override
+  String get appUpdateTitle => 'Dostępna nowa wersja';
+
+  @override
+  String get appUpdateDescription =>
+      'Zaktualizuj Akwarysta PRO, aby korzystać z najnowszych poprawek i usprawnień.';
+
+  @override
+  String get laterAction => 'Później';
+
+  @override
+  String get updateNowAction => 'Aktualizuj';
+
+  @override
   String get helloUser => 'Cześć, Sławek! 👋';
 
   @override
@@ -1873,6 +1886,39 @@ class AppLocalizationsPl extends AppLocalizations {
   String get reminderTaskFertilizer => 'Nawożenie';
 
   @override
+  String get quickFertilizing => 'Nawożenie';
+
+  @override
+  String get quickFertilizingSubtitle =>
+      'Dodaj dawkowanie do aktywnego akwarium';
+
+  @override
+  String get repeatLastFertilizing => 'Powtórz ostatnie nawożenie';
+
+  @override
+  String get repeatLastFertilizingSubtitle =>
+      'Otwórz formularz z ostatnim preparatem i dawką';
+
+  @override
+  String get fertilizerProductLabel => 'Nawóz / preparat';
+
+  @override
+  String get fertilizerDoseLabel => 'Dawka';
+
+  @override
+  String get fertilizerUnitLabel => 'Jednostka';
+
+  @override
+  String get fertilizerProductRequired => 'Wpisz nazwę nawozu lub preparatu.';
+
+  @override
+  String get noPreviousFertilizingEntry =>
+      'Dla tego akwarium nie ma jeszcze wpisu nawożenia.';
+
+  @override
+  String get fertilizingEntryAdded => 'Dodano wpis nawożenia.';
+
+  @override
   String get reminderTaskCustom => 'Własne zadanie';
 
   @override
@@ -2453,6 +2499,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminPartnersTab => 'Partnerzy';
 
   @override
+  String get adminSubscriptionsTab => 'Subskrypcje';
+
+  @override
   String get adminSortUsers => 'Sortuj użytkowników';
 
   @override
@@ -2591,6 +2640,97 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get adminNoExpiry => 'Bezterminowo';
+
+  @override
+  String adminSubscriptionsAll(int count) {
+    return 'Wszystkie ($count)';
+  }
+
+  @override
+  String adminSubscriptionsMonthly(int active, int count) {
+    return 'Miesięczne · $active/$count';
+  }
+
+  @override
+  String adminSubscriptionsYearly(int active, int count) {
+    return 'Roczne · $active/$count';
+  }
+
+  @override
+  String adminSubscriptionsExpiring(int count) {
+    return 'Wygasa w 7 dni ($count)';
+  }
+
+  @override
+  String adminSubscriptionsCanceled(int count) {
+    return 'Anulowane ($count)';
+  }
+
+  @override
+  String get adminExpiringSoon => 'Wygasa wkrótce';
+
+  @override
+  String adminCanceledActiveUntil(String date) {
+    return 'Anulowana · ważna do $date';
+  }
+
+  @override
+  String adminTimeRemainingDays(int days, int hours) {
+    return 'Pozostało: $days dni, $hours godz.';
+  }
+
+  @override
+  String adminTimeRemainingHours(int hours, int minutes) {
+    return 'Pozostało: $hours godz., $minutes min';
+  }
+
+  @override
+  String get adminNoSubscriptions => 'Brak zakupionych planów do wyświetlenia.';
+
+  @override
+  String get adminExpires => 'Ważne do';
+
+  @override
+  String get adminOrderId => 'ID zamówienia';
+
+  @override
+  String get adminCopyOrderId => 'Kopiuj ID zamówienia';
+
+  @override
+  String get adminOrderIdCopied => 'ID zamówienia skopiowano.';
+
+  @override
+  String get adminSubscriptionPaymentTitle => 'Subskrypcja i płatność';
+
+  @override
+  String get adminPurchasedAt => 'Kiedy kupił subskrypcję';
+
+  @override
+  String get adminValidUntil => 'Ważność subskrypcji';
+
+  @override
+  String get adminLastVerified => 'Ostatnia weryfikacja';
+
+  @override
+  String get adminNoGooglePlayPurchase => 'Brak zakupu w Google Play';
+
+  @override
+  String get adminPaymentGooglePlay => 'Płatność zweryfikowana';
+
+  @override
+  String get adminPaymentTrial => 'Okres próbny';
+
+  @override
+  String get adminPaymentGranted => 'Nadane ręcznie / polecenie';
+
+  @override
+  String get adminPaymentExpired => 'Wygasła / nieopłacona';
+
+  @override
+  String get adminPlanMonthly => 'Miesięczny';
+
+  @override
+  String get adminPlanYearly => 'Roczny';
 
   @override
   String get adminGrantPro => 'Nadaj PRO';
@@ -3082,7 +3222,22 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get reportProHeadline =>
-      'Generuj profesjonalne raporty PDF swoich akwariów z Akwarysta PRO.';
+      'Eksportuj historię parametrów, nawożenia i prac przy zbiorniku do PDF w Akwarysta PRO.';
+
+  @override
+  String get reportRangeTitle => 'Raport historii zbiornika';
+
+  @override
+  String get reportRangeDescription =>
+      'Wybierz okres pomiarów i czynności uwzględnionych w raporcie PDF.';
+
+  @override
+  String reportRangeDays(int days) {
+    return 'Ostatnie $days dni';
+  }
+
+  @override
+  String get reportGenerateAction => 'Generuj i udostępnij';
 
   @override
   String reportGenerationError(String error) {
@@ -3795,11 +3950,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get scannerApiKeyMissing =>
-      'Skaner AI nie jest skonfigurowany. Dodaj klucz API Gemini w ustawieniach profilu.';
+      'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.';
 
   @override
   String get scannerApiKeyInvalid =>
-      'Usługa AI odrzuciła klucz API. Sprawdź klucz w ustawieniach profilu.';
+      'Usługa AI jest chwilowo niedostępna. Spróbuj ponownie później.';
 
   @override
   String get scannerNetworkFailure =>

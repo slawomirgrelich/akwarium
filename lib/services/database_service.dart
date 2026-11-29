@@ -155,13 +155,12 @@ class DatabaseService {
   Stream<List<AquariumReminder>> getRemindersStream(
     String userId,
     String tankId,
-  ) => _reminders(userId, tankId)
-      .orderBy('dueDate')
-      .snapshots()
-      .map(
-        (snapshot) =>
-            snapshot.docs.map(AquariumReminder.fromFirestore).toList(),
-      );
+  ) => _reminders(userId, tankId).snapshots().map(
+    (snapshot) => snapshot.docs
+        .map(AquariumReminder.fromFirestore)
+        .toList()
+      ..sort((first, second) => first.dueDate.compareTo(second.dueDate)),
+  );
 
   Future<AquariumReminder> addReminder(
     String userId,

@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 class AiScanResult {
   const AiScanResult({
@@ -264,12 +263,7 @@ class AiScannerService {
     if (environmentApiKey.isNotEmpty) return environmentApiKey;
     final overrideKey = apiKeyOverride?.trim() ?? '';
     if (overrideKey.isNotEmpty) return overrideKey;
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      return preferences.getString('gemini_api_key')?.trim() ?? '';
-    } on Object {
-      throw const AiDiagnosisException(AiDiagnosisFailure.unavailable);
-    }
+    return '';
   }
 
   String _diagnosisPrompt(String languageCode) {
@@ -360,15 +354,10 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
   }
 
   Future<AiScanResult> _analyzeWithGemini(Uint8List imageBytes) async {
-    final environmentApiKey = defaultApiKey.trim();
-    final preferences = await SharedPreferences.getInstance();
-    final storedApiKey = preferences.getString('gemini_api_key')?.trim() ?? '';
-    final apiKey = environmentApiKey.isNotEmpty
-        ? environmentApiKey
-        : apiKeyOverride?.trim() ?? storedApiKey;
+    final apiKey = await _effectiveApiKey();
     if (apiKey.trim().isEmpty) {
       throw const AiScannerException(
-        'Klucz API Gemini jest pusty. Sprawdź GitHub Secrets lub Ustawienia Profilu.',
+        'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
       );
     }
     var overloadFailures = 0;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
@@ -11,6 +13,7 @@ import '../services/aquarium_journal_service.dart';
 import '../services/firestore_service.dart';
 import '../services/pdf_report_service.dart';
 import '../services/pro_access_service.dart';
+import '../services/review_prompt_service.dart';
 import '../utils/localized_labels.dart';
 import '../widgets/maintenance_schedule_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
@@ -215,6 +218,60 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
       return;
     }
 
+    final rangeDays = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        var selected = 30;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final l10n = AppLocalizations.of(context)!;
+            return AlertDialog(
+              title: Text(l10n.reportRangeTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.reportRangeDescription),
+                  const SizedBox(height: 16),
+                  SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(
+                        value: 7,
+                        label: Text(l10n.reportRangeDays(7)),
+                      ),
+                      ButtonSegment(
+                        value: 14,
+                        label: Text(l10n.reportRangeDays(14)),
+                      ),
+                      ButtonSegment(
+                        value: 30,
+                        label: Text(l10n.reportRangeDays(30)),
+                      ),
+                    ],
+                    selected: {selected},
+                    onSelectionChanged: (selection) =>
+                        setDialogState(() => selected = selection.first),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(dialogContext, selected),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(l10n.reportGenerateAction),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (rangeDays == null || !context.mounted) return;
+
     try {
       parameters ??= await _firestoreService
           .getWaterParameters(aquarium.id)
@@ -225,10 +282,14 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
         aquarium: aquarium,
         parametersHistory: parameters,
         journalEntries: entries,
+        rangeDays: rangeDays,
+        languageCode: Localizations.localeOf(context).languageCode,
       );
       if (!context.mounted) return;
       await Printing.layoutPdf(onLayout: (_) async => bytes);
+      unawaited(ReviewPromptService.instance.recordPositiveAction());
     } on Object catch (error) {
+      ReviewPromptService.instance.markCriticalFailure();
       if (context.mounted) {
         context.showAppSnackBar(
           SnackBar(

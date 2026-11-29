@@ -9,11 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test(
-    'falls back when a Gemini model is unavailable and retains the saved key',
+    'falls back when a Gemini model is unavailable without saving a user key',
     () async {
-      SharedPreferences.setMockInitialValues({
-        'gemini_api_key': 'manual-test-key',
-      });
+      SharedPreferences.setMockInitialValues({});
       final requestedModels = <String>[];
       final client = MockClient((request) async {
         requestedModels.add(request.url.path);
@@ -49,14 +47,16 @@ void main() {
         );
       });
 
-      final result = await AiScannerService(client: client)
-          .analyze(Uint8List(0), 'image/jpeg');
+      final result = await AiScannerService(
+        client: client,
+        apiKey: 'manual-test-key',
+      ).analyze(Uint8List(0), 'image/jpeg');
       final preferences = await SharedPreferences.getInstance();
 
       expect(requestedModels, hasLength(2));
       expect(requestedModels.last, contains('gemini-2.5-flash'));
       expect(result.polishName, 'Neon Innesa');
-      expect(preferences.getString('gemini_api_key'), 'manual-test-key');
+      expect(preferences.getString('gemini_api_key'), isNull);
       client.close();
     },
     skip: AiScannerService.defaultApiKey.isNotEmpty
@@ -80,6 +80,32 @@ void main() {
     expect(requestedModels.last, contains('gemini-2.5-flash'));
     client.close();
   });
+
+  test(
+    'missing app configuration is reported as scanner unavailable',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = AiScannerService(
+        client: MockClient((_) async => http.Response('', 500)),
+      );
+
+      await expectLater(
+        service.diagnose(
+          imageBytes: Uint8List.fromList([1]),
+          mimeType: 'image/jpeg',
+          languageCode: 'pl',
+        ),
+        throwsA(
+          isA<AiDiagnosisException>().having(
+            (error) => error.failure,
+            'failure',
+            AiDiagnosisFailure.missingApiKey,
+          ),
+        ),
+      );
+      service.close();
+    },
+  );
 
   test(
     'diagnosis request parses confidence and next steps from Gemini JSON',

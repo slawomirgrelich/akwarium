@@ -40,7 +40,9 @@ class AquariumReminder {
   int? get repeatCount =>
       repeatIntervalDays == null ? null : intervalCount ?? repeatIntervalDays;
 
-  bool get isOverdue => !isCompleted && dueDate.isBefore(DateTime.now());
+  bool get isOverdue => isOverdueAt(DateTime.now());
+
+  bool isOverdueAt(DateTime now) => !isCompleted && dueDate.isBefore(now);
 
   AquariumReminder copyWith({
     String? id,
@@ -76,10 +78,13 @@ class AquariumReminder {
     'title': title,
     'taskType': taskType.name,
     'dueDate': Timestamp.fromDate(dueDate),
+    'nextDueDate': Timestamp.fromDate(dueDate),
+    'aquariumId': tankId,
     'repeatIntervalDays': repeatIntervalDays,
     'intervalCount': repeatCount,
     'intervalUnit': intervalUnit.name,
     'isCompleted': isCompleted,
+    'isRecurring': repeatCount != null,
     'lastCompletedAt': lastCompletedAt == null
         ? null
         : Timestamp.fromDate(lastCompletedAt!),
@@ -94,13 +99,16 @@ class AquariumReminder {
     final legacyInterval = recurrenceFromLegacyDays(repeatDays ?? 1);
     return AquariumReminder(
       id: _string(data['id'], snapshot.id),
-      tankId: _string(data['tankId']),
       title: _string(data['title']),
       taskType: ReminderTaskType.values.firstWhere(
         (type) => type.name == data['taskType'],
         orElse: () => ReminderTaskType.custom,
       ),
-      dueDate: _date(data['dueDate']) ?? DateTime.now(),
+      tankId: _string(data['tankId'], _string(data['aquariumId'])),
+      dueDate:
+          _date(data['dueDate']) ??
+          _date(data['nextDueDate']) ??
+          DateTime.now(),
       repeatIntervalDays: repeatDays,
       intervalCount: repeatDays == null
           ? null
@@ -113,6 +121,34 @@ class AquariumReminder {
       isEnabled: data['isEnabled'] as bool? ?? true,
     );
   }
+}
+
+({
+  List<AquariumReminder> overdue,
+  List<AquariumReminder> upcoming,
+  List<AquariumReminder> completed,
+})
+classifyDashboardReminders(
+  Iterable<AquariumReminder> reminders, {
+  required DateTime now,
+}) {
+  final overdue = <AquariumReminder>[];
+  final upcoming = <AquariumReminder>[];
+  final completed = <AquariumReminder>[];
+  for (final reminder in reminders) {
+    if (!reminder.isEnabled) continue;
+    if (reminder.isCompleted) {
+      completed.add(reminder);
+    } else if (reminder.isOverdueAt(now)) {
+      overdue.add(reminder);
+    } else {
+      upcoming.add(reminder);
+    }
+  }
+  overdue.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+  upcoming.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+  completed.sort((a, b) => b.dueDate.compareTo(a.dueDate));
+  return (overdue: overdue, upcoming: upcoming, completed: completed);
 }
 
 String _string(Object? value, [String fallback = '']) =>
