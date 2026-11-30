@@ -20,7 +20,16 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
   'akwarysta_pro_yearly',
 ]);
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
-const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const MAX_IMAGE_BASE64_LENGTH = 8_000_000;
+const MAX_IMAGE_BYTES = 6_000_000;
+const SUPPORTED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
 
 function subscriptionPlanFor(productId: string, basePlanId?: string | null): string {
   const value = `${basePlanId ?? ''} ${productId}`.toLowerCase();
@@ -54,6 +63,85 @@ function subscriptionStatusFor(state?: string | null): string {
 function requireAuth(request: Parameters<typeof onCall>[0] extends never ? never : any) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
   return request.auth.uid;
+}
+
+function detectedImageMimeType(image: Buffer): string | null {
+  if (
+    image.length >= 3 &&
+    image[0] === 0xff &&
+    image[1] === 0xd8 &&
+    image[2] === 0xff
+  ) {
+    return 'image/jpeg';
+  }
+  const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (
+    image.length >= pngSignature.length &&
+    pngSignature.every((value, index) => image[index] === value)
+  ) {
+    return 'image/png';
+  }
+  const prefix = image.toString('ascii', 0, 6);
+  if (prefix === 'GIF87a' || prefix === 'GIF89a') return 'image/gif';
+  if (
+    image.length >= 12 &&
+    image.toString('ascii', 0, 4) === 'RIFF' &&
+    image.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
+
+function decodeImage(imageBase64: string, mimeType: string): Buffer {
+  const normalized = imageBase64.replace(/\s/g, '');
+  let image: Buffer;
+  try {
+    image = Buffer.from(normalized, 'base64');
+  } catch (error) {
+    throw new HttpsError('invalid-argument', 'The imageBase64 value is invalid.', error);
+  }
+  if (
+    image.length === 0 ||
+    image.length > MAX_IMAGE_BYTES ||
+    image
+      .toString('base64')
+      .replace(/=+$/, '') !== normalized.replace(/=+$/, '')
+  ) {
+    throw new HttpsError('invalid-argument', 'The imageBase64 value is invalid.');
+  }
+  const detectedMimeType = detectedImageMimeType(image);
+  if (!detectedMimeType) {
+    throw new HttpsError(
+      'invalid-argument',
+      'The uploaded image format is not supported.',
+    );
+  }
+  if (detectedMimeType !== mimeType) {
+    throw new HttpsError(
+      'invalid-argument',
+      'The image content does not match mimeType.',
+      { declaredMimeType: mimeType, detectedMimeType },
+    );
+  }
+  return image;
+}
+
+function summarizeGeminiError(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: { message?: unknown; status?: unknown };
+    };
+    const status = typeof parsed.error?.status === 'string'
+      ? parsed.error.status
+      : 'UNKNOWN';
+    const message = typeof parsed.error?.message === 'string'
+      ? parsed.error.message
+      : raw;
+    return `${status}: ${message}`.slice(0, 1000);
+  } catch {
+    return raw.slice(0, 1000);
+  }
 }
 
 async function requireAdmin(request: Parameters<typeof onCall>[0] extends never ? never : any) {
@@ -167,12 +255,13 @@ export const analyzeAquariumImage = onCall({
       ? request.data.languageCode.trim()
       : 'pl';
   const mode = request.data?.mode === 'species' ? 'species' : 'diagnosis';
-  if (!imageBase64 || imageBase64.length > 8_000_000) {
+  if (!imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
     throw new HttpsError('invalid-argument', 'A valid imageBase64 is required.');
   }
-  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType)) {
+  if (!SUPPORTED_IMAGE_MIME_TYPES.has(mimeType)) {
     throw new HttpsError('invalid-argument', 'Unsupported image MIME type.');
   }
+  const decodedImage = decodeImage(imageBase64, mimeType);
 
   const user = await db.collection('users').doc(uid).get();
   const userData = user.data();
@@ -188,38 +277,85 @@ export const analyzeAquariumImage = onCall({
 
   const apiKey = geminiApiKey.value().trim();
   if (!apiKey) {
-    throw new HttpsError('failed-precondition', 'Gemini API is not configured.');
+    console.error('analyzeAquariumImage: GEMINI_API_KEY secret is missing.', {
+      model: GEMINI_MODEL,
+      uid,
+    });
+    throw new HttpsError(
+      'failed-precondition',
+      'Gemini API is not configured.',
+      { model: GEMINI_MODEL, secret: 'GEMINI_API_KEY' },
+    );
   }
+  console.info('analyzeAquariumImage: Gemini request started.', {
+    uid,
+    mode,
+    model: GEMINI_MODEL,
+    mimeType,
+    imageBytes: decodedImage.length,
+  });
   const prompt = mode === 'species'
     ? 'Przeanalizuj zdjęcie akwarystyczne. Zwróć WYŁĄCZNIE poprawny JSON: {"namePl":"...","nameLatin":"...","category":"...","description":"...","phRange":"...","tempRange":"...","difficulty":"...","minTankVolume":50}.'
     : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
         languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
       }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType, data: imageBase64 } },
-          ],
-        }],
-        generationConfig: {
-          response_mime_type: 'application/json',
-          temperature: 0.2,
-        },
-      }),
-    },
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              {
+                inline_data: {
+                  mime_type: mimeType,
+                  data: decodedImage.toString('base64'),
+                },
+              },
+            ],
+          }],
+          generationConfig: {
+            response_mime_type: 'application/json',
+            temperature: 0.2,
+          },
+        }),
+      },
+    );
+  } catch (error) {
+    console.error('analyzeAquariumImage: Gemini network request failed.', {
+      model: GEMINI_MODEL,
+      error,
+    });
+    throw new HttpsError(
+      'unavailable',
+      'Could not connect to Gemini.',
+      { model: GEMINI_MODEL },
+    );
+  }
   if (!response.ok) {
     const details = await response.text();
+    const providerError = summarizeGeminiError(details);
+    console.error('analyzeAquariumImage: Gemini request rejected.', {
+      model: GEMINI_MODEL,
+      status: response.status,
+      providerError,
+    });
     throw new HttpsError(
-      response.status === 429 ? 'resource-exhausted' : 'internal',
+      response.status === 429
+        ? 'resource-exhausted'
+        : response.status === 400 || response.status === 404
+          ? 'failed-precondition'
+          : 'internal',
       `Gemini request failed with status ${response.status}.`,
-      details.slice(0, 2000),
+      {
+        model: GEMINI_MODEL,
+        providerStatus: response.status,
+        providerError,
+      },
     );
   }
   const payload = await response.json() as {
@@ -227,15 +363,24 @@ export const analyzeAquariumImage = onCall({
   };
   const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!text) {
+    console.error('analyzeAquariumImage: Gemini returned an empty response.', {
+      model: GEMINI_MODEL,
+      mode,
+    });
     throw new HttpsError('internal', 'Gemini returned an empty response.');
   }
   try {
     return JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
   } catch (error) {
+    console.error('analyzeAquariumImage: Gemini returned invalid JSON.', {
+      model: GEMINI_MODEL,
+      error,
+      responseLength: text.length,
+    });
     throw new HttpsError(
       'internal',
       'Gemini returned an invalid JSON response.',
-      error,
+      { model: GEMINI_MODEL },
     );
   }
 });

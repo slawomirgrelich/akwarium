@@ -3200,7 +3200,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noWaterMeasurements => 'No water measurements.';
 
   @override
-  String get reportPdfAction => 'Generate PDF report';
+  String get reportPdfAction => 'PDF report';
 
   @override
   String get reportProHeadline =>
@@ -3928,6 +3928,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scannerInvalidImage =>
       'The selected image is empty or could not be read.';
+
+  @override
+  String get scannerUnsupportedImage =>
+      'Choose an image in JPEG, PNG, WebP or GIF format.';
+
+  @override
+  String get scannerAuthenticationRequired =>
+      'Your session has expired. Sign in again and try once more.';
+
+  @override
+  String get scannerProRequired =>
+      'The AI scanner requires an active PRO plan.';
+
+  @override
+  String get scannerBackendConfiguration =>
+      'The AI service is not configured correctly at the moment. Please try again later.';
+
+  @override
+  String get scannerDebugDetails => 'Diagnostic details';
 
   @override
   String get scannerApiKeyMissing =>

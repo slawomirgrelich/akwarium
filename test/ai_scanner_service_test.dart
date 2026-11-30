@@ -7,6 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Uint8List _jpegImage() =>
+    Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
+
+Uint8List _pngImage() =>
+    Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00]);
+
 void main() {
   test(
     'falls back when a Gemini model is unavailable without saving a user key',
@@ -50,7 +56,7 @@ void main() {
       final result = await AiScannerService(
         client: client,
         apiKey: 'manual-test-key',
-      ).analyze(Uint8List(0), 'image/jpeg');
+      ).analyze(_jpegImage(), 'image/jpeg');
       final preferences = await SharedPreferences.getInstance();
 
       expect(requestedModels, hasLength(2));
@@ -91,7 +97,7 @@ void main() {
 
       await expectLater(
         service.diagnose(
-          imageBytes: Uint8List.fromList([1]),
+          imageBytes: _jpegImage(),
           mimeType: 'image/jpeg',
           languageCode: 'pl',
         ),
@@ -111,30 +117,31 @@ void main() {
     Map<String, Object?>? payload;
     final service = AiScannerService(
       useMock: false,
-      backendCall: ({
-        required String imageBase64,
-        required String mimeType,
-        required String languageCode,
-        required String mode,
-      }) async {
-        payload = {
-          'imageBase64': imageBase64,
-          'mimeType': mimeType,
-          'languageCode': languageCode,
-          'mode': mode,
-        };
-        return {
-          'problemName': 'Test diagnosis',
-          'category': 'other',
-          'confidence': 80,
-          'summary': 'Backend result',
-          'actions': ['Check parameters'],
-        };
-      },
+      backendCall:
+          ({
+            required String imageBase64,
+            required String mimeType,
+            required String languageCode,
+            required String mode,
+          }) async {
+            payload = {
+              'imageBase64': imageBase64,
+              'mimeType': mimeType,
+              'languageCode': languageCode,
+              'mode': mode,
+            };
+            return {
+              'problemName': 'Test diagnosis',
+              'category': 'other',
+              'confidence': 80,
+              'summary': 'Backend result',
+              'actions': ['Check parameters'],
+            };
+          },
     );
 
     final result = await service.diagnose(
-      imageBytes: Uint8List.fromList([1, 2, 3]),
+      imageBytes: _pngImage(),
       mimeType: 'image/png',
       languageCode: 'pl',
     );
@@ -193,7 +200,7 @@ void main() {
       final service = AiScannerService(client: client, apiKey: 'test-key');
 
       final result = await service.diagnose(
-        imageBytes: Uint8List.fromList([1, 2, 3]),
+        imageBytes: _pngImage(),
         mimeType: 'image/png',
         languageCode: 'en',
       );
@@ -260,7 +267,7 @@ void main() {
       final service = AiScannerService(client: client, apiKey: 'test-key');
 
       final result = await service.diagnose(
-        imageBytes: Uint8List.fromList([1, 2, 3]),
+        imageBytes: _pngImage(),
         mimeType: 'image/png',
         languageCode: 'en',
       );
@@ -291,4 +298,86 @@ void main() {
       service.close();
     },
   );
+
+  test('detects supported image MIME types from image signatures', () {
+    expect(AiScannerService.detectImageMimeType(_jpegImage()), 'image/jpeg');
+    expect(AiScannerService.detectImageMimeType(_pngImage()), 'image/png');
+    expect(
+      AiScannerService.detectImageMimeType(
+        Uint8List.fromList([
+          0x52,
+          0x49,
+          0x46,
+          0x46,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x57,
+          0x45,
+          0x42,
+          0x50,
+        ]),
+      ),
+      'image/webp',
+    );
+  });
+
+  test('reports unsupported image data with diagnostic details', () async {
+    final service = AiScannerService(
+      client: MockClient((_) async => http.Response('', 500)),
+      apiKey: 'test-key',
+    );
+
+    await expectLater(
+      service.diagnose(
+        imageBytes: Uint8List.fromList([1, 2, 3]),
+        mimeType: 'image/jpeg',
+        languageCode: 'pl',
+      ),
+      throwsA(
+        isA<AiDiagnosisException>()
+            .having(
+              (error) => error.failure,
+              'failure',
+              AiDiagnosisFailure.unsupportedImage,
+            )
+            .having(
+              (error) => error.debugDetails,
+              'debug details',
+              contains('image signature'),
+            ),
+      ),
+    );
+    service.close();
+  });
+
+  test('rejects a MIME type that does not match image bytes', () async {
+    final service = AiScannerService(
+      client: MockClient((_) async => http.Response('', 500)),
+      apiKey: 'test-key',
+    );
+
+    await expectLater(
+      service.diagnose(
+        imageBytes: _jpegImage(),
+        mimeType: 'image/png',
+        languageCode: 'pl',
+      ),
+      throwsA(
+        isA<AiDiagnosisException>()
+            .having(
+              (error) => error.failure,
+              'failure',
+              AiDiagnosisFailure.invalidImage,
+            )
+            .having(
+              (error) => error.debugDetails,
+              'debug details',
+              contains('declared=image/png'),
+            ),
+      ),
+    );
+    service.close();
+  });
 }

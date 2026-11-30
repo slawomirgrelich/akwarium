@@ -2158,6 +2158,7 @@ class _AiScannerPageState extends State<AiScannerPage> {
                     ? _ScannerErrorCard(
                         key: const ValueKey('error'),
                         message: _failureMessage(l10n, _failure!),
+                        debugDetails: _failure!.debugDetails,
                         retryLabel: l10n.scannerTryAgain,
                         onRetry: _imageBytes == null
                             ? () => _pickImage(ImageSource.gallery)
@@ -2243,9 +2244,21 @@ class _AiScannerPageState extends State<AiScannerPage> {
         });
         return;
       }
+      final detectedMimeType = AiScannerService.detectImageMimeType(bytes);
+      if (detectedMimeType == null) {
+        setState(() {
+          _imageBytes = null;
+          _mimeType = null;
+          _failure = const AiDiagnosisException(
+            AiDiagnosisFailure.unsupportedImage,
+          );
+          _state = _AiScannerState.error;
+        });
+        return;
+      }
       setState(() {
         _imageBytes = bytes;
-        _mimeType = _mimeFor(file.name);
+        _mimeType = detectedMimeType;
         _result = null;
         _failure = null;
         _state = _AiScannerState.idle;
@@ -2305,9 +2318,13 @@ class _AiScannerPageState extends State<AiScannerPage> {
         _state = _AiScannerState.success;
       });
     } on AiDiagnosisException catch (error) {
+      if (kDebugMode && error.debugDetails != null) {
+        debugPrint('AI scanner diagnostic: ${error.debugDetails}');
+      }
       if (error.failure == AiDiagnosisFailure.unavailable ||
           error.failure == AiDiagnosisFailure.requestFailed ||
-          error.failure == AiDiagnosisFailure.network) {
+          error.failure == AiDiagnosisFailure.network ||
+          error.failure == AiDiagnosisFailure.backendConfiguration) {
         ReviewPromptService.instance.markCriticalFailure();
       }
       if (!mounted) return;
@@ -2328,16 +2345,6 @@ class _AiScannerPageState extends State<AiScannerPage> {
 
   String _failureMessage(AppLocalizations l10n, AiDiagnosisException failure) =>
       _localizedAiScannerFailure(l10n, failure.failure);
-
-  String _mimeFor(String filename) {
-    final extension = filename.split('.').last.toLowerCase();
-    return switch (extension) {
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      'gif' => 'image/gif',
-      _ => 'image/jpeg',
-    };
-  }
 }
 
 String _localizedAiScannerFailure(
@@ -2346,12 +2353,18 @@ String _localizedAiScannerFailure(
 ) => switch (failure) {
   AiDiagnosisFailure.missingApiKey => l10n.scannerApiKeyMissing,
   AiDiagnosisFailure.invalidApiKey => l10n.scannerApiKeyInvalid,
+  AiDiagnosisFailure.authenticationRequired =>
+    l10n.scannerAuthenticationRequired,
+  AiDiagnosisFailure.proRequired => l10n.scannerProRequired,
+  AiDiagnosisFailure.backendConfiguration =>
+    l10n.scannerBackendConfiguration,
   AiDiagnosisFailure.network => l10n.scannerNetworkFailure,
   AiDiagnosisFailure.timeout => l10n.scannerAnalysisTimeout,
   AiDiagnosisFailure.overloaded => l10n.scannerServiceBusy,
   AiDiagnosisFailure.invalidResponse => l10n.scannerInvalidResponse,
   AiDiagnosisFailure.requestFailed => l10n.scannerRequestFailure,
   AiDiagnosisFailure.invalidImage => l10n.scannerInvalidImage,
+  AiDiagnosisFailure.unsupportedImage => l10n.scannerUnsupportedImage,
   AiDiagnosisFailure.cameraPermissionDenied =>
     l10n.scannerCameraPermissionDenied,
   AiDiagnosisFailure.cameraUnavailable => l10n.scannerCameraUnavailable,
@@ -2402,12 +2415,14 @@ class _ScannerErrorCard extends StatelessWidget {
     required this.message,
     required this.retryLabel,
     required this.onRetry,
+    this.debugDetails,
     super.key,
   });
 
   final String message;
   final String retryLabel;
   final VoidCallback onRetry;
+  final String? debugDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -2429,6 +2444,25 @@ class _ScannerErrorCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(message, style: TextStyle(color: colors.onErrorContainer)),
+            if (kDebugMode && debugDetails != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                l10n.scannerDebugDetails,
+                style: TextStyle(
+                  color: colors.onErrorContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              SelectableText(
+                debugDetails!,
+                style: TextStyle(
+                  color: colors.onErrorContainer,
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: onRetry,

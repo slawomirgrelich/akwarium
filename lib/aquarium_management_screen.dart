@@ -570,6 +570,26 @@ class _TankProfileStrip extends StatelessWidget {
                       ),
                       if (active)
                         Icon(Icons.check_circle, color: iconColor, size: 18),
+                      IconButton(
+                        tooltip: l10n.shareLink,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                        icon: Icon(
+                          Icons.ios_share_outlined,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                          size: 18,
+                        ),
+                        onPressed: () => _shareAquarium(
+                          context,
+                          aquarium: aquarium,
+                          l10n: l10n,
+                        ),
+                      ),
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints.tightFor(
@@ -592,33 +612,6 @@ class _TankProfileStrip extends StatelessWidget {
                                 );
                               }
                             }
-                          } else if (action == 'share') {
-                            final livestock = await FirestoreService()
-                                .getLivestock(aquarium.id)
-                                .first;
-                            final species = <String>{};
-                            for (final item in livestock) {
-                              species.add(
-                                '${item['namePl'] ?? item['nameLatin'] ?? item['id']}',
-                              );
-                            }
-                            if (!context.mounted) return;
-                            await Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CommunityScreen(
-                                  initialSnapshot: CommunityTankSnapshot(
-                                    litersNet: aquarium.volumeNetLiters,
-                                    waterType: _tankTypeLabel(
-                                      l10n,
-                                      aquarium.type,
-                                    ),
-                                    ageDays: aquarium.ageInDays,
-                                    speciesCount: species.length,
-                                  ),
-                                ),
-                              ),
-                            );
                           } else {
                             showDialog<void>(
                               context: context,
@@ -628,13 +621,6 @@ class _TankProfileStrip extends StatelessWidget {
                           }
                         },
                         itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'share',
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .communityShareAquarium,
-                            ),
-                          ),
                           PopupMenuItem(
                             value: 'edit',
                             child: Text(
@@ -699,6 +685,39 @@ class _TankProfileStrip extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _shareAquarium(
+    BuildContext context, {
+    required AquariumProfile aquarium,
+    required AppLocalizations l10n,
+  }) async {
+    try {
+      final livestock = await FirestoreService()
+          .getLivestock(aquarium.id)
+          .first;
+      final species = <String>{};
+      for (final item in livestock) {
+        species.add('${item['namePl'] ?? item['nameLatin'] ?? item['id']}');
+      }
+      if (!context.mounted) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CommunityScreen(
+            initialSnapshot: CommunityTankSnapshot(
+              litersNet: aquarium.volumeNetLiters,
+              waterType: _tankTypeLabel(l10n, aquarium.type),
+              ageDays: aquarium.ageInDays,
+              speciesCount: species.length,
+            ),
+          ),
+        ),
+      );
+    } on FirestoreServiceException catch (error) {
+      if (!context.mounted) return;
+      context.showAppSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 }
 

@@ -3218,7 +3218,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get noWaterMeasurements => 'Brak pomiarów parametrów wody.';
 
   @override
-  String get reportPdfAction => 'Generuj raport PDF';
+  String get reportPdfAction => 'Raport PDF';
 
   @override
   String get reportProHeadline =>
@@ -3947,6 +3947,24 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get scannerInvalidImage =>
       'Wybrane zdjęcie jest puste lub nie można go odczytać.';
+
+  @override
+  String get scannerUnsupportedImage =>
+      'Wybierz zdjęcie w formacie JPEG, PNG, WebP lub GIF.';
+
+  @override
+  String get scannerAuthenticationRequired =>
+      'Twoja sesja wygasła. Zaloguj się ponownie i spróbuj jeszcze raz.';
+
+  @override
+  String get scannerProRequired => 'Skaner AI wymaga aktywnego planu PRO.';
+
+  @override
+  String get scannerBackendConfiguration =>
+      'Usługa AI nie jest obecnie prawidłowo skonfigurowana. Spróbuj ponownie później.';
+
+  @override
+  String get scannerDebugDetails => 'Szczegóły diagnostyczne';
 
   @override
   String get scannerApiKeyMissing =>

@@ -126,12 +126,16 @@ class AiDiagnosisResult {
 enum AiDiagnosisFailure {
   missingApiKey,
   invalidApiKey,
+  authenticationRequired,
+  proRequired,
+  backendConfiguration,
   network,
   timeout,
   overloaded,
   invalidResponse,
   requestFailed,
   invalidImage,
+  unsupportedImage,
   cameraPermissionDenied,
   cameraUnavailable,
   imagePicker,
@@ -139,9 +143,18 @@ enum AiDiagnosisFailure {
 }
 
 class AiDiagnosisException implements Exception {
-  const AiDiagnosisException(this.failure);
+  const AiDiagnosisException(this.failure, {this.debugDetails});
 
   final AiDiagnosisFailure failure;
+  final String? debugDetails;
+
+  @override
+  String toString() {
+    final details = debugDetails;
+    return details == null
+        ? 'AiDiagnosisException(${failure.name})'
+        : 'AiDiagnosisException(${failure.name}): $details';
+  }
 }
 
 typedef AiBackendCall = Future<Map<String, dynamic>> Function({
@@ -186,22 +199,40 @@ class AiScannerService {
     required String languageCode,
   }) async {
     if (useMock) return _mockDiagnosis(languageCode);
-    if (apiKeyOverride?.trim().isEmpty != false && _functions != null ||
-        _backendCall != null) {
+    final validatedMimeType = _validateImageInput(imageBytes, mimeType);
+    final useBackend = _backendCall != null ||
+        (apiKeyOverride == null && _functions != null);
+    if (useBackend) {
       try {
         final json = await _callBackend(
           imageBytes: imageBytes,
-          mimeType: mimeType,
+          mimeType: validatedMimeType,
           languageCode: languageCode,
           mode: 'diagnosis',
         );
         return AiDiagnosisResult.fromJson(json);
-      } on AiDiagnosisException {
+      } on AiDiagnosisException catch (error, stackTrace) {
+        if (kDebugMode) {
+          debugPrint('AI diagnosis validation failed: $error\n$stackTrace');
+        }
         rethrow;
       } on FirebaseFunctionsException catch (error) {
-        throw AiDiagnosisException(_failureForFunctionsCode(error.code));
-      } on Object {
-        throw const AiDiagnosisException(AiDiagnosisFailure.unavailable);
+        final details = _functionsDebugDetails(error);
+        if (kDebugMode) {
+          debugPrint('analyzeAquariumImage failed: $details');
+        }
+        throw AiDiagnosisException(
+          _failureForFunctionsCode(error.code),
+          debugDetails: details,
+        );
+      } on Object catch (error, stackTrace) {
+        if (kDebugMode) {
+          debugPrint('AI backend request failed: $error\n$stackTrace');
+        }
+        throw AiDiagnosisException(
+          AiDiagnosisFailure.unavailable,
+          debugDetails: '$error',
+        );
       }
     }
 
@@ -385,12 +416,12 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
   }
 
   Future<AiScanResult> analyze(Uint8List imageBytes, String mimeType) async {
-    if (apiKeyOverride == null &&
-        (_functions != null || _backendCall != null)) {
+    final validatedMimeType = _validateImageInput(imageBytes, mimeType);
+    if (apiKeyOverride == null && (_functions != null || _backendCall != null)) {
       try {
         final json = await _callBackend(
           imageBytes: imageBytes,
-          mimeType: mimeType,
+          mimeType: validatedMimeType,
           languageCode: 'pl',
           mode: 'species',
         );
@@ -405,7 +436,7 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
         );
       }
     }
-    return _analyzeWithGemini(imageBytes);
+    return _analyzeWithGemini(imageBytes, validatedMimeType);
   }
 
   Future<Map<String, dynamic>> _callBackend({
@@ -449,11 +480,13 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
 
   static AiDiagnosisFailure _failureForFunctionsCode(String code) =>
       switch (code) {
-        'permission-denied' => AiDiagnosisFailure.unavailable,
-        'unauthenticated' => AiDiagnosisFailure.unavailable,
-        'failed-precondition' => AiDiagnosisFailure.unavailable,
+        'permission-denied' => AiDiagnosisFailure.proRequired,
+        'unauthenticated' => AiDiagnosisFailure.authenticationRequired,
+        'failed-precondition' => AiDiagnosisFailure.backendConfiguration,
         'resource-exhausted' => AiDiagnosisFailure.overloaded,
         'invalid-argument' => AiDiagnosisFailure.invalidImage,
+        'deadline-exceeded' => AiDiagnosisFailure.timeout,
+        'unavailable' => AiDiagnosisFailure.network,
         _ => AiDiagnosisFailure.requestFailed,
       };
 
@@ -462,14 +495,86 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
         'resource-exhausted' =>
           'Usługa AI jest chwilowo zajęta. Spróbuj ponownie.',
         'permission-denied' => 'Funkcja AI wymaga aktywnego planu PRO.',
+        'unauthenticated' =>
+          'Sesja logowania wygasła. Zaloguj się ponownie.',
         'failed-precondition' =>
-          'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
+          'Usługa AI nie jest obecnie poprawnie skonfigurowana. Spróbuj ponownie później.',
+        'invalid-argument' =>
+          'Wybierz prawidłowe zdjęcie w formacie JPEG, PNG, WebP lub GIF.',
         _ =>
           message ??
               'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
       };
 
-  Future<AiScanResult> _analyzeWithGemini(Uint8List imageBytes) async {
+  static String? detectImageMimeType(Uint8List imageBytes) {
+    if (imageBytes.length >= 3 &&
+        imageBytes[0] == 0xFF &&
+        imageBytes[1] == 0xD8 &&
+        imageBytes[2] == 0xFF) {
+      return 'image/jpeg';
+    }
+    const pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    if (imageBytes.length >= pngSignature.length &&
+        _startsWith(imageBytes, pngSignature)) {
+      return 'image/png';
+    }
+    if (imageBytes.length >= 6 &&
+        (String.fromCharCodes(imageBytes.take(6)) == 'GIF87a' ||
+            String.fromCharCodes(imageBytes.take(6)) == 'GIF89a')) {
+      return 'image/gif';
+    }
+    if (imageBytes.length >= 12 &&
+        String.fromCharCodes(imageBytes.take(4)) == 'RIFF' &&
+        String.fromCharCodes(imageBytes.skip(8).take(4)) == 'WEBP') {
+      return 'image/webp';
+    }
+    return null;
+  }
+
+  static bool _startsWith(Uint8List bytes, List<int> signature) {
+    for (var index = 0; index < signature.length; index++) {
+      if (bytes[index] != signature[index]) return false;
+    }
+    return true;
+  }
+
+  static String _validateImageInput(
+    Uint8List imageBytes,
+    String mimeType,
+  ) {
+    if (imageBytes.isEmpty) {
+      throw const AiDiagnosisException(AiDiagnosisFailure.invalidImage);
+    }
+    final detectedMimeType = detectImageMimeType(imageBytes);
+    if (detectedMimeType == null) {
+      throw AiDiagnosisException(
+        AiDiagnosisFailure.unsupportedImage,
+        debugDetails:
+            'Unsupported image signature; bytes=${imageBytes.length}.',
+      );
+    }
+    final declaredMimeType = mimeType.trim().toLowerCase().split(';').first;
+    if (declaredMimeType != detectedMimeType) {
+      throw AiDiagnosisException(
+        AiDiagnosisFailure.invalidImage,
+        debugDetails:
+            'Image MIME mismatch: declared=$declaredMimeType, '
+            'detected=$detectedMimeType, bytes=${imageBytes.length}.',
+      );
+    }
+    return detectedMimeType;
+  }
+
+  static String _functionsDebugDetails(FirebaseFunctionsException error) {
+    final details = error.details;
+    return 'function=analyzeAquariumImage, code=${error.code}, '
+        'message=${error.message ?? 'Brak komunikatu'}, details=$details';
+  }
+
+  Future<AiScanResult> _analyzeWithGemini(
+    Uint8List imageBytes,
+    String mimeType,
+  ) async {
     final apiKey = await _effectiveApiKey();
     if (apiKey.trim().isEmpty) {
       throw const AiScannerException(
@@ -497,7 +602,7 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
                       {'text': _geminiPrompt},
                       {
                         'inline_data': {
-                          'mime_type': 'image/jpeg',
+                          'mime_type': mimeType,
                           'data': base64Encode(imageBytes),
                         },
                       },

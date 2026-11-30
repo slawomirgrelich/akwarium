@@ -5830,7 +5830,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportPdfAction.
   ///
   /// In pl, this message translates to:
-  /// **'Generuj raport PDF'**
+  /// **'Raport PDF'**
   String get reportPdfAction;
 
   /// No description provided for @reportProHeadline.
@@ -7146,6 +7146,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Wybrane zdjęcie jest puste lub nie można go odczytać.'**
   String get scannerInvalidImage;
+
+  /// No description provided for @scannerUnsupportedImage.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz zdjęcie w formacie JPEG, PNG, WebP lub GIF.'**
+  String get scannerUnsupportedImage;
+
+  /// No description provided for @scannerAuthenticationRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twoja sesja wygasła. Zaloguj się ponownie i spróbuj jeszcze raz.'**
+  String get scannerAuthenticationRequired;
+
+  /// No description provided for @scannerProRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skaner AI wymaga aktywnego planu PRO.'**
+  String get scannerProRequired;
+
+  /// No description provided for @scannerBackendConfiguration.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usługa AI nie jest obecnie prawidłowo skonfigurowana. Spróbuj ponownie później.'**
+  String get scannerBackendConfiguration;
+
+  /// No description provided for @scannerDebugDetails.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szczegóły diagnostyczne'**
+  String get scannerDebugDetails;
 
   /// No description provided for @scannerApiKeyMissing.
   ///

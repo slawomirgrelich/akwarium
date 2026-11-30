@@ -354,6 +354,15 @@ class _DetailsContent extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _SummaryCard(aquarium: aquarium),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onGenerateReport,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+            ),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(l10n.reportPdfAction),
+          ),
           const SizedBox(height: 16),
           _EquipmentCard(
             equipment: aquarium.equipment,
@@ -384,10 +393,10 @@ class _DetailsContent extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Raporty i trendy',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          l10n.chartTrendsTitle,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       const ProBadge(compact: true),
@@ -398,12 +407,6 @@ class _DetailsContent extends StatelessWidget {
                     onPressed: onShowChart,
                     icon: const Icon(Icons.show_chart),
                     label: Text(l10n.chartTrendsTitle),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: onGenerateReport,
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: Text(l10n.reportPdfAction),
                   ),
                 ],
               ),
