@@ -70,9 +70,9 @@ class _AdminDashboardTabs extends StatelessWidget {
           title: Text(l10n.adminDashboardTitle),
           bottom: TabBar(
             isScrollable: true,
-            tabAlignment: TabAlignment.startOffset,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+            tabAlignment: TabAlignment.start,
+            padding: EdgeInsets.zero,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 12),
             tabs: [
               Tab(
                 icon: const Icon(Icons.query_stats),
@@ -1467,21 +1467,42 @@ class _AdminUserTile extends StatelessWidget {
     final name = user.displayName.trim().isEmpty
         ? user.email
         : user.displayName;
+    final email = user.email.trim();
+    final showEmailRow =
+        email.isNotEmpty && name.trim().toLowerCase() != email.toLowerCase();
     return Card(
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
           child: Text(name.isEmpty ? '?' : name[0].toUpperCase()),
         ),
-        title: Text(name.isEmpty ? l10n.adminNameUnavailable : name),
-        subtitle: Text(
-          '${user.email}\n'
-          '${l10n.adminRegisteredAt}: ${_optionalDateLabel(context, user.createdAt, l10n.adminNoData)}\n'
-          '${l10n.adminLastActiveAt}: ${_optionalDateLabel(context, user.lastActiveAt, l10n.adminNoData)}',
-          maxLines: 4,
+        title: Text(
+          name.isEmpty ? l10n.adminNameUnavailable : name,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        isThreeLine: true,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (showEmailRow)
+              Text(
+                email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            Text(
+              '${l10n.adminRegisteredAt}: ${_optionalDateLabel(context, user.createdAt, l10n.adminNoData)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              '${l10n.adminLastActiveAt}: ${_optionalDateLabel(context, user.lastActiveAt, l10n.adminNoData)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+        isThreeLine: showEmailRow,
         trailing: _PlanBadge(isPro: isPro),
       ),
     );

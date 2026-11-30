@@ -107,6 +107,46 @@ void main() {
     },
   );
 
+  test('diagnosis uses the authenticated backend when configured', () async {
+    Map<String, Object?>? payload;
+    final service = AiScannerService(
+      useMock: false,
+      backendCall: ({
+        required String imageBase64,
+        required String mimeType,
+        required String languageCode,
+        required String mode,
+      }) async {
+        payload = {
+          'imageBase64': imageBase64,
+          'mimeType': mimeType,
+          'languageCode': languageCode,
+          'mode': mode,
+        };
+        return {
+          'problemName': 'Test diagnosis',
+          'category': 'other',
+          'confidence': 80,
+          'summary': 'Backend result',
+          'actions': ['Check parameters'],
+        };
+      },
+    );
+
+    final result = await service.diagnose(
+      imageBytes: Uint8List.fromList([1, 2, 3]),
+      mimeType: 'image/png',
+      languageCode: 'pl',
+    );
+
+    expect(result.problemName, 'Test diagnosis');
+    expect(payload?['mimeType'], 'image/png');
+    expect(payload?['languageCode'], 'pl');
+    expect(payload?['mode'], 'diagnosis');
+    expect(payload?['imageBase64'], isNotEmpty);
+    service.close();
+  });
+
   test(
     'diagnosis request parses confidence and next steps from Gemini JSON',
     () async {

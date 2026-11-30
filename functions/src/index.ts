@@ -4,6 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
 import { auth } from 'firebase-functions/v1';
 import { google } from 'googleapis';
 
@@ -18,6 +19,8 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
   'akwarysta_pro_monthly',
   'akwarysta_pro_yearly',
 ]);
+const geminiApiKey = defineSecret('GEMINI_API_KEY');
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
 
 function subscriptionPlanFor(productId: string, basePlanId?: string | null): string {
   const value = `${basePlanId ?? ''} ${productId}`.toLowerCase();
@@ -141,7 +144,100 @@ export const onAuthUserCreated = auth.user().onCreate(async (user) => {
       ownerId: uid,
       createdAt: FieldValue.serverTimestamp(),
     });
+
   });
+});
+
+export const analyzeAquariumImage = onCall({
+  secrets: [geminiApiKey],
+  timeoutSeconds: 90,
+  memory: '512MiB',
+}, async (request) => {
+  const uid = requireAuth(request);
+  const imageBase64 =
+    typeof request.data?.imageBase64 === 'string'
+      ? request.data.imageBase64.trim()
+      : '';
+  const mimeType =
+    typeof request.data?.mimeType === 'string'
+      ? request.data.mimeType.trim()
+      : 'image/jpeg';
+  const languageCode =
+    typeof request.data?.languageCode === 'string'
+      ? request.data.languageCode.trim()
+      : 'pl';
+  const mode = request.data?.mode === 'species' ? 'species' : 'diagnosis';
+  if (!imageBase64 || imageBase64.length > 8_000_000) {
+    throw new HttpsError('invalid-argument', 'A valid imageBase64 is required.');
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType)) {
+    throw new HttpsError('invalid-argument', 'Unsupported image MIME type.');
+  }
+
+  const user = await db.collection('users').doc(uid).get();
+  const userData = user.data();
+  const proUntil =
+    (userData?.proUntil as Timestamp | undefined) ??
+    (userData?.proExpiryDate as Timestamp | undefined);
+  const hasPro =
+    userData?.isPro === true &&
+    (!proUntil || proUntil.toDate() > new Date());
+  if (!hasPro) {
+    throw new HttpsError('permission-denied', 'An active PRO plan is required.');
+  }
+
+  const apiKey = geminiApiKey.value().trim();
+  if (!apiKey) {
+    throw new HttpsError('failed-precondition', 'Gemini API is not configured.');
+  }
+  const prompt = mode === 'species'
+    ? 'Przeanalizuj zdjęcie akwarystyczne. Zwróć WYŁĄCZNIE poprawny JSON: {"namePl":"...","nameLatin":"...","category":"...","description":"...","phRange":"...","tempRange":"...","difficulty":"...","minTankVolume":50}.'
+    : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
+        languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
+      }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: imageBase64 } },
+          ],
+        }],
+        generationConfig: {
+          response_mime_type: 'application/json',
+          temperature: 0.2,
+        },
+      }),
+    },
+  );
+  if (!response.ok) {
+    const details = await response.text();
+    throw new HttpsError(
+      response.status === 429 ? 'resource-exhausted' : 'internal',
+      `Gemini request failed with status ${response.status}.`,
+      details.slice(0, 2000),
+    );
+  }
+  const payload = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  if (!text) {
+    throw new HttpsError('internal', 'Gemini returned an empty response.');
+  }
+  try {
+    return JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
+  } catch (error) {
+    throw new HttpsError(
+      'internal',
+      'Gemini returned an invalid JSON response.',
+      error,
+    );
+  }
 });
 
 export const adminGetUserAuthProviders = onCall(async (request) => {

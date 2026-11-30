@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:http/http.dart' as http;
 
 class AiScanResult {
@@ -143,23 +144,39 @@ class AiDiagnosisException implements Exception {
   final AiDiagnosisFailure failure;
 }
 
+typedef AiBackendCall = Future<Map<String, dynamic>> Function({
+  required String imageBase64,
+  required String mimeType,
+  required String languageCode,
+  required String mode,
+});
+
 class AiScannerService {
-  AiScannerService({http.Client? client, String? apiKey, bool? useMock})
-    : _client = client ?? http.Client(),
-      apiKeyOverride = apiKey,
-      useMock =
-          useMock ??
-          (kDebugMode &&
-              const bool.fromEnvironment(
-                'AI_SCANNER_MOCK',
-                defaultValue: false,
-              ));
+  AiScannerService({
+    http.Client? client,
+    String? apiKey,
+    bool? useMock,
+    FirebaseFunctions? functions,
+    AiBackendCall? backendCall,
+  }) : _client = client ?? http.Client(),
+       apiKeyOverride = apiKey,
+       _functions = functions ?? (backendCall == null ? _tryFunctions() : null),
+       _backendCall = backendCall,
+       useMock =
+           useMock ??
+           (kDebugMode &&
+               const bool.fromEnvironment(
+                 'AI_SCANNER_MOCK',
+                 defaultValue: false,
+               ));
 
   static const defaultApiKey = String.fromEnvironment('GEMINI_API_KEY');
   static const _models = ['gemini-3.8-flash', 'gemini-2.5-flash'];
   final http.Client _client;
   final String? apiKeyOverride;
   final bool useMock;
+  final FirebaseFunctions? _functions;
+  final AiBackendCall? _backendCall;
 
   void close() => _client.close();
 
@@ -169,6 +186,24 @@ class AiScannerService {
     required String languageCode,
   }) async {
     if (useMock) return _mockDiagnosis(languageCode);
+    if (apiKeyOverride?.trim().isEmpty != false && _functions != null ||
+        _backendCall != null) {
+      try {
+        final json = await _callBackend(
+          imageBytes: imageBytes,
+          mimeType: mimeType,
+          languageCode: languageCode,
+          mode: 'diagnosis',
+        );
+        return AiDiagnosisResult.fromJson(json);
+      } on AiDiagnosisException {
+        rethrow;
+      } on FirebaseFunctionsException catch (error) {
+        throw AiDiagnosisException(_failureForFunctionsCode(error.code));
+      } on Object {
+        throw const AiDiagnosisException(AiDiagnosisFailure.unavailable);
+      }
+    }
 
     final apiKey = await _effectiveApiKey();
     if (apiKey.isEmpty) {
@@ -350,8 +385,89 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
   }
 
   Future<AiScanResult> analyze(Uint8List imageBytes, String mimeType) async {
+    if (apiKeyOverride == null &&
+        (_functions != null || _backendCall != null)) {
+      try {
+        final json = await _callBackend(
+          imageBytes: imageBytes,
+          mimeType: mimeType,
+          languageCode: 'pl',
+          mode: 'species',
+        );
+        return AiScanResult.fromJson(json);
+      } on FirebaseFunctionsException catch (error) {
+        throw AiScannerException(
+          _messageForFunctionsCode(error.code, error.message),
+        );
+      } on Object {
+        throw const AiScannerException(
+          'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
+        );
+      }
+    }
     return _analyzeWithGemini(imageBytes);
   }
+
+  Future<Map<String, dynamic>> _callBackend({
+    required Uint8List imageBytes,
+    required String mimeType,
+    required String languageCode,
+    required String mode,
+  }) async {
+    final call = _backendCall;
+    if (call != null) {
+      return call(
+        imageBase64: base64Encode(imageBytes),
+        mimeType: mimeType,
+        languageCode: languageCode,
+        mode: mode,
+      );
+    }
+    final functions = _functions;
+    if (functions == null) {
+      throw const AiDiagnosisException(AiDiagnosisFailure.unavailable);
+    }
+    final result = await functions.httpsCallable('analyzeAquariumImage').call({
+      'imageBase64': base64Encode(imageBytes),
+      'mimeType': mimeType,
+      'languageCode': languageCode,
+      'mode': mode,
+    });
+    if (result.data is! Map) {
+      throw const AiDiagnosisException(AiDiagnosisFailure.invalidResponse);
+    }
+    return Map<String, dynamic>.from(result.data as Map);
+  }
+
+  static FirebaseFunctions? _tryFunctions() {
+    try {
+      return FirebaseFunctions.instance;
+    } on Object {
+      return null;
+    }
+  }
+
+  static AiDiagnosisFailure _failureForFunctionsCode(String code) =>
+      switch (code) {
+        'permission-denied' => AiDiagnosisFailure.unavailable,
+        'unauthenticated' => AiDiagnosisFailure.unavailable,
+        'failed-precondition' => AiDiagnosisFailure.unavailable,
+        'resource-exhausted' => AiDiagnosisFailure.overloaded,
+        'invalid-argument' => AiDiagnosisFailure.invalidImage,
+        _ => AiDiagnosisFailure.requestFailed,
+      };
+
+  static String _messageForFunctionsCode(String code, String? message) =>
+      switch (code) {
+        'resource-exhausted' =>
+          'Usługa AI jest chwilowo zajęta. Spróbuj ponownie.',
+        'permission-denied' => 'Funkcja AI wymaga aktywnego planu PRO.',
+        'failed-precondition' =>
+          'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
+        _ =>
+          message ??
+              'Skaner AI jest chwilowo niedostępny. Spróbuj ponownie później.',
+      };
 
   Future<AiScanResult> _analyzeWithGemini(Uint8List imageBytes) async {
     final apiKey = await _effectiveApiKey();
