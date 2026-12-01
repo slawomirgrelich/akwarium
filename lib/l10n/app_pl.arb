@@ -56,6 +56,12 @@
   ,"dashboardSubtitle": "Wszystko, co ważne dla Twojego akwarium."
   ,"appUpdateTitle": "Dostępna nowa wersja"
   ,"appUpdateDescription": "Zaktualizuj Akwarysta PRO, aby korzystać z najnowszych poprawek i usprawnień."
+  ,"appUpdateRequiredTitle": "Wymagana aktualizacja"
+  ,"appUpdateRequiredDescription": "Ta wersja aplikacji wymaga aktualizacji, aby kontynuować bezpieczne korzystanie."
+  ,"appUpdateVersion": "Wersja {version}"
+  ,"@appUpdateVersion": {"placeholders": {"version": {"type": "String"}}}
+  ,"appUpdateBuild": "build {build}"
+  ,"@appUpdateBuild": {"placeholders": {"build": {"type": "int"}}}
   ,"laterAction": "Później"
   ,"updateNowAction": "Aktualizuj"
   ,"helloUser": "Cześć, Sławek! 👋"
@@ -249,6 +255,10 @@
   ,"upcomingTasks": "Nadchodzące zadania"
   ,"noTasksForDay": "Brak zadań na ten dzień."
   ,"tanksAndStockTitle": "Akwaria i obsada"
+  ,"aquariumManagementActions": "Więcej narzędzi akwarium"
+  ,"activeAquariumBadge": "AKTYWNE"
+  ,"editAquariumAction": "Edytuj zbiornik"
+  ,"volumePerAnimal": "L / zwierzę"
   ,"addTank": "Dodaj akwarium"
   ,"addNewTank": "Dodaj nowe akwarium"
   ,"speciesCount": "Gatunki"

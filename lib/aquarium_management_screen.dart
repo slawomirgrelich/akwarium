@@ -6,10 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models/aquarium_firestore_model.dart' as firestore_models;
 import 'models/aquarium_model.dart';
 import 'models/species_models.dart';
 import 'models/community_models.dart';
 import 'l10n/app_localizations.dart';
+import 'screens/aquarium_details_screen.dart';
 import 'screens/species_atlas_screen.dart';
 import 'screens/tank_stocking_screen.dart';
 import 'screens/tank_photo_journal_screen.dart';
@@ -41,6 +43,14 @@ String _tankTypeLabel(AppLocalizations l10n, TankType type) => switch (type) {
 
 String _formatSetupDate(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
+
+typedef AquariumLivestockStreamBuilder =
+    Stream<List<Map<String, dynamic>>> Function(String aquariumId);
+
+const _screenGap = 16.0;
+const _cardGap = 12.0;
+const _cardRadius = 18.0;
+const _compactControlSize = 40.0;
 
 class TankSwitcher extends StatelessWidget {
   const TankSwitcher({super.key});
@@ -102,7 +112,9 @@ class TankSwitcher extends StatelessWidget {
 }
 
 class AquariumManagementScreen extends StatelessWidget {
-  const AquariumManagementScreen({super.key});
+  const AquariumManagementScreen({this.livestockStreamBuilder, super.key});
+
+  final AquariumLivestockStreamBuilder? livestockStreamBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -113,60 +125,20 @@ class AquariumManagementScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
-        title: Text(l10n.tanksAndStockTitle),
+        titleSpacing: 4,
+        title: Text(
+          l10n.tanksAndStockTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
-          IconButton(
-            tooltip: l10n.aquariumLivestockTitle,
-            onPressed: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute(builder: (_) => const TankStockingScreen()),
-            ),
-            icon: const Icon(Icons.pets_outlined),
-          ),
-          IconButton(
-            tooltip: l10n.speciesAtlasTitle,
-            onPressed: () {
-              final tankId = context
-                  .read<AquariumProvider>()
-                  .resolveAquariumId();
-              Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SpeciesAtlasScreen(
-                    tankId: tankId,
-                    onCreateAquarium: () => showCreateAquariumDialog(context),
-                  ),
-                ),
-              );
-            },
-            icon: const Icon(Icons.menu_book_outlined),
-          ),
-          IconButton(
-            tooltip: l10n.photoJournalTitle,
-            onPressed: () {
-              final tankId = context
-                  .read<AquariumProvider>()
-                  .resolveAquariumId();
-              if (tankId.isEmpty) {
-                context.showAppSnackBar(
-                  SnackBar(content: Text(l10n.addAquariumToStart)),
-                );
-                return;
-              }
-              Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => TankPhotoJournalScreen(tankId: tankId),
-                ),
-              );
-            },
-            icon: const Icon(Icons.photo_library_outlined),
-          ),
           IconButton(
             tooltip: l10n.addTank,
             onPressed: () => _showAddAquarium(context),
             icon: const Icon(Icons.add_business_outlined),
           ),
+          _ManagementToolsMenu(l10n: l10n),
+          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: selectedAquarium?.isArchived == true
@@ -182,6 +154,7 @@ class AquariumManagementScreen extends StatelessWidget {
             final content = _ManagementContent(
               wide: constraints.maxWidth >= 720,
               onAddAquarium: () => _showAddAquarium(context),
+              livestockStreamBuilder: livestockStreamBuilder,
             );
             return Center(
               child: ConstrainedBox(
@@ -207,11 +180,97 @@ class AquariumManagementScreen extends StatelessWidget {
   }
 }
 
+enum _ManagementTool { stocking, atlas, photos }
+
+class _ManagementToolsMenu extends StatelessWidget {
+  const _ManagementToolsMenu({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<_ManagementTool>(
+      tooltip: l10n.aquariumManagementActions,
+      icon: const Icon(Icons.more_horiz),
+      onSelected: (action) => _open(context, action),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: _ManagementTool.stocking,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.pets_outlined),
+            title: Text(l10n.aquariumLivestockTitle),
+          ),
+        ),
+        PopupMenuItem(
+          value: _ManagementTool.atlas,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(l10n.speciesAtlasTitle),
+          ),
+        ),
+        PopupMenuItem(
+          value: _ManagementTool.photos,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(l10n.photoJournalTitle),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _open(BuildContext context, _ManagementTool action) {
+    switch (action) {
+      case _ManagementTool.stocking:
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(builder: (_) => const TankStockingScreen()),
+        );
+      case _ManagementTool.atlas:
+        final tankId = context.read<AquariumProvider>().resolveAquariumId();
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SpeciesAtlasScreen(
+              tankId: tankId,
+              onCreateAquarium: () => showCreateAquariumDialog(context),
+            ),
+          ),
+        );
+      case _ManagementTool.photos:
+        final tankId = context.read<AquariumProvider>().resolveAquariumId();
+        if (tankId.isEmpty) {
+          context.showAppSnackBar(
+            SnackBar(content: Text(l10n.addAquariumToStart)),
+          );
+          return;
+        }
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TankPhotoJournalScreen(tankId: tankId),
+          ),
+        );
+    }
+  }
+}
+
 class _ManagementContent extends StatefulWidget {
-  const _ManagementContent({required this.wide, required this.onAddAquarium});
+  const _ManagementContent({
+    required this.wide,
+    required this.onAddAquarium,
+    required this.livestockStreamBuilder,
+  });
 
   final bool wide;
   final VoidCallback onAddAquarium;
+  final AquariumLivestockStreamBuilder? livestockStreamBuilder;
 
   @override
   State<_ManagementContent> createState() => _ManagementContentState();
@@ -221,7 +280,7 @@ class _ManagementContentState extends State<_ManagementContent>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 2, vsync: this);
   final _search = TextEditingController();
-  final _firestoreService = FirestoreService();
+  FirestoreService? _firestoreService;
   String? _streamAquariumId;
   Stream<List<Map<String, dynamic>>>? _livestockStream;
 
@@ -240,7 +299,10 @@ class _ManagementContentState extends State<_ManagementContent>
       _streamAquariumId = aquariumId;
       _livestockStream = aquariumId.isEmpty
           ? Stream<List<Map<String, dynamic>>>.value(const [])
-          : _firestoreService.getLivestock(aquariumId);
+          : widget.livestockStreamBuilder?.call(aquariumId) ??
+                (_firestoreService ??= FirestoreService()).getLivestock(
+                  aquariumId,
+                );
     }
 
     return StreamBuilder<List<Map<String, dynamic>>>(
@@ -272,7 +334,7 @@ class _ManagementContentState extends State<_ManagementContent>
             : Theme.of(context).textTheme.bodyMedium?.color;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
+          padding: const EdgeInsets.fromLTRB(_screenGap, 18, _screenGap, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -291,10 +353,17 @@ class _ManagementContentState extends State<_ManagementContent>
                       ConnectionState.waiting &&
                   !stockSnapshot.hasData)
                 const LinearProgressIndicator(),
-              _TankProfileStrip(onAdd: widget.onAddAquarium),
-              const SizedBox(height: 16),
+              _TankProfileStrip(
+                wide: widget.wide,
+                onAdd: widget.onAddAquarium,
+                livestockStreamBuilder:
+                    widget.livestockStreamBuilder ??
+                    (id) => (_firestoreService ??= FirestoreService())
+                        .getLivestock(id),
+              ),
+              const SizedBox(height: _screenGap),
               _StockingSummary(inhabitants: inhabitants),
-              const SizedBox(height: 18),
+              const SizedBox(height: _screenGap),
               TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -320,59 +389,76 @@ class _ManagementContentState extends State<_ManagementContent>
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorColor: activeTabColor,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicatorWeight: 3,
-                dividerHeight: 0,
-                labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-                labelStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: _cardGap),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.58),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant
+                        .withValues(alpha: 0.45),
+                  ),
                 ),
-                unselectedLabelStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-                labelColor: activeTabColor,
-                unselectedLabelColor: inactiveTabColor,
-                overlayColor: WidgetStatePropertyAll(
-                  activeTabColor.withValues(alpha: 0.10),
-                ),
-                tabs: [
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.phishing_outlined),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${AppLocalizations.of(context)!.animalsTabTitle} (${fauna.length})',
-                          maxLines: 1,
-                          softWrap: false,
-                        ),
-                      ],
+                child: TabBar(
+                  controller: _tabs,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerHeight: 0,
+                  indicator: BoxDecoration(
+                    color: activeTabColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: activeTabColor.withValues(alpha: 0.30),
                     ),
                   ),
-                  Tab(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.eco_outlined),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${AppLocalizations.of(context)!.plantsTabTitle} (${flora.length})',
-                          maxLines: 1,
-                          softWrap: false,
-                        ),
-                      ],
-                    ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  labelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
-                ],
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  labelColor: activeTabColor,
+                  unselectedLabelColor: inactiveTabColor,
+                  overlayColor: WidgetStatePropertyAll(
+                    activeTabColor.withValues(alpha: 0.08),
+                  ),
+                  tabs: [
+                    Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.phishing_outlined, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${AppLocalizations.of(context)!.animalsTabTitle} (${fauna.length})',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.eco_outlined, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${AppLocalizations.of(context)!.plantsTabTitle} (${flora.length})',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               SizedBox(
                 height: 450,
@@ -472,45 +558,67 @@ class _ManagementTabView extends StatelessWidget {
   }
 }
 
-class _TankProfileStrip extends StatelessWidget {
-  const _TankProfileStrip({required this.onAdd});
+enum _AquariumCardAction { edit, share, report, delete }
 
+class _TankProfileStrip extends StatelessWidget {
+  const _TankProfileStrip({
+    required this.wide,
+    required this.onAdd,
+    required this.livestockStreamBuilder,
+  });
+
+  final bool wide;
   final VoidCallback onAdd;
+  final AquariumLivestockStreamBuilder livestockStreamBuilder;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AquariumProvider>();
     final iconColor = aquariumManagementIconColor(context);
+    final tankCardWidth = wide ? 280.0 : 252.0;
     return SizedBox(
-      height: 138,
+      height: 204,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
         itemCount: provider.aquariums.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: _cardGap),
         itemBuilder: (context, index) {
           if (index == provider.aquariums.length) {
             return InkWell(
               onTap: onAdd,
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                width: 184,
-                padding: const EdgeInsets.all(8),
+                width: 200,
+                padding: const EdgeInsets.all(_screenGap),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(_cardRadius),
                   border: Border.all(
-                    color: Theme.of(context).primaryColor.withAlpha(100),
+                    color: Theme.of(context).colorScheme.primary
+                        .withValues(alpha: 0.35),
                   ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add, color: iconColor),
-                    SizedBox(height: 6),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: aquariumManagementIconSurface(context),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(Icons.add, color: iconColor),
+                    ),
+                    const SizedBox(height: 10),
                     Text(
                       AppLocalizations.of(context)!.addTank,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -521,170 +629,81 @@ class _TankProfileStrip extends StatelessWidget {
           final aquarium = provider.aquariums[index];
           final active = aquarium.id == provider.activeAquariumId;
           final l10n = AppLocalizations.of(context)!;
-          return InkWell(
-            onTap: () => provider.selectAquarium(aquarium.id),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 190,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: active
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).dividerColor,
-                  width: active ? 2 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).primaryColor
-                        .withAlpha(active ? 25 : 5),
-                    blurRadius: 16,
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        aquarium.isArchived
-                            ? Icons.inventory_2_outlined
-                            : Icons.water,
-                        color: iconColor,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          aquarium.name,
-                          style: TextStyle(
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (active)
-                        Icon(Icons.check_circle, color: iconColor, size: 18),
-                      IconButton(
-                        tooltip: l10n.shareLink,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 32,
-                          height: 32,
-                        ),
-                        icon: Icon(
-                          Icons.ios_share_outlined,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
-                          size: 18,
-                        ),
-                        onPressed: () => _shareAquarium(
-                          context,
-                          aquarium: aquarium,
-                          l10n: l10n,
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 32,
-                          height: 32,
-                        ),
-                        icon: Icon(
-                          Icons.more_vert,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          size: 18,
-                        ),
-                        onSelected: (action) async {
-                          if (action == 'delete') {
-                            try {
-                              await provider.deleteAquarium(aquarium.id);
-                            } on Object catch (error) {
-                              if (context.mounted) {
-                                context.showAppSnackBar(
-                                  SnackBar(content: Text(error.toString())),
-                                );
-                              }
-                            }
-                          } else {
-                            showDialog<void>(
-                              context: context,
-                              builder: (_) =>
-                                  AddAquariumModal(initial: aquarium),
-                            );
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Text(
-                              AppLocalizations.of(context)!.editAction,
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(
-                              AppLocalizations.of(context)!.deleteAction,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${l10n.netVolumeShort(aquarium.volumeNetLiters.round())} · ${_tankTypeLabel(l10n, aquarium.type)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  StreamBuilder<List<Map<String, dynamic>>>(
-                    stream: FirestoreService().getLivestock(aquarium.id),
-                    builder: (context, snapshot) {
-                      final count =
-                          (snapshot.data ?? const <Map<String, dynamic>>[])
-                              .fold<int>(
-                                0,
-                                (total, item) =>
-                                    total +
-                                    (item['count'] is num
-                                        ? (item['count'] as num).toInt()
-                                        : 1),
-                              );
-                      return Text(
-                        aquarium.isArchived
-                            ? l10n.archivedEndDate(
-                                _formatSetupDate(
-                                  aquarium.endDate ?? aquarium.setupDate,
-                                ),
-                              )
-                            : '${l10n.daysCount(aquarium.ageInDays)} · ${l10n.inhabitantsCount(count)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                          fontSize: 12,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+          return _AquariumProfileCard(
+            aquarium: aquarium,
+            active: active,
+            width: tankCardWidth,
+            l10n: l10n,
+            livestockStream: livestockStreamBuilder(aquarium.id),
+            onSelect: () => provider.selectAquarium(aquarium.id),
+            onAction: (action) => _handleAction(
+              context,
+              provider: provider,
+              aquarium: aquarium,
+              action: action,
             ),
           );
         },
       ),
     );
+  }
+
+  Future<void> _handleAction(
+    BuildContext context, {
+    required AquariumProvider provider,
+    required AquariumProfile aquarium,
+    required _AquariumCardAction action,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    switch (action) {
+      case _AquariumCardAction.edit:
+        await showDialog<void>(
+          context: context,
+          builder: (_) => AddAquariumModal(initial: aquarium),
+        );
+      case _AquariumCardAction.share:
+        await _shareAquarium(context, aquarium: aquarium, l10n: l10n);
+      case _AquariumCardAction.report:
+        if (!context.mounted) return;
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AquariumDetailsScreen(
+              aquarium: _toFirestoreModel(aquarium),
+              openReportOnLaunch: true,
+            ),
+          ),
+        );
+      case _AquariumCardAction.delete:
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.deleteAquariumTitle),
+            content: Text(l10n.deleteAquariumPrompt(aquarium.name)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                ),
+                child: Text(l10n.deleteAction),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return;
+        try {
+          await provider.deleteAquarium(aquarium.id);
+        } on Object catch (error) {
+          if (context.mounted) {
+            context.showAppSnackBar(SnackBar(content: Text('$error')));
+          }
+        }
+    }
   }
 
   Future<void> _shareAquarium(
@@ -718,6 +737,261 @@ class _TankProfileStrip extends StatelessWidget {
       if (!context.mounted) return;
       context.showAppSnackBar(SnackBar(content: Text(error.message)));
     }
+  }
+
+  firestore_models.AquariumModel _toFirestoreModel(AquariumProfile aquarium) =>
+      firestore_models.AquariumModel(
+        id: aquarium.id,
+        name: aquarium.name,
+        capacityLiters: aquarium.volumeNetLiters,
+        setupDate: aquarium.setupDate,
+        type: aquarium.type.name,
+        lengthCm: aquarium.lengthCm,
+        widthCm: aquarium.widthCm,
+        heightCm: aquarium.heightCm,
+        isArchived: aquarium.isArchived,
+        endDate: aquarium.endDate,
+      );
+}
+
+class _AquariumProfileCard extends StatelessWidget {
+  const _AquariumProfileCard({
+    required this.aquarium,
+    required this.active,
+    required this.width,
+    required this.l10n,
+    required this.livestockStream,
+    required this.onSelect,
+    required this.onAction,
+  });
+
+  final AquariumProfile aquarium;
+  final bool active;
+  final double width;
+  final AppLocalizations l10n;
+  final Stream<List<Map<String, dynamic>>> livestockStream;
+  final VoidCallback onSelect;
+  final ValueChanged<_AquariumCardAction> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onSelect,
+        borderRadius: BorderRadius.circular(_cardRadius),
+        child: Ink(
+          width: width,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: active ? null : theme.cardColor,
+            gradient: active
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      colors.primary.withValues(alpha: 0.18),
+                      theme.cardColor,
+                    ],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(_cardRadius),
+            border: Border.all(
+              color: active
+                  ? colors.primary.withValues(alpha: 0.82)
+                  : colors.outlineVariant.withValues(alpha: 0.50),
+              width: active ? 1.6 : 1,
+            ),
+            boxShadow: [
+              if (active)
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: 0.14),
+                  blurRadius: 18,
+                  spreadRadius: 1,
+                ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: aquariumManagementIconSurface(context),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      aquarium.isArchived
+                          ? Icons.inventory_2_outlined
+                          : Icons.water,
+                      size: 19,
+                      color: aquariumManagementIconColor(context),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (active)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        l10n.activeAquariumBadge,
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  SizedBox(
+                    width: _compactControlSize,
+                    height: _compactControlSize,
+                    child: PopupMenuButton<_AquariumCardAction>(
+                      tooltip: l10n.aquariumOptionsTooltip,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 220),
+                      icon: const Icon(Icons.more_vert),
+                      onSelected: onAction,
+                      itemBuilder: (_) => [
+                        _menuItem(
+                          value: _AquariumCardAction.edit,
+                          icon: Icons.edit_outlined,
+                          label: l10n.editAquariumAction,
+                        ),
+                        _menuItem(
+                          value: _AquariumCardAction.share,
+                          icon: Icons.ios_share_outlined,
+                          label: l10n.shareLink,
+                        ),
+                        _menuItem(
+                          value: _AquariumCardAction.report,
+                          icon: Icons.picture_as_pdf_outlined,
+                          label: l10n.reportPdfAction,
+                        ),
+                        _menuItem(
+                          value: _AquariumCardAction.delete,
+                          icon: Icons.delete_outline,
+                          label: l10n.deleteAction,
+                          color: colors.error,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                aquarium.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const Spacer(),
+              _CardMetadataRow(
+                icon: Icons.water_drop_outlined,
+                text:
+                    '${l10n.netVolumeShort(aquarium.volumeNetLiters.round())} · ${_tankTypeLabel(l10n, aquarium.type)}',
+              ),
+              const SizedBox(height: 5),
+              StreamBuilder<List<Map<String, dynamic>>>(
+                stream: livestockStream,
+                builder: (context, snapshot) {
+                  final count =
+                      (snapshot.data ?? const <Map<String, dynamic>>[])
+                          .fold<int>(
+                            0,
+                            (total, item) =>
+                                total +
+                                (item['count'] is num
+                                    ? (item['count'] as num).toInt()
+                                    : 1),
+                          );
+                  final text = aquarium.isArchived
+                      ? l10n.archivedEndDate(
+                          _formatSetupDate(
+                            aquarium.endDate ?? aquarium.setupDate,
+                          ),
+                        )
+                      : '${l10n.daysCount(aquarium.ageInDays)} · ${l10n.inhabitantsCount(count)}';
+                  return _CardMetadataRow(
+                    icon: aquarium.isArchived
+                        ? Icons.history
+                        : Icons.pets_outlined,
+                    text: text,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<_AquariumCardAction> _menuItem({
+    required _AquariumCardAction value,
+    required IconData icon,
+    required String label,
+    Color? color,
+  }) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 21),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardMetadataRow extends StatelessWidget {
+  const _CardMetadataRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontSize: 12.5),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -768,7 +1042,7 @@ class _StockingSummary extends StatelessWidget {
           ),
           Expanded(
             child: _SummaryMetric(
-              label: 'L / szt.',
+              label: AppLocalizations.of(context)!.volumePerAnimal,
               value: animals == 0 ? '-' : litersPerAnimal.toStringAsFixed(1),
               icon: overloaded
                   ? Icons.warning_amber
@@ -847,7 +1121,7 @@ class _InhabitantList extends StatelessWidget {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 120),
+      padding: const EdgeInsets.fromLTRB(_screenGap, 8, _screenGap, 96),
       itemCount: items.length,
       itemBuilder: (context, index) => _InhabitantCard(
         item: items[index],
@@ -879,14 +1153,27 @@ class _InhabitantCard extends StatelessWidget {
     final iconSurface = aquariumManagementIconSurface(context);
     return Card(
       color: Theme.of(context).cardColor,
+      margin: const EdgeInsets.only(bottom: _cardGap),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: 0.36),
+        ),
+      ),
       child: ListTile(
         onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minLeadingWidth: 42,
         leading: CircleAvatar(
+          radius: 21,
           backgroundColor: iconSurface,
           child: Icon(icon, color: iconColor),
         ),
         title: Text(
           item.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Theme.of(context).textTheme.bodyLarge?.color,
             fontWeight: FontWeight.bold,
@@ -904,9 +1191,12 @@ class _InhabitantCard extends StatelessWidget {
           style: TextStyle(
             color: Theme.of(context).textTheme.bodyMedium?.color,
           ),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
         ),
         isThreeLine: true,
         trailing: IconButton(
+          tooltip: l10n.deleteAction,
           icon: Icon(
             Icons.delete_outline,
             color: Theme.of(context).colorScheme.onSurfaceVariant,

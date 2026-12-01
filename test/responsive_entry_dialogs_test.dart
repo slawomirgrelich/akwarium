@@ -14,6 +14,73 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
+  testWidgets('aquarium management tools remain usable on compact displays', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final aquarium = AquariumProfile(
+      id: 'tank-long-name',
+      name: 'Akwarium roślinne w salonie rodzinnym',
+      volumeNetLiters: 240,
+      setupDate: DateTime.now().subtract(const Duration(days: 63)),
+      type: TankType.planted,
+    );
+
+    for (final width in [320.0, 390.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 720));
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AquariumProvider>.value(
+          value: AquariumProvider(
+            aquariums: [aquarium],
+            activeAquariumId: aquarium.id,
+          ),
+          child: MaterialApp(
+            locale: const Locale('pl'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AquariumManagementScreen(
+              livestockStreamBuilder: (_) => Stream.value([
+                {
+                  'id': 'fish-1',
+                  'namePl': 'Neon Innesa',
+                  'nameLatin': 'Paracheirodon innesi',
+                  'category': 'fish',
+                  'count': 12,
+                  'addedAt': DateTime.now(),
+                },
+              ]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Akwaria i obsada'), findsOneWidget);
+      expect(find.textContaining('Ryby i bezkręgowce'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Obsada akwarium'), findsOneWidget);
+    expect(find.text('Atlas gatunków'), findsOneWidget);
+    expect(find.text('Dziennik zdjęć'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edytuj zbiornik'), findsOneWidget);
+    expect(find.text('Udostępnij'), findsOneWidget);
+    expect(find.text('Raport PDF'), findsOneWidget);
+    expect(find.text('Usuń'), findsOneWidget);
+    expect(find.text('E'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('new tank dialog stays usable on a compact display', (
     tester,
   ) async {

@@ -22,9 +22,14 @@ import 'water_parameters_chart_screen.dart';
 import 'package:akwarium/utils/app_snackbar.dart';
 
 class AquariumDetailsScreen extends StatefulWidget {
-  const AquariumDetailsScreen({required this.aquarium, super.key});
+  const AquariumDetailsScreen({
+    required this.aquarium,
+    this.openReportOnLaunch = false,
+    super.key,
+  });
 
   final AquariumModel aquarium;
+  final bool openReportOnLaunch;
 
   @override
   State<AquariumDetailsScreen> createState() => _AquariumDetailsScreenState();
@@ -43,6 +48,12 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
     _firestoreService = FirestoreService();
     _journalService = AquariumJournalService();
     _pdfService = PdfReportService();
+    if (widget.openReportOnLaunch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_requestReport(context, aquarium: _aquarium));
+      });
+    }
   }
 
   @override

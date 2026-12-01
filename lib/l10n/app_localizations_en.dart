@@ -185,6 +185,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Update Aquarist PRO to get the latest fixes and improvements.';
 
   @override
+  String get appUpdateRequiredTitle => 'Update required';
+
+  @override
+  String get appUpdateRequiredDescription =>
+      'This app version must be updated to continue safely.';
+
+  @override
+  String appUpdateVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String appUpdateBuild(int build) {
+    return 'build $build';
+  }
+
+  @override
   String get laterAction => 'Later';
 
   @override
@@ -781,6 +798,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tanksAndStockTitle => 'Aquariums & Stock';
+
+  @override
+  String get aquariumManagementActions => 'More aquarium tools';
+
+  @override
+  String get activeAquariumBadge => 'ACTIVE';
+
+  @override
+  String get editAquariumAction => 'Edit aquarium';
+
+  @override
+  String get volumePerAnimal => 'Liters / animal';
 
   @override
   String get addTank => 'Add aquarium';

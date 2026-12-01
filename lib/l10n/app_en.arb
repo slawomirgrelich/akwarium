@@ -56,6 +56,12 @@
   "dashboardSubtitle": "Everything important for your aquarium.",
   "appUpdateTitle": "A new version is available",
   "appUpdateDescription": "Update Aquarist PRO to get the latest fixes and improvements.",
+  "appUpdateRequiredTitle": "Update required",
+  "appUpdateRequiredDescription": "This app version must be updated to continue safely.",
+  "appUpdateVersion": "Version {version}",
+  "@appUpdateVersion": {"placeholders": {"version": {"type": "String"}}},
+  "appUpdateBuild": "build {build}",
+  "@appUpdateBuild": {"placeholders": {"build": {"type": "int"}}},
   "laterAction": "Later",
   "updateNowAction": "Update",
   "helloUser": "Hello, Slawek! 👋",
@@ -249,6 +255,10 @@
   ,"upcomingTasks": "Upcoming tasks"
   ,"noTasksForDay": "No tasks for this day."
   ,"tanksAndStockTitle": "Aquariums & Stock"
+  ,"aquariumManagementActions": "More aquarium tools"
+  ,"activeAquariumBadge": "ACTIVE"
+  ,"editAquariumAction": "Edit aquarium"
+  ,"volumePerAnimal": "Liters / animal"
   ,"addTank": "Add aquarium"
   ,"addNewTank": "Add new aquarium"
   ,"speciesCount": "Species"

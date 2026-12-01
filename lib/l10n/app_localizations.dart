@@ -434,6 +434,30 @@ abstract class AppLocalizations {
   /// **'Zaktualizuj Akwarysta PRO, aby korzystać z najnowszych poprawek i usprawnień.'**
   String get appUpdateDescription;
 
+  /// No description provided for @appUpdateRequiredTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wymagana aktualizacja'**
+  String get appUpdateRequiredTitle;
+
+  /// No description provided for @appUpdateRequiredDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ta wersja aplikacji wymaga aktualizacji, aby kontynuować bezpieczne korzystanie.'**
+  String get appUpdateRequiredDescription;
+
+  /// No description provided for @appUpdateVersion.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wersja {version}'**
+  String appUpdateVersion(String version);
+
+  /// No description provided for @appUpdateBuild.
+  ///
+  /// In pl, this message translates to:
+  /// **'build {build}'**
+  String appUpdateBuild(int build);
+
   /// No description provided for @laterAction.
   ///
   /// In pl, this message translates to:
@@ -1531,6 +1555,30 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Akwaria i obsada'**
   String get tanksAndStockTitle;
+
+  /// No description provided for @aquariumManagementActions.
+  ///
+  /// In pl, this message translates to:
+  /// **'Więcej narzędzi akwarium'**
+  String get aquariumManagementActions;
+
+  /// No description provided for @activeAquariumBadge.
+  ///
+  /// In pl, this message translates to:
+  /// **'AKTYWNE'**
+  String get activeAquariumBadge;
+
+  /// No description provided for @editAquariumAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj zbiornik'**
+  String get editAquariumAction;
+
+  /// No description provided for @volumePerAnimal.
+  ///
+  /// In pl, this message translates to:
+  /// **'L / zwierzę'**
+  String get volumePerAnimal;
 
   /// No description provided for @addTank.
   ///

@@ -184,6 +184,23 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zaktualizuj Akwarysta PRO, aby korzystać z najnowszych poprawek i usprawnień.';
 
   @override
+  String get appUpdateRequiredTitle => 'Wymagana aktualizacja';
+
+  @override
+  String get appUpdateRequiredDescription =>
+      'Ta wersja aplikacji wymaga aktualizacji, aby kontynuować bezpieczne korzystanie.';
+
+  @override
+  String appUpdateVersion(String version) {
+    return 'Wersja $version';
+  }
+
+  @override
+  String appUpdateBuild(int build) {
+    return 'build $build';
+  }
+
+  @override
   String get laterAction => 'Później';
 
   @override
@@ -785,6 +802,18 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get tanksAndStockTitle => 'Akwaria i obsada';
+
+  @override
+  String get aquariumManagementActions => 'Więcej narzędzi akwarium';
+
+  @override
+  String get activeAquariumBadge => 'AKTYWNE';
+
+  @override
+  String get editAquariumAction => 'Edytuj zbiornik';
+
+  @override
+  String get volumePerAnimal => 'L / zwierzę';
 
   @override
   String get addTank => 'Dodaj akwarium';

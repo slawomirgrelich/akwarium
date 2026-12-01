@@ -196,6 +196,26 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /app_config/{configId} {
+      allow read: if signedIn() && configId == 'android_update';
+      allow create, update: if isAdmin()
+        && configId == 'android_update'
+        && request.resource.data.keys().hasOnly([
+          'latestVersionCode', 'latestVersionName', 'changelog',
+          'forceUpdate', 'storeUrl'
+        ])
+        && request.resource.data.latestVersionCode is int
+        && request.resource.data.latestVersionCode > 0
+        && request.resource.data.latestVersionName is string
+        && request.resource.data.changelog is string
+        && request.resource.data.changelog.size() <= 2000
+        && request.resource.data.forceUpdate is bool
+        && (!('storeUrl' in request.resource.data)
+          || request.resource.data.storeUrl is string
+          || request.resource.data.storeUrl == null);
+      allow delete: if isAdmin();
+    }
+
     match /partners/{partnerId} {
       allow read: if signedIn()
         && (resource.data.isActive == true || isAdmin());
