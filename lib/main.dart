@@ -72,12 +72,13 @@ import 'package:akwarium/utils/app_snackbar.dart';
 Future<void> main() async {
   debugPrint('[STARTUP] Dart entry reached before binding initialization.');
   WidgetsFlutterBinding.ensureInitialized();
+  configureFlutterErrorRendering();
   debugPrint('[STARTUP] Widgets binding initialized.');
   _configureImagePicker();
 
   final bootstrap = _Bootstrap.bootstrap();
   debugPrint('[STARTUP] Scheduling first Flutter frame.');
-  runApp(_StartupGate(bootstrap: bootstrap));
+  runApp(_RestartableApp(bootstrap: bootstrap));
   debugPrint(
     '[STARTUP] runApp() returned; initial Flutter widget is attached.',
   );
@@ -91,6 +92,93 @@ Future<void> main() async {
           debugPrintStack(stackTrace: stackTrace);
         }),
   );
+}
+
+final _appRestartRevision = ValueNotifier<int>(0);
+
+@visibleForTesting
+void configureFlutterErrorRendering() {
+  FlutterError.onError = (details) {
+    FlutterError.dumpErrorToConsole(details);
+  };
+  ErrorWidget.builder = (details) {
+    debugPrint(
+      '[UI ERROR] ${details.exceptionAsString()}\n'
+      'library=${details.library ?? 'unknown'}',
+    );
+    return const DarkAppErrorView();
+  };
+}
+
+class _RestartableApp extends StatelessWidget {
+  const _RestartableApp({required this.bootstrap});
+
+  final Future<_Bootstrap> bootstrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _appRestartRevision,
+      builder: (context, revision, _) => KeyedSubtree(
+        key: ValueKey(revision),
+        child: _StartupGate(bootstrap: bootstrap),
+      ),
+    );
+  }
+}
+
+class DarkAppErrorView extends StatelessWidget {
+  const DarkAppErrorView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.dark,
+      home: Scaffold(
+        backgroundColor: const Color(0xFF04131C),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Color(0xFF22D3EE),
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Nie udało się wyświetlić widoku',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Dane aplikacji nie zostały usunięte. Spróbuj odświeżyć widok.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFFCBD5E1)),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: () => _appRestartRevision.value++,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Spróbuj ponownie'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _StartupGate extends StatelessWidget {
@@ -423,77 +511,68 @@ class _MainShellState extends State<MainShell> {
       _ => const ProfilePage(),
     };
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF04131C),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Theme.of(context).scaffoldBackgroundColor
-              : const Color(0xFF04131C),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: SizedBox.expand(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: KeyedSubtree(
-                key: ValueKey(_currentIndex),
-                child: page,
+    return Theme(
+      data: AppTheme.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF04131C),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(color: Color(0xFF04131C)),
+          child: Material(
+            color: Colors.transparent,
+            child: SizedBox.expand(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: KeyedSubtree(
+                  key: ValueKey(_currentIndex),
+                  child: page,
+                ),
               ),
             ),
           ),
         ),
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color:
-              Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-              Theme.of(context).colorScheme.surface,
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(context).shadowColor.withValues(alpha: 0.18),
-              blurRadius: 8,
-              offset: Offset(0, -2),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.transparent,
-          selectedItemColor: Theme.of(context)
-              .bottomNavigationBarTheme
-              .selectedItemColor,
-          unselectedItemColor: Theme.of(context)
-              .bottomNavigationBarTheme
-              .unselectedItemColor,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          items: [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined),
-              activeIcon: Icon(Icons.dashboard),
-              label: l10n.navDashboard,
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined),
-              activeIcon: Icon(Icons.menu_book),
-              label: l10n.navJournal,
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.build_outlined),
-              activeIcon: Icon(Icons.build),
-              label: l10n.navTools,
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: l10n.navProfile,
-            ),
-          ],
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color:
+                Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
+                const Color(0xFF1E293B),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 8,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.transparent,
+            selectedItemColor: AppTheme.dark.colorScheme.primary,
+            unselectedItemColor: AppTheme.dark.colorScheme.onSurfaceVariant,
+            onTap: (index) => setState(() => _currentIndex = index),
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.dashboard_outlined),
+                activeIcon: const Icon(Icons.dashboard),
+                label: l10n.navDashboard,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.menu_book_outlined),
+                activeIcon: const Icon(Icons.menu_book),
+                label: l10n.navJournal,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.build_outlined),
+                activeIcon: const Icon(Icons.build),
+                label: l10n.navTools,
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.person_outline),
+                activeIcon: const Icon(Icons.person),
+                label: l10n.navProfile,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2940,7 +3019,7 @@ class _PageContainer extends StatelessWidget {
             : 600.0;
 
         return ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: const Color(0xFF04131C),
           child: SafeArea(
             child: Align(
               alignment: Alignment.topCenter,

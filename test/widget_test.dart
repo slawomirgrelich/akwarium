@@ -39,43 +39,63 @@ void main() {
     expect(find.text('Hasło musi mieć co najmniej 6 znaków.'), findsOneWidget);
   });
 
-  testWidgets('main shell renders a solid dark dashboard without offstage pages', (
+  testWidgets(
+    'main shell renders a solid dark dashboard without offstage pages',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => ProAccessService(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) =>
+                  ExperienceModeController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) =>
+                  ModuleVisibilityController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(create: (_) => AquariumProvider()),
+          ],
+          child: const MaterialApp(
+            locale: Locale('pl'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MainShell(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Twój pulpit'), findsOneWidget);
+      expect(find.byType(BottomNavigationBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(scaffold.backgroundColor, const Color(0xFF04131C));
+    },
+  );
+
+  testWidgets('Flutter errors render a dark retryable fallback', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
+    final previousBuilder = ErrorWidget.builder;
+    configureFlutterErrorRendering();
+
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(
-            create: (_) =>
-                ProAccessService(preferences: preferences)..init(),
-          ),
-          ChangeNotifierProvider(
-            create: (_) =>
-                ExperienceModeController(preferences: preferences)..init(),
-          ),
-          ChangeNotifierProvider(
-            create: (_) =>
-                ModuleVisibilityController(preferences: preferences)..init(),
-          ),
-          ChangeNotifierProvider(create: (_) => AquariumProvider()),
-        ],
-        child: const MaterialApp(
-          locale: Locale('pl'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: MainShell(),
-        ),
-      ),
+      MaterialApp(home: Builder(builder: (_) => const DarkAppErrorView())),
     );
-    await tester.pumpAndSettle();
 
-    expect(find.text('Twój pulpit'), findsOneWidget);
-    expect(find.byType(BottomNavigationBar), findsOneWidget);
+    expect(find.text('Nie udało się wyświetlić widoku'), findsOneWidget);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      const Color(0xFF04131C),
+    );
     expect(tester.takeException(), isNull);
-
-    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, const Color(0xFF04131C));
+    ErrorWidget.builder = previousBuilder;
   });
 }
