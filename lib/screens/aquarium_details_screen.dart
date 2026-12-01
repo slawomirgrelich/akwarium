@@ -20,6 +20,7 @@ import '../widgets/ai_diagnostic_cases_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import 'water_parameters_chart_screen.dart';
 import 'water_change_simulator_screen.dart';
+import 'vacation_mode_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -125,6 +126,18 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
                         WaterChangeSimulatorScreen(aquariumId: aquarium.id),
                   ),
                 ),
+                onOpenVacationMode: () {
+                  context
+                      .read<local_models.AquariumProvider>()
+                      .selectAquarium(aquarium.id);
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          VacationModeScreen(aquariumId: aquarium.id),
+                    ),
+                  );
+                },
                 onEditEquipment: () => _editEquipment(context, aquarium),
                 onShowChart: () => Navigator.push<void>(
                   context,
@@ -459,6 +472,7 @@ class _DetailsContent extends StatelessWidget {
     required this.aquarium,
     required this.parameters,
     required this.onOpenWaterSimulator,
+    required this.onOpenVacationMode,
     required this.onEditEquipment,
     required this.onShowChart,
     required this.onGenerateReport,
@@ -467,6 +481,7 @@ class _DetailsContent extends StatelessWidget {
   final AquariumModel aquarium;
   final List<WaterParametersModel> parameters;
   final VoidCallback onOpenWaterSimulator;
+  final VoidCallback onOpenVacationMode;
   final VoidCallback onEditEquipment;
   final VoidCallback onShowChart;
   final VoidCallback onGenerateReport;
@@ -510,6 +525,15 @@ class _DetailsContent extends StatelessWidget {
             ),
             icon: const Icon(Icons.water_drop_outlined),
             label: Text(l10n.waterChangeSimulatorTitle),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onOpenVacationMode,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.luggage_outlined),
+            label: Text(l10n.vacationModeTitle),
           ),
           const SizedBox(height: 16),
           _EquipmentCard(

@@ -674,6 +674,232 @@ abstract class AppLocalizations {
   /// **'Zapisywanie…'**
   String get saving;
 
+  /// No description provided for @vacationModeTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyjazd / Urlop'**
+  String get vacationModeTitle;
+
+  /// No description provided for @vacationModeDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przygotuj akwarium i prostą instrukcję dla opiekuna przed wyjazdem.'**
+  String get vacationModeDescription;
+
+  /// No description provided for @vacationOpenMode.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przygotuj wyjazd'**
+  String get vacationOpenMode;
+
+  /// No description provided for @vacationDurationTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Długość nieobecności'**
+  String get vacationDurationTitle;
+
+  /// No description provided for @vacationDurationShort.
+  ///
+  /// In pl, this message translates to:
+  /// **'2–3 dni'**
+  String get vacationDurationShort;
+
+  /// No description provided for @vacationDurationWeek.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tydzień'**
+  String get vacationDurationWeek;
+
+  /// No description provided for @vacationDurationLong.
+  ///
+  /// In pl, this message translates to:
+  /// **'2 tygodnie'**
+  String get vacationDurationLong;
+
+  /// No description provided for @vacationChecklistTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Lista przed wyjazdem'**
+  String get vacationChecklistTitle;
+
+  /// No description provided for @vacationChecklistProgress.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ukończono: {done} z {total}'**
+  String vacationChecklistProgress(int done, int total);
+
+  /// No description provided for @vacationLongStayHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zalecane przy dłuższej nieobecności.'**
+  String get vacationLongStayHint;
+
+  /// No description provided for @vacationCheckWater.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykonaj lekką podmianę i sprawdź parametry wody.'**
+  String get vacationCheckWater;
+
+  /// No description provided for @vacationCheckFilter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź przepływ filtra i czystość wkładów bez mycia całej filtracji.'**
+  String get vacationCheckFilter;
+
+  /// No description provided for @vacationCheckHeater.
+  ///
+  /// In pl, this message translates to:
+  /// **'Potwierdź działanie grzałki i stabilną temperaturę.'**
+  String get vacationCheckHeater;
+
+  /// No description provided for @vacationCheckAeration.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź napowietrzanie, pompę i swobodny przepływ wody.'**
+  String get vacationCheckAeration;
+
+  /// No description provided for @vacationCheckWaterLevel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzupełnij poziom wody i zaznacz prawidłowy poziom dla opiekuna.'**
+  String get vacationCheckWaterLevel;
+
+  /// No description provided for @vacationCheckFeed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przygotuj dokładnie odmierzone porcje karmy i oznacz każdy dzień.'**
+  String get vacationCheckFeed;
+
+  /// No description provided for @vacationCheckEquipment.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oznacz timer, przewody i podstawowe wyposażenie prostymi etykietami.'**
+  String get vacationCheckEquipment;
+
+  /// No description provided for @vacationCheckLongVisit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ustal osobę, która sprawdzi akwarium w połowie dłuższego wyjazdu.'**
+  String get vacationCheckLongVisit;
+
+  /// No description provided for @vacationCheckEmergencyContact.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zostaw numer kontaktowy i instrukcję, kiedy trzeba zadzwonić.'**
+  String get vacationCheckEmergencyContact;
+
+  /// No description provided for @vacationCaretakerTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Instrukcja dla opiekuna'**
+  String get vacationCaretakerTitle;
+
+  /// No description provided for @vacationCopyInstruction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kopiuj instrukcję'**
+  String get vacationCopyInstruction;
+
+  /// No description provided for @vacationShareInstruction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Udostępnij'**
+  String get vacationShareInstruction;
+
+  /// No description provided for @vacationInstructionCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Instrukcja została skopiowana.'**
+  String get vacationInstructionCopied;
+
+  /// No description provided for @vacationInstructionCopyFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się skopiować instrukcji. Zaznacz tekst i skopiuj go ręcznie.'**
+  String get vacationInstructionCopyFailed;
+
+  /// No description provided for @vacationInstructionTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Instrukcja opieki — {name} ({days} dni)'**
+  String vacationInstructionTitle(String name, int days);
+
+  /// No description provided for @vacationInstructionProfile.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zbiornik: {volume} l, typ: {type}, docelowa temperatura: {temperature}.'**
+  String vacationInstructionProfile(
+    num volume,
+    String type,
+    String temperature,
+  );
+
+  /// No description provided for @vacationInstructionUnknownProfile.
+  ///
+  /// In pl, this message translates to:
+  /// **'Litraż lub temperatura nie są w pełni zapisane. Sprawdź je w aplikacji przed wyjazdem.'**
+  String get vacationInstructionUnknownProfile;
+
+  /// No description provided for @vacationInstructionStock.
+  ///
+  /// In pl, this message translates to:
+  /// **'Obsada: {names}.'**
+  String vacationInstructionStock(String names);
+
+  /// No description provided for @vacationInstructionNoStock.
+  ///
+  /// In pl, this message translates to:
+  /// **'Obsada nie została zapisana w aplikacji. Upewnij się, kto mieszka w zbiorniku.'**
+  String get vacationInstructionNoStock;
+
+  /// No description provided for @vacationInstructionBeforeLeaving.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przed moim wyjazdem: sprawdziłem filtr, grzałkę, napowietrzanie, poziom wody i przygotowałem karmę w osobnych porcjach.'**
+  String get vacationInstructionBeforeLeaving;
+
+  /// No description provided for @vacationInstructionDaily.
+  ///
+  /// In pl, this message translates to:
+  /// **'Każdego dnia sprawdź, czy ryby oddychają normalnie, filtr pracuje i grzałka świeci tak jak zwykle. Nie zmieniaj ustawień.'**
+  String get vacationInstructionDaily;
+
+  /// No description provided for @vacationInstructionFeeding.
+  ///
+  /// In pl, this message translates to:
+  /// **'Karmienie:'**
+  String get vacationInstructionFeeding;
+
+  /// No description provided for @vacationInstructionFeedShort.
+  ///
+  /// In pl, this message translates to:
+  /// **'Krótki wyjazd: użyj wyłącznie jednej przygotowanej porcji dziennie. Brak karmy przez 1–2 dni jest zwykle bezpieczniejszy niż przekarmienie.'**
+  String get vacationInstructionFeedShort;
+
+  /// No description provided for @vacationInstructionFeedWeek.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tydzień: podaj tylko porcję oznaczoną dla danego dnia. Jeśli ryby odmawiają jedzenia, nie dodawaj więcej.'**
+  String get vacationInstructionFeedWeek;
+
+  /// No description provided for @vacationInstructionFeedLong.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dłuższy wyjazd: karm tak samo, małymi porcjami. Przyjedź lub poproś kogoś o kontrolę akwarium w połowie wyjazdu.'**
+  String get vacationInstructionFeedLong;
+
+  /// No description provided for @vacationInstructionEmergency.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jeśli filtr przestał pracować, woda jest wyraźnie mętna albo wiele ryb przebywa przy powierzchni: nie przelewaj całej wody. Zadzwoń od razu.'**
+  String get vacationInstructionEmergency;
+
+  /// No description provided for @vacationInstructionContact.
+  ///
+  /// In pl, this message translates to:
+  /// **'Numer alarmowy właściciela: ____________________'**
+  String get vacationInstructionContact;
+
   /// No description provided for @invalidWaterChangeAmount.
   ///
   /// In pl, this message translates to:

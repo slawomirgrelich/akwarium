@@ -326,6 +326,149 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saving => 'Saving…';
 
   @override
+  String get vacationModeTitle => 'Away / Vacation';
+
+  @override
+  String get vacationModeDescription =>
+      'Prepare the aquarium and a simple caretaker guide before leaving.';
+
+  @override
+  String get vacationOpenMode => 'Prepare vacation';
+
+  @override
+  String get vacationDurationTitle => 'Time away';
+
+  @override
+  String get vacationDurationShort => '2–3 days';
+
+  @override
+  String get vacationDurationWeek => '1 week';
+
+  @override
+  String get vacationDurationLong => '2 weeks';
+
+  @override
+  String get vacationChecklistTitle => 'Before-leaving checklist';
+
+  @override
+  String vacationChecklistProgress(int done, int total) {
+    return 'Completed: $done of $total';
+  }
+
+  @override
+  String get vacationLongStayHint => 'Recommended for a longer absence.';
+
+  @override
+  String get vacationCheckWater =>
+      'Make a gentle water change and check the parameters.';
+
+  @override
+  String get vacationCheckFilter =>
+      'Check filter flow and media without washing all biological filtration.';
+
+  @override
+  String get vacationCheckHeater =>
+      'Confirm the heater is working and the temperature is stable.';
+
+  @override
+  String get vacationCheckAeration =>
+      'Check aeration, pump operation, and unobstructed water flow.';
+
+  @override
+  String get vacationCheckWaterLevel =>
+      'Top up the water and mark the correct level for the caretaker.';
+
+  @override
+  String get vacationCheckFeed =>
+      'Prepare measured portions of food and label each day.';
+
+  @override
+  String get vacationCheckEquipment =>
+      'Label the timer, cables, and basic equipment with simple names.';
+
+  @override
+  String get vacationCheckLongVisit =>
+      'Arrange for someone to inspect the aquarium halfway through the longer trip.';
+
+  @override
+  String get vacationCheckEmergencyContact =>
+      'Leave a contact number and clear instructions for when to call.';
+
+  @override
+  String get vacationCaretakerTitle => 'Caretaker instructions';
+
+  @override
+  String get vacationCopyInstruction => 'Copy instructions';
+
+  @override
+  String get vacationShareInstruction => 'Share';
+
+  @override
+  String get vacationInstructionCopied => 'The instructions were copied.';
+
+  @override
+  String get vacationInstructionCopyFailed =>
+      'Could not copy the instructions. Select and copy the text manually.';
+
+  @override
+  String vacationInstructionTitle(String name, int days) {
+    return 'Care instructions — $name ($days days)';
+  }
+
+  @override
+  String vacationInstructionProfile(
+    num volume,
+    String type,
+    String temperature,
+  ) {
+    return 'Aquarium: $volume L, type: $type, target temperature: $temperature.';
+  }
+
+  @override
+  String get vacationInstructionUnknownProfile =>
+      'Volume or temperature is incomplete. Check it in the app before leaving.';
+
+  @override
+  String vacationInstructionStock(String names) {
+    return 'Livestock: $names.';
+  }
+
+  @override
+  String get vacationInstructionNoStock =>
+      'Livestock is not recorded in the app. Confirm which inhabitants live in the aquarium.';
+
+  @override
+  String get vacationInstructionBeforeLeaving =>
+      'Before leaving: the filter, heater, aeration, water level, and separately portioned food were checked.';
+
+  @override
+  String get vacationInstructionDaily =>
+      'Each day check that fish are breathing normally, the filter is running, and the heater indicator looks normal. Do not change settings.';
+
+  @override
+  String get vacationInstructionFeeding => 'Feeding:';
+
+  @override
+  String get vacationInstructionFeedShort =>
+      'Short trip: use only one prepared portion per day. Skipping food for 1–2 days is usually safer than overfeeding.';
+
+  @override
+  String get vacationInstructionFeedWeek =>
+      'One week: give only the portion marked for that day. If the fish refuse food, do not add more.';
+
+  @override
+  String get vacationInstructionFeedLong =>
+      'Longer trip: feed only small measured portions. Visit or ask someone to inspect the aquarium halfway through the trip.';
+
+  @override
+  String get vacationInstructionEmergency =>
+      'If the filter stops, the water is clearly cloudy, or many fish gather at the surface: do not replace all the water. Call immediately.';
+
+  @override
+  String get vacationInstructionContact =>
+      'Owner\'s emergency number: ____________________';
+
+  @override
   String get invalidWaterChangeAmount =>
       'Enter a positive amount. Percentage must be no more than 100%, and liters must not exceed the tank\'s net volume.';
 

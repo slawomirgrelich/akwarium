@@ -44,6 +44,7 @@ import 'screens/reminders_screen.dart';
 import 'screens/referral_screen.dart';
 import 'screens/routine_templates_screen.dart';
 import 'screens/water_change_simulator_screen.dart';
+import 'screens/vacation_mode_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/species_atlas_screen.dart';
 import 'services/auth_service.dart';
@@ -1600,6 +1601,20 @@ class ToolsPage extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (_) => const WaterChangeSimulatorScreen(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.luggage_outlined,
+              color: Colors.amber.shade700,
+              title: l10n.vacationModeTitle,
+              description: l10n.vacationModeDescription,
+              buttonLabel: l10n.vacationOpenMode,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const VacationModeScreen(),
                 ),
               ),
             ),

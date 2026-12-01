@@ -325,6 +325,149 @@ class AppLocalizationsPl extends AppLocalizations {
   String get saving => 'Zapisywanie…';
 
   @override
+  String get vacationModeTitle => 'Wyjazd / Urlop';
+
+  @override
+  String get vacationModeDescription =>
+      'Przygotuj akwarium i prostą instrukcję dla opiekuna przed wyjazdem.';
+
+  @override
+  String get vacationOpenMode => 'Przygotuj wyjazd';
+
+  @override
+  String get vacationDurationTitle => 'Długość nieobecności';
+
+  @override
+  String get vacationDurationShort => '2–3 dni';
+
+  @override
+  String get vacationDurationWeek => 'Tydzień';
+
+  @override
+  String get vacationDurationLong => '2 tygodnie';
+
+  @override
+  String get vacationChecklistTitle => 'Lista przed wyjazdem';
+
+  @override
+  String vacationChecklistProgress(int done, int total) {
+    return 'Ukończono: $done z $total';
+  }
+
+  @override
+  String get vacationLongStayHint => 'Zalecane przy dłuższej nieobecności.';
+
+  @override
+  String get vacationCheckWater =>
+      'Wykonaj lekką podmianę i sprawdź parametry wody.';
+
+  @override
+  String get vacationCheckFilter =>
+      'Sprawdź przepływ filtra i czystość wkładów bez mycia całej filtracji.';
+
+  @override
+  String get vacationCheckHeater =>
+      'Potwierdź działanie grzałki i stabilną temperaturę.';
+
+  @override
+  String get vacationCheckAeration =>
+      'Sprawdź napowietrzanie, pompę i swobodny przepływ wody.';
+
+  @override
+  String get vacationCheckWaterLevel =>
+      'Uzupełnij poziom wody i zaznacz prawidłowy poziom dla opiekuna.';
+
+  @override
+  String get vacationCheckFeed =>
+      'Przygotuj dokładnie odmierzone porcje karmy i oznacz każdy dzień.';
+
+  @override
+  String get vacationCheckEquipment =>
+      'Oznacz timer, przewody i podstawowe wyposażenie prostymi etykietami.';
+
+  @override
+  String get vacationCheckLongVisit =>
+      'Ustal osobę, która sprawdzi akwarium w połowie dłuższego wyjazdu.';
+
+  @override
+  String get vacationCheckEmergencyContact =>
+      'Zostaw numer kontaktowy i instrukcję, kiedy trzeba zadzwonić.';
+
+  @override
+  String get vacationCaretakerTitle => 'Instrukcja dla opiekuna';
+
+  @override
+  String get vacationCopyInstruction => 'Kopiuj instrukcję';
+
+  @override
+  String get vacationShareInstruction => 'Udostępnij';
+
+  @override
+  String get vacationInstructionCopied => 'Instrukcja została skopiowana.';
+
+  @override
+  String get vacationInstructionCopyFailed =>
+      'Nie udało się skopiować instrukcji. Zaznacz tekst i skopiuj go ręcznie.';
+
+  @override
+  String vacationInstructionTitle(String name, int days) {
+    return 'Instrukcja opieki — $name ($days dni)';
+  }
+
+  @override
+  String vacationInstructionProfile(
+    num volume,
+    String type,
+    String temperature,
+  ) {
+    return 'Zbiornik: $volume l, typ: $type, docelowa temperatura: $temperature.';
+  }
+
+  @override
+  String get vacationInstructionUnknownProfile =>
+      'Litraż lub temperatura nie są w pełni zapisane. Sprawdź je w aplikacji przed wyjazdem.';
+
+  @override
+  String vacationInstructionStock(String names) {
+    return 'Obsada: $names.';
+  }
+
+  @override
+  String get vacationInstructionNoStock =>
+      'Obsada nie została zapisana w aplikacji. Upewnij się, kto mieszka w zbiorniku.';
+
+  @override
+  String get vacationInstructionBeforeLeaving =>
+      'Przed moim wyjazdem: sprawdziłem filtr, grzałkę, napowietrzanie, poziom wody i przygotowałem karmę w osobnych porcjach.';
+
+  @override
+  String get vacationInstructionDaily =>
+      'Każdego dnia sprawdź, czy ryby oddychają normalnie, filtr pracuje i grzałka świeci tak jak zwykle. Nie zmieniaj ustawień.';
+
+  @override
+  String get vacationInstructionFeeding => 'Karmienie:';
+
+  @override
+  String get vacationInstructionFeedShort =>
+      'Krótki wyjazd: użyj wyłącznie jednej przygotowanej porcji dziennie. Brak karmy przez 1–2 dni jest zwykle bezpieczniejszy niż przekarmienie.';
+
+  @override
+  String get vacationInstructionFeedWeek =>
+      'Tydzień: podaj tylko porcję oznaczoną dla danego dnia. Jeśli ryby odmawiają jedzenia, nie dodawaj więcej.';
+
+  @override
+  String get vacationInstructionFeedLong =>
+      'Dłuższy wyjazd: karm tak samo, małymi porcjami. Przyjedź lub poproś kogoś o kontrolę akwarium w połowie wyjazdu.';
+
+  @override
+  String get vacationInstructionEmergency =>
+      'Jeśli filtr przestał pracować, woda jest wyraźnie mętna albo wiele ryb przebywa przy powierzchni: nie przelewaj całej wody. Zadzwoń od razu.';
+
+  @override
+  String get vacationInstructionContact =>
+      'Numer alarmowy właściciela: ____________________';
+
+  @override
   String get invalidWaterChangeAmount =>
       'Wpisz dodatnią wartość. Procent nie może przekraczać 100%, a litry nie mogą przekraczać pojemności netto akwarium.';
 
