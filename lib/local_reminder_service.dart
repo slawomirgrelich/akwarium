@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -48,7 +50,7 @@ class LocalReminderService {
     if (kIsWeb) return;
     try {
       tz.initializeTimeZones();
-      await _configureLocalTimezone();
+      await _configureLocalTimezone().timeout(const Duration(seconds: 3));
 
       const settings = InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -56,7 +58,11 @@ class LocalReminderService {
         macOS: DarwinInitializationSettings(),
         linux: LinuxInitializationSettings(defaultActionName: 'Otwórz'),
       );
-      _ready = await _notifications.initialize(settings) ?? false;
+      _ready =
+          await _notifications
+              .initialize(settings)
+              .timeout(const Duration(seconds: 3)) ??
+          false;
       if (!_ready) {
         debugPrint('Local notification plugin did not initialize.');
         return;
@@ -69,10 +75,15 @@ class LocalReminderService {
       await android?.createNotificationChannel(aquariumReminderChannel);
 
       final notificationPermission =
-          await android?.requestNotificationsPermission();
+          await android
+              ?.requestNotificationsPermission()
+              .timeout(const Duration(seconds: 3));
       _notificationsEnabled = notificationPermission ?? true;
       _exactAlarmsEnabled =
-          await android?.canScheduleExactNotifications() ?? false;
+          await android
+              ?.canScheduleExactNotifications()
+              .timeout(const Duration(seconds: 3)) ??
+          false;
 
       await _notifications
           .resolvePlatformSpecificImplementation<
@@ -89,6 +100,11 @@ class LocalReminderService {
         'Local reminders initialized: timezone=$_timezoneName, '
         'notifications=$_notificationsEnabled, '
         'exactAlarms=$_exactAlarmsEnabled.',
+      );
+    } on TimeoutException {
+      _ready = false;
+      debugPrint(
+        'Local notification initialization timed out; the app will continue.',
       );
     } catch (error, stackTrace) {
       _ready = false;

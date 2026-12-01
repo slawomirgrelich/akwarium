@@ -71,34 +71,116 @@ import 'package:akwarium/utils/app_snackbar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final imagePickerImplementation = ImagePickerPlatform.instance;
-  if (!kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
-      imagePickerImplementation is ImagePickerAndroid) {
-    imagePickerImplementation.useAndroidPhotoPicker = true;
-  }
-  var firebaseReady = false;
+  _configureImagePicker();
 
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    FirebaseFirestore.instance.settings = const Settings(
-      persistenceEnabled: true,
-    );
-    UserActivityService.instance.initialize();
-    firebaseReady = true;
-  } catch (error) {
-    debugPrint('Firebase initialization failed: $error');
-  }
-
-  final preferences = await SharedPreferences.getInstance();
-  await initializeDateFormatting('en_US', null);
-  await initializeDateFormatting('pl_PL', null);
-  await LocalReminderService.instance.initialize();
+  final bootstrap = await _Bootstrap.bootstrap();
   runApp(
-    AkwarystaProApp(firebaseReady: firebaseReady, proPreferences: preferences),
+    AkwarystaProApp(
+      firebaseReady: bootstrap.firebaseReady,
+      proPreferences: bootstrap.preferences,
+    ),
   );
+
+  unawaited(
+    LocalReminderService.instance
+        .initialize()
+        .timeout(const Duration(seconds: 8))
+        .catchError((Object error, StackTrace stackTrace) {
+          debugPrint('Background reminder initialization failed: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        }),
+  );
+}
+
+void _configureImagePicker() {
+  try {
+    final implementation = ImagePickerPlatform.instance;
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        implementation is ImagePickerAndroid) {
+      implementation.useAndroidPhotoPicker = true;
+    }
+  } on Object catch (error, stackTrace) {
+    debugPrint('Image picker startup configuration failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+}
+
+class _Bootstrap {
+  const _Bootstrap({
+    required this.firebaseReady,
+    required this.preferences,
+  });
+
+  final bool firebaseReady;
+  final SharedPreferences? preferences;
+
+  static const _serviceTimeout = Duration(seconds: 4);
+
+  static Future<_Bootstrap> bootstrap() async {
+    final firebaseResult = _initializeFirebase();
+    final preferencesResult = _loadPreferences();
+    final formattingResult = _initializeDateFormatting();
+    final results = await Future.wait([
+      firebaseResult,
+      preferencesResult,
+      formattingResult,
+    ]);
+
+    return _Bootstrap(
+      firebaseReady: results[0] as bool,
+      preferences: results[1] as SharedPreferences?,
+    );
+  }
+
+  static Future<bool> _initializeFirebase() async {
+    try {
+      final initialization = Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      ).then((_) {
+        FirebaseFirestore.instance.settings = const Settings(
+          persistenceEnabled: true,
+        );
+        UserActivityService.instance.initialize();
+      });
+      await initialization.timeout(_serviceTimeout);
+      return true;
+    } on TimeoutException {
+      debugPrint('Firebase initialization timed out; rendering fallback UI.');
+      return false;
+    } on Object catch (error, stackTrace) {
+      debugPrint('Firebase initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      return false;
+    }
+  }
+
+  static Future<SharedPreferences?> _loadPreferences() async {
+    try {
+      return await SharedPreferences.getInstance().timeout(_serviceTimeout);
+    } on TimeoutException {
+      debugPrint('SharedPreferences initialization timed out.');
+      return null;
+    } on Object catch (error, stackTrace) {
+      debugPrint('SharedPreferences initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      return null;
+    }
+  }
+
+  static Future<void> _initializeDateFormatting() async {
+    try {
+      await Future.wait([
+        initializeDateFormatting('en_US', null),
+        initializeDateFormatting('pl_PL', null),
+      ]).timeout(_serviceTimeout);
+    } on TimeoutException {
+      debugPrint('Date formatting initialization timed out.');
+    } on Object catch (error, stackTrace) {
+      debugPrint('Date formatting initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
 }
 
 // ===========================
