@@ -491,6 +491,15 @@
   ,"filterPlants": "Rośliny"
   ,"filterInvertebrates": "Bezkręgowce"
   ,"noSpeciesFound": "Nie znaleziono gatunków."
+  ,"noSpeciesFoundFor": "Nie znaleziono gatunków dla „{query}”. Spróbuj krótszej nazwy, nazwy łacińskiej lub usuń filtr."
+  ,"@noSpeciesFoundFor": {"placeholders": {"query": {"type": "String"}}}
+  ,"noLivestockSearchResults": "Brak mieszkańców pasujących do „{query}”."
+  ,"@noLivestockSearchResults": {"placeholders": {"query": {"type": "String"}}}
+  ,"clearSpeciesFilter": "Wyczyść filtr"
+  ,"speciesGroupCatfish": "Kiryski i sumiki"
+  ,"speciesGroupSchooling": "Ławicowe"
+  ,"speciesGroupCichlids": "Pielęgniczki"
+  ,"speciesGroupLabyrinth": "Labiryntowe i żyworodne"
   ,"careNotesLabel": "Wskazówki pielęgnacyjne"
   ,"minTankVolumeLabel": "Minimum akwarium: {value} l"
   ,"@minTankVolumeLabel": {"placeholders": {"value": {"type": "int"}}}

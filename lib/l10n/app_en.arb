@@ -491,6 +491,15 @@
   ,"filterPlants": "Plants"
   ,"filterInvertebrates": "Invertebrates"
   ,"noSpeciesFound": "No species found."
+  ,"noSpeciesFoundFor": "No species matched “{query}”. Try a shorter common name, scientific name, or clear the filter."
+  ,"@noSpeciesFoundFor": {"placeholders": {"query": {"type": "String"}}}
+  ,"noLivestockSearchResults": "No livestock matches “{query}”."
+  ,"@noLivestockSearchResults": {"placeholders": {"query": {"type": "String"}}}
+  ,"clearSpeciesFilter": "Clear filter"
+  ,"speciesGroupCatfish": "Corydoras and catfish"
+  ,"speciesGroupSchooling": "Schooling fish"
+  ,"speciesGroupCichlids": "Cichlids"
+  ,"speciesGroupLabyrinth": "Labyrinth and livebearers"
   ,"careNotesLabel": "Care notes"
   ,"minTankVolumeLabel": "Minimum tank: {value} L"
   ,"@minTankVolumeLabel": {"placeholders": {"value": {"type": "int"}}}

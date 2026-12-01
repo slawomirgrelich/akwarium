@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../data/species_catalog.dart';
 import '../data/species_catalog_en.dart';
 import '../data/plant_care_profiles.dart';
 import '../l10n/app_localizations.dart';
@@ -13,6 +14,7 @@ import '../services/compatibility_checker.dart';
 import '../services/firestore_service.dart';
 import '../services/species_image_service.dart';
 import '../utils/localized_labels.dart';
+import '../utils/species_search.dart';
 import 'aquarium_livestock_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -33,10 +35,13 @@ class SpeciesAtlasScreen extends StatefulWidget {
 
 class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   final _search = TextEditingController();
-  SpeciesCategory? _category;
+  Timer? _searchDebounce;
+  String _query = '';
+  SpeciesSearchGroup _group = SpeciesSearchGroup.all;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -44,16 +49,7 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final query = _search.text.trim().toLowerCase();
-    final filtered = speciesCatalog.where((species) {
-      final matchesQuery =
-          query.isEmpty ||
-          '${_localizedSpeciesName(context, species)} ${species.namePl} ${species.nameLatin} ${species.varieties.join(' ')}'
-              .toLowerCase()
-              .contains(query);
-      return matchesQuery &&
-          (_category == null || species.category == _category);
-    }).toList();
+    final filtered = searchSpeciesCatalog(_query, group: _group);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.speciesAtlasTitle)),
       body: ListView(
@@ -62,10 +58,17 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
         children: [
           TextField(
             controller: _search,
-            onChanged: (_) => setState(() {}),
+            onChanged: _onSearchChanged,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               labelText: l10n.searchSpeciesLabel,
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.clearSpeciesFilter,
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.close),
+                    ),
             ),
           ),
           const SizedBox(height: 12),
@@ -73,11 +76,29 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
             spacing: 8,
             children: [
               _filterChip(l10n.filterAll, null),
-              _filterChip(l10n.filterFish, SpeciesCategory.fish),
-              _filterChip(l10n.filterPlants, SpeciesCategory.plant),
+              _filterChip(
+                l10n.speciesGroupCatfish,
+                SpeciesSearchGroup.catfish,
+              ),
+              _filterChip(
+                l10n.speciesGroupSchooling,
+                SpeciesSearchGroup.schooling,
+              ),
+              _filterChip(
+                l10n.speciesGroupCichlids,
+                SpeciesSearchGroup.cichlids,
+              ),
+              _filterChip(
+                l10n.speciesGroupLabyrinth,
+                SpeciesSearchGroup.labyrinthLivebearers,
+              ),
               _filterChip(
                 l10n.filterInvertebrates,
-                SpeciesCategory.invertebrate,
+                SpeciesSearchGroup.invertebrates,
+              ),
+              _filterChip(
+                l10n.filterPlants,
+                SpeciesSearchGroup.plants,
               ),
             ],
           ),
@@ -108,18 +129,63 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
           if (filtered.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Center(child: Text(l10n.noSpeciesFound)),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.search_off_outlined,
+                      size: 42,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.noSpeciesFoundFor(_search.text.trim()),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _clearSearch,
+                      icon: const Icon(Icons.filter_alt_off),
+                      label: Text(l10n.clearSpeciesFilter),
+                    ),
+                  ],
+                ),
+              ),
             ),
         ],
       ),
     );
   }
 
-  Widget _filterChip(String label, SpeciesCategory? category) => FilterChip(
+  Widget _filterChip(String label, SpeciesSearchGroup? group) => FilterChip(
     label: Text(label),
-    selected: _category == category,
-    onSelected: (_) => setState(() => _category = category),
+    selected: _group == (group ?? SpeciesSearchGroup.all),
+    onSelected: (_) => setState(
+      () => _group = group ?? SpeciesSearchGroup.all,
+    ),
   );
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    if (value.trim().isEmpty) {
+      setState(() => _query = '');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() => _query = value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _search.clear();
+    setState(() {
+      _query = '';
+      _group = SpeciesSearchGroup.all;
+    });
+  }
 
   Future<void> _showDetails(Species species) async {
     final l10n = AppLocalizations.of(context)!;

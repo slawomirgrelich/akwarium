@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../data/plant_care_profiles.dart';
-import '../data/species_catalog.dart';
 import '../data/species_catalog_en.dart';
 import '../l10n/app_localizations.dart';
 import '../models/aquarium_model.dart' show CreatureCategory;
 import '../models/species_models.dart';
+import '../utils/species_search.dart';
 
 class SpeciesAutocompleteField extends StatelessWidget {
   const SpeciesAutocompleteField({
@@ -28,19 +28,9 @@ class SpeciesAutocompleteField extends StatelessWidget {
       displayStringForOption: (species) =>
           localizedSpeciesDisplayName(context, species),
       optionsBuilder: (value) {
-        final query = value.text.trim().toLowerCase();
+        final query = value.text.trim();
         if (query.isEmpty) return const Iterable<Species>.empty();
-        return speciesCatalog
-            .where((species) {
-              final englishName = speciesNamesEn[species.id] ?? '';
-              return species.namePl.toLowerCase().contains(query) ||
-                  species.nameLatin.toLowerCase().contains(query) ||
-                  englishName.toLowerCase().contains(query) ||
-                  species.varieties.any(
-                    (variety) => variety.toLowerCase().contains(query),
-                  );
-            })
-            .take(8);
+        return searchSpeciesCatalog(query, limit: 8);
       },
       onSelected: onSelected,
       optionsViewBuilder: (context, onOptionSelected, options) => Align(

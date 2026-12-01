@@ -58,6 +58,20 @@ void main() {
       expect(find.text('Akwaria i obsada'), findsOneWidget);
       expect(find.textContaining('Ryby i bezkręgowce'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      await tester.enterText(find.byType(TextField), 'neeon');
+      await tester.pumpAndSettle();
+      expect(find.text('Neon Innesa'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'nieistniejacy');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Brak mieszkańców pasujących do „nieistniejacy”.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Wyczyść filtr').first);
+      await tester.tap(find.text('Wyczyść filtr').first);
+      await tester.pumpAndSettle();
     }
 
     await tester.tap(find.byIcon(Icons.more_horiz));
@@ -70,6 +84,7 @@ void main() {
 
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byIcon(Icons.more_vert).first);
     await tester.tap(find.byIcon(Icons.more_vert).first);
     await tester.pumpAndSettle();
 

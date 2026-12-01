@@ -1561,6 +1561,31 @@ class AppLocalizationsPl extends AppLocalizations {
   String get noSpeciesFound => 'Nie znaleziono gatunków.';
 
   @override
+  String noSpeciesFoundFor(String query) {
+    return 'Nie znaleziono gatunków dla „$query”. Spróbuj krótszej nazwy, nazwy łacińskiej lub usuń filtr.';
+  }
+
+  @override
+  String noLivestockSearchResults(String query) {
+    return 'Brak mieszkańców pasujących do „$query”.';
+  }
+
+  @override
+  String get clearSpeciesFilter => 'Wyczyść filtr';
+
+  @override
+  String get speciesGroupCatfish => 'Kiryski i sumiki';
+
+  @override
+  String get speciesGroupSchooling => 'Ławicowe';
+
+  @override
+  String get speciesGroupCichlids => 'Pielęgniczki';
+
+  @override
+  String get speciesGroupLabyrinth => 'Labiryntowe i żyworodne';
+
+  @override
   String get careNotesLabel => 'Wskazówki pielęgnacyjne';
 
   @override

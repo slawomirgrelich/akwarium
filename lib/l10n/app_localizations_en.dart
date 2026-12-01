@@ -1553,6 +1553,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSpeciesFound => 'No species found.';
 
   @override
+  String noSpeciesFoundFor(String query) {
+    return 'No species matched “$query”. Try a shorter common name, scientific name, or clear the filter.';
+  }
+
+  @override
+  String noLivestockSearchResults(String query) {
+    return 'No livestock matches “$query”.';
+  }
+
+  @override
+  String get clearSpeciesFilter => 'Clear filter';
+
+  @override
+  String get speciesGroupCatfish => 'Corydoras and catfish';
+
+  @override
+  String get speciesGroupSchooling => 'Schooling fish';
+
+  @override
+  String get speciesGroupCichlids => 'Cichlids';
+
+  @override
+  String get speciesGroupLabyrinth => 'Labyrinth and livebearers';
+
+  @override
   String get careNotesLabel => 'Care notes';
 
   @override

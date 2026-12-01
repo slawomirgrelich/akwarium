@@ -2918,6 +2918,48 @@ abstract class AppLocalizations {
   /// **'Nie znaleziono gatunków.'**
   String get noSpeciesFound;
 
+  /// No description provided for @noSpeciesFoundFor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie znaleziono gatunków dla „{query}”. Spróbuj krótszej nazwy, nazwy łacińskiej lub usuń filtr.'**
+  String noSpeciesFoundFor(String query);
+
+  /// No description provided for @noLivestockSearchResults.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak mieszkańców pasujących do „{query}”.'**
+  String noLivestockSearchResults(String query);
+
+  /// No description provided for @clearSpeciesFilter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyczyść filtr'**
+  String get clearSpeciesFilter;
+
+  /// No description provided for @speciesGroupCatfish.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kiryski i sumiki'**
+  String get speciesGroupCatfish;
+
+  /// No description provided for @speciesGroupSchooling.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ławicowe'**
+  String get speciesGroupSchooling;
+
+  /// No description provided for @speciesGroupCichlids.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pielęgniczki'**
+  String get speciesGroupCichlids;
+
+  /// No description provided for @speciesGroupLabyrinth.
+  ///
+  /// In pl, this message translates to:
+  /// **'Labiryntowe i żyworodne'**
+  String get speciesGroupLabyrinth;
+
   /// No description provided for @careNotesLabel.
   ///
   /// In pl, this message translates to:

@@ -23,6 +23,7 @@ import 'widgets/confirm_livestock_removal_dialog.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/species_autocomplete_field.dart';
 import 'utils/localized_labels.dart';
+import 'utils/species_search.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -308,17 +309,25 @@ class _ManagementContentState extends State<_ManagementContent>
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _livestockStream,
       builder: (context, stockSnapshot) {
+        final l10n = AppLocalizations.of(context)!;
         final inhabitants =
             (stockSnapshot.data ?? const <Map<String, dynamic>>[])
                 .map((entry) => _inhabitantFromFirestore(entry, aquariumId))
                 .toList(growable: false);
         final query = _search.text.toLowerCase();
         final filtered = inhabitants.where((item) {
-          return '${item.name} ${item.latinName} ${item.notes ?? ''} '
-                  '${item.feedingNotes ?? ''} ${item.behaviorNotes ?? ''} '
-                  '${item.careNotes ?? ''}'
-              .toLowerCase()
-              .contains(query);
+          return matchesSpeciesText(
+            [
+              item.name,
+              item.latinName,
+              item.notes ?? '',
+              item.feedingNotes ?? '',
+              item.behaviorNotes ?? '',
+              item.careNotes ?? '',
+              creatureCategoryLabel(l10n, item.category),
+            ],
+            query,
+          );
         }).toList();
         final fauna = filtered
             .where((item) => item.category != CreatureCategory.plant)
@@ -372,6 +381,16 @@ class _ManagementContentState extends State<_ManagementContent>
                 ),
                 decoration: InputDecoration(
                   hintText: AppLocalizations.of(context)!.searchSpeciesOrVar,
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.clearSpeciesFilter,
+                          onPressed: () {
+                            _search.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
                   hintStyle: TextStyle(
                     color: Theme.of(context).textTheme.bodyMedium?.color,
                   ),
@@ -466,6 +485,11 @@ class _ManagementContentState extends State<_ManagementContent>
                   controller: _tabs,
                   fauna: fauna,
                   flora: flora,
+                  query: _search.text.trim(),
+                  onClear: () {
+                    _search.clear();
+                    setState(() {});
+                  },
                 ),
               ),
             ],
@@ -540,19 +564,23 @@ class _ManagementTabView extends StatelessWidget {
     required this.controller,
     required this.fauna,
     required this.flora,
+    required this.query,
+    required this.onClear,
   });
 
   final TabController controller;
   final List<Inhabitant> fauna;
   final List<Inhabitant> flora;
+  final String query;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     return TabBarView(
       controller: controller,
       children: [
-        _InhabitantList(items: fauna),
-        _InhabitantList(items: flora),
+        _InhabitantList(items: fauna, query: query, onClear: onClear),
+        _InhabitantList(items: flora, query: query, onClear: onClear),
       ],
     );
   }
@@ -1105,17 +1133,54 @@ class _SummaryMetric extends StatelessWidget {
 }
 
 class _InhabitantList extends StatelessWidget {
-  const _InhabitantList({required this.items});
+  const _InhabitantList({
+    required this.items,
+    required this.query,
+    required this.onClear,
+  });
   final List<Inhabitant> items;
+  final String query;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
       return Center(
-        child: Text(
-          AppLocalizations.of(context)!.noEntriesInCategory,
-          style: TextStyle(
-            color: Theme.of(context).textTheme.bodyMedium?.color,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                query.isEmpty
+                    ? Icons.water_drop_outlined
+                    : Icons.search_off_outlined,
+                size: 40,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                query.isEmpty
+                    ? AppLocalizations.of(context)!.noEntriesInCategory
+                    : AppLocalizations.of(
+                        context,
+                      )!.noLivestockSearchResults(query),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),
+              ),
+              if (query.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: onClear,
+                  icon: const Icon(Icons.filter_alt_off),
+                  label: Text(
+                    AppLocalizations.of(context)!.clearSpeciesFilter,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       );

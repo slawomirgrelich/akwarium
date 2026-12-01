@@ -142,11 +142,101 @@ const Map<String, String> speciesNamesEn = {
   'red-nose-shrimp': 'Red-nose shrimp',
   'cajun-dwarf-crayfish': 'Cajun dwarf crayfish',
   'diadem-nerite': 'Diadem nerite',
+  'black-venezuela-cory': 'Black Venezuela cory',
+  'panda-cory': 'Panda cory',
+  'julii-cory': 'Julii cory',
+  'adolfoi-cory': 'Adolfoi cory',
+  'dwarf-cory': 'Dwarf cory',
+  'clown-pleco': 'Clown pleco',
+  'zebra-pleco': 'Zebra pleco',
+  'green-phantom-pleco': 'Green phantom pleco L200',
+  'hillstream-loach': 'Reticulated hillstream loach',
+  'bumblebee-catfish': 'Bumblebee catfish',
+  'glowlight-tetra': 'Glowlight tetra',
+  'lemon-tetra': 'Lemon tetra',
+  'congo-tetra': 'Congo tetra',
+  'diamond-tetra': 'Diamond tetra',
+  'red-eye-tetra': 'Red-eye tetra',
+  'bloodfin-tetra': 'Bloodfin tetra',
+  'green-fire-tetra': 'Green fire tetra',
+  'cherry-barb': 'Cherry barb',
+  'odessa-barb': 'Odessa barb',
+  'scissortail-rasbora': 'Scissortail rasbora',
+  'boesemani-rainbowfish': 'Boesemani rainbowfish',
+  'dwarf-neon-rainbowfish': 'Dwarf neon rainbowfish',
+  'agassizii-dwarf-cichlid': "Agassiz's dwarf cichlid",
+  'kribensis-cichlid': 'Kribensis cichlid',
+  'blue-acara': 'Blue acara',
+  'firemouth-cichlid': 'Firemouth cichlid',
+  'severum-cichlid': 'Severum',
+  'oscar': 'Oscar',
+  'paradise-fish': 'Paradise fish',
+  'humpback-limia': 'Humpback limia',
 };
 
 const Map<String, String> speciesCareNotesEn = {};
 
 const Map<String, String> speciesDescriptionsEn = {
+  'black-venezuela-cory':
+      'A black color form of the bronze cory. This sociable bottom fish needs a group, fine sand, and peaceful tankmates.',
+  'panda-cory':
+      'A small corydoras with contrasting black patches. It prefers cooler, well-oxygenated water and soft substrate.',
+  'julii-cory':
+      'A peaceful corydoras with fine spots. Keep it in a group over smooth sand.',
+  'adolfoi-cory':
+      'An orange-and-black corydoras from soft South American waters. It needs clean, stable water and a group.',
+  'dwarf-cory':
+      'One of the smallest corydoras, ideal for a calm tank with fine sand and a large group.',
+  'clown-pleco':
+      'A small pleco that feeds mainly on wood and biofilm. It needs driftwood, caves, and stable water.',
+  'zebra-pleco':
+      'A prized black-and-white pleco that needs hot, strongly flowing, oxygen-rich water and rocky caves.',
+  'green-phantom-pleco':
+      'A large, peaceful green-spotted pleco. It needs space, driftwood, caves, and strong filtration.',
+  'hillstream-loach':
+      'A flat-bodied stream fish that needs cool, oxygen-rich water, stronger flow, and many smooth stones.',
+  'bumblebee-catfish':
+      'A nocturnal bumblebee-patterned catfish. It is peaceful but can eat very small fish and shrimp.',
+  'glowlight-tetra':
+      'A peaceful shoaling fish with a bright red stripe. Its colors stand out best over a dark substrate in soft water.',
+  'lemon-tetra':
+      'A hardy yellow tetra that thrives in a planted tank with a darker background and a good-sized shoal.',
+  'congo-tetra':
+      'A large, metallic shoaling tetra. It needs a long aquarium, a group, and room to swim.',
+  'diamond-tetra':
+      'A shoaling fish with sparkling scales and flowing fins. Keep it in a mature tank with a larger group.',
+  'red-eye-tetra':
+      'An active and hardy shoaling fish. Its characteristic red eyes stand out in side lighting.',
+  'bloodfin-tetra':
+      'A very hardy, fast shoaling fish with red fins. It can nip the longest fins of other fish.',
+  'green-fire-tetra':
+      'A small, peaceful tetra with a green sheen. A group displays the strongest coloration.',
+  'cherry-barb':
+      'A peaceful barb with bright red males. It needs plants, darker substrate, and a group.',
+  'odessa-barb':
+      'An active barb with a vivid red side stripe. Keep it in a larger shoal with room to swim.',
+  'scissortail-rasbora':
+      'A slim, fast shoaling fish with a characteristic forked tail. It needs a secure lid and a long aquarium.',
+  'boesemani-rainbowfish':
+      'A large, active rainbowfish with a two-tone body. It needs a spacious tank, hard water, and a group.',
+  'dwarf-neon-rainbowfish':
+      'A smaller rainbowfish with turquoise flashes and red fins. It is best in an active, sizeable group.',
+  'agassizii-dwarf-cichlid':
+      'A colorful dwarf cichlid that needs soft water, plant cover, and calm schooling tankmates.',
+  'kribensis-cichlid':
+      'A popular West African cichlid. It guards caves and can defend an area of the bottom while breeding.',
+  'blue-acara':
+      'A large, relatively calm Central American cichlid. It needs caves, space, and may dig in the substrate.',
+  'firemouth-cichlid':
+      'A cichlid with a bright red throat. It becomes territorial when breeding and prefers harder water and rocky cover.',
+  'severum-cichlid':
+      'A large, relatively peaceful South American cichlid that needs a spacious tank and regular vegetable food.',
+  'oscar':
+      'A very large, intelligent cichlid. It requires a huge aquarium, powerful filtration, and carefully chosen tankmates.',
+  'paradise-fish':
+      'A hardy labyrinth fish whose temperament varies. Males can be territorial; provide dense plants and a secure lid.',
+  'humpback-limia':
+      'An active livebearer with vertical black bars. It prefers hard, alkaline water and a group with more females.',
   'neon-tetra': 'A peaceful shoaling fish. It feels best in a group of at least six specimens.',
   'corydoras': 'A sociable bottom-dwelling fish that needs soft, non-abrasive substrate.',
   'glass-catfish': 'A peaceful transparent shoaling fish that needs a mature aquarium and a group.',
