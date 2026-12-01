@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../utils/recurrence_interval.dart';
+import '../utils/reminder_notifications.dart';
 
 enum ReminderTaskType {
   waterChange,
@@ -40,6 +41,8 @@ class AquariumReminder {
   int? get repeatCount =>
       repeatIntervalDays == null ? null : intervalCount ?? repeatIntervalDays;
 
+  bool get isRecurring => repeatCount != null;
+
   bool get isOverdue => isOverdueAt(DateTime.now());
 
   bool isOverdueAt(DateTime now) => !isCompleted && dueDate.isBefore(now);
@@ -72,6 +75,25 @@ class AquariumReminder {
     );
   }
 
+  AquariumReminder completed(DateTime completedAt) {
+    if (isCompleted) return this;
+    return copyWith(
+      dueDate: isRecurring
+          ? nextRecurrenceAfterCompletion(
+              completedAt,
+              dueDate,
+              repeatCount!,
+              intervalUnit,
+            )
+          : dueDate,
+      isCompleted: !isRecurring,
+      lastCompletedAt: completedAt,
+    );
+  }
+
+  int notificationId() =>
+      stableNotificationId('aquarium-reminder', '$tankId:$id');
+
   Map<String, dynamic> toFirestore() => {
     'id': id,
     'tankId': tankId,
@@ -84,7 +106,7 @@ class AquariumReminder {
     'intervalCount': repeatCount,
     'intervalUnit': intervalUnit.name,
     'isCompleted': isCompleted,
-    'isRecurring': repeatCount != null,
+    'isRecurring': isRecurring,
     'lastCompletedAt': lastCompletedAt == null
         ? null
         : Timestamp.fromDate(lastCompletedAt!),
@@ -93,12 +115,33 @@ class AquariumReminder {
 
   factory AquariumReminder.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
-  ) {
-    final data = snapshot.data() ?? const <String, dynamic>{};
-    final repeatDays = (data['repeatIntervalDays'] as num?)?.toInt();
-    final legacyInterval = recurrenceFromLegacyDays(repeatDays ?? 1);
+  ) => AquariumReminder.fromMap(
+    snapshot.data(),
+    idFallback: snapshot.id,
+  );
+
+  factory AquariumReminder.fromMap(
+    Map<String, dynamic>? map, {
+    String idFallback = '',
+  }) {
+    final data = map ?? const <String, dynamic>{};
+    final storedIntervalDays = (data['repeatIntervalDays'] as num?)?.toInt() ??
+        (data['intervalDays'] as num?)?.toInt();
+    final explicitRecurring = data['isRecurring'];
+    final isRecurring = explicitRecurring is bool
+        ? explicitRecurring
+        : storedIntervalDays != null;
+    final legacyInterval = recurrenceFromLegacyDays(
+      storedIntervalDays ?? 1,
+    );
+    final intervalCount = isRecurring
+        ? (data['intervalCount'] as num?)?.toInt() ?? legacyInterval.count
+        : null;
+    final intervalUnit = data['intervalUnit'] == null
+        ? legacyInterval.unit
+        : recurrenceUnitFromName(data['intervalUnit']);
     return AquariumReminder(
-      id: _string(data['id'], snapshot.id),
+      id: _string(data['id'], idFallback),
       title: _string(data['title']),
       taskType: ReminderTaskType.values.firstWhere(
         (type) => type.name == data['taskType'],
@@ -109,13 +152,11 @@ class AquariumReminder {
           _date(data['dueDate']) ??
           _date(data['nextDueDate']) ??
           DateTime.now(),
-      repeatIntervalDays: repeatDays,
-      intervalCount: repeatDays == null
-          ? null
-          : (data['intervalCount'] as num?)?.toInt() ?? legacyInterval.count,
-      intervalUnit: data['intervalUnit'] == null
-          ? legacyInterval.unit
-          : recurrenceUnitFromName(data['intervalUnit']),
+      repeatIntervalDays: isRecurring
+          ? recurrenceIntervalDays(intervalCount!, intervalUnit)
+          : null,
+      intervalCount: intervalCount,
+      intervalUnit: intervalUnit,
       isCompleted: data['isCompleted'] as bool? ?? false,
       lastCompletedAt: _date(data['lastCompletedAt']),
       isEnabled: data['isEnabled'] as bool? ?? true,

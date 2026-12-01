@@ -270,6 +270,15 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                 final dashboardReminders =
                     dashboardReminderSnapshot.data ??
                     const <AquariumReminder>[];
+                final dashboardReminderIds = dashboardReminders
+                    .map((reminder) => reminder.id)
+                    .toSet();
+                final uniqueJournalReminders = reminders
+                    .where(
+                      (reminder) =>
+                          !dashboardReminderIds.contains(reminder.id),
+                    )
+                    .toList(growable: false);
                 final error =
                     journalSnapshot.error ??
                     reminderSnapshot.error ??
@@ -319,7 +328,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                               ),
                               _CalendarTab(
                                 entries: visibleJournal,
-                                reminders: reminders,
+                                reminders: uniqueJournalReminders,
                                 dashboardReminders: dashboardReminders,
                                 selectedDay: _selectedDay,
                                 focusedDay: _focusedDay,
@@ -331,7 +340,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                                 onAdd: () => _openReminderForm(
                                   context,
                                   aquariumId,
-                                  reminders,
+                                  uniqueJournalReminders,
                                 ),
                                 onComplete: (reminder) =>
                                     _completeReminder(context, reminder),
@@ -734,7 +743,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     try {
       await _journalService.updateReminder(edited);
       if (edited.isCompleted || !isPro) {
-        await LocalReminderService.instance.cancel(_notificationId(edited.id));
+        await LocalReminderService.instance.cancel(edited.notificationId());
       } else {
         await _scheduleReminder(l10n, edited);
       }
@@ -766,24 +775,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     try {
       final AquariumReminder updated;
       if (reminder.isCompleted) {
-        updated = reminder.copyWith(isCompleted: false);
-        await (_database ??= DatabaseService()).updateReminder(
-          userId,
-          aquariumId,
-          updated,
-        );
+        return;
       } else {
         final completedAt = DateTime.now();
-        if (reminder.taskType == ReminderTaskType.waterChange) {
-          context.read<AquariumProvider>().addWaterChange(
-            waterChangeForReminder(
-              reminderId: reminder.id,
-              aquariumId: aquariumId,
-              title: reminder.title,
-              completedAt: completedAt,
-            ),
-          );
-        }
         updated = await (_database ??= DatabaseService()).completeReminder(
           userId,
           aquariumId,
@@ -792,7 +786,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         );
       }
       if (updated.isCompleted || !updated.isEnabled) {
-        await LocalReminderService.instance.cancel(updated.id.hashCode.abs());
+        await LocalReminderService.instance.cancel(updated.notificationId());
       } else {
         await _scheduleDashboardReminder(updated, l10n);
       }
@@ -831,7 +825,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         updated,
       );
       if (updated.isCompleted || !updated.isEnabled) {
-        await LocalReminderService.instance.cancel(updated.id.hashCode.abs());
+        await LocalReminderService.instance.cancel(updated.notificationId());
       } else {
         await _scheduleDashboardReminder(updated, l10n);
       }
@@ -850,7 +844,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     final now = DateTime.now();
     return LocalReminderService.instance.schedule(
       ScheduledReminder(
-        id: reminder.id.hashCode.abs(),
+        id: reminder.notificationId(),
         title: reminder.title,
         body: l10n.scheduledAquariumTaskNotification,
         date: reminder.dueDate.isAfter(now)
@@ -923,13 +917,13 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
           await _scheduleReminder(l10n, updated);
         } else {
           await LocalReminderService.instance.cancel(
-            _notificationId(updated.id),
+            updated.notificationId(),
           );
         }
       } else if (!updated.isCompleted) {
         await _scheduleReminder(l10n, updated);
       } else {
-        await LocalReminderService.instance.cancel(_notificationId(updated.id));
+        await LocalReminderService.instance.cancel(updated.notificationId());
       }
     } on AquariumJournalServiceException catch (error) {
       if (context.mounted) _showMessage(context, error.message, error: true);
@@ -975,7 +969,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       await _journalService.deleteReminder(
         reminder.copyWith(aquariumId: aquariumId),
       );
-      await LocalReminderService.instance.cancel(_notificationId(reminder.id));
+      await LocalReminderService.instance.cancel(reminder.notificationId());
     } on AquariumJournalServiceException catch (error) {
       if (context.mounted) _showMessage(context, error.message, error: true);
     }
@@ -1013,7 +1007,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         aquariumId,
         reminder.id,
       );
-      await LocalReminderService.instance.cancel(reminder.id.hashCode.abs());
+      await LocalReminderService.instance.cancel(reminder.notificationId());
     } on Object catch (error) {
       debugPrint('Dashboard reminder deletion failed: $error');
       if (context.mounted) {
@@ -1075,7 +1069,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
   ) {
     return LocalReminderService.instance.schedule(
       ScheduledReminder(
-        id: _notificationId(reminder.id),
+        id: reminder.notificationId(),
         title: reminder.title,
         body: reminder.isRecurring
             ? reminder.repeatCount == 1 &&
@@ -1088,8 +1082,6 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       ),
     );
   }
-
-  int _notificationId(String id) => id.hashCode & 0x7fffffff;
 
   String _messageFor(BuildContext context, Object error) {
     if (error is AquariumJournalServiceException) return error.message;
@@ -1439,6 +1431,7 @@ class _CalendarTab extends StatelessWidget {
         final occurrence = reminder.copyWith(nextDueDate: item.dueDate);
         return _ReminderTile(
           reminder: occurrence,
+          canComplete: !_isFutureReminderOccurrence(item.dueDate),
           onComplete: () => onComplete(occurrence),
           onDelete: () => onDelete(occurrence),
           onEdit: () => onEdit(reminder),
@@ -1448,6 +1441,7 @@ class _CalendarTab extends StatelessWidget {
       final reminder = original.copyWith(dueDate: item.dueDate);
       return _DashboardReminderTile(
         reminder: reminder,
+        canComplete: !_isFutureReminderOccurrence(item.dueDate),
         onComplete: () => onCompleteDashboardReminder(reminder),
         onEdit: () => onEditDashboardReminder(original),
         onDelete: () => onDeleteDashboardReminder(original),
@@ -1652,12 +1646,14 @@ class _CalendarFallback extends StatelessWidget {
 class _ReminderTile extends StatelessWidget {
   const _ReminderTile({
     required this.reminder,
+    required this.canComplete,
     required this.onComplete,
     required this.onDelete,
     required this.onEdit,
   });
 
   final ReminderModel reminder;
+  final bool canComplete;
   final VoidCallback onComplete;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
@@ -1689,9 +1685,11 @@ class _ReminderTile extends StatelessWidget {
           children: [
             IconButton(
               tooltip: reminder.isCompleted
-                  ? l10n.markReminderIncomplete
+                  ? l10n.routineCompleted
                   : l10n.markReminderComplete,
-              onPressed: onComplete,
+              onPressed: canComplete && !reminder.isCompleted
+                  ? onComplete
+                  : null,
               icon: Icon(
                 reminder.isCompleted
                     ? Icons.check_circle
@@ -1720,12 +1718,14 @@ class _ReminderTile extends StatelessWidget {
 class _DashboardReminderTile extends StatelessWidget {
   const _DashboardReminderTile({
     required this.reminder,
+    required this.canComplete,
     required this.onComplete,
     required this.onEdit,
     required this.onDelete,
   });
 
   final AquariumReminder reminder;
+  final bool canComplete;
   final VoidCallback onComplete;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -1760,9 +1760,11 @@ class _DashboardReminderTile extends StatelessWidget {
             ),
             IconButton(
               tooltip: reminder.isCompleted
-                  ? l10n.markReminderIncomplete
+                  ? l10n.routineCompleted
                   : l10n.markReminderComplete,
-              onPressed: onComplete,
+              onPressed: canComplete && !reminder.isCompleted
+                  ? onComplete
+                  : null,
               icon: Icon(
                 reminder.isCompleted ? Icons.check_circle : Icons.check,
               ),
@@ -1777,6 +1779,13 @@ class _DashboardReminderTile extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _isFutureReminderOccurrence(DateTime date) {
+  final now = DateTime.now();
+  return DateTime(date.year, date.month, date.day).isAfter(
+    DateTime(now.year, now.month, now.day),
+  );
 }
 
 class _JournalEntryFormDialog extends StatefulWidget {
@@ -2077,7 +2086,13 @@ class _ReminderFormDialogState extends State<_ReminderFormDialog> {
       _intervalUnit = initial.intervalUnit;
       _nextDueDate = initial.nextDueDate;
       _recurring = initial.isRecurring;
-      _preset = _ReminderTaskPreset.custom;
+      _preset = switch (initial.taskType) {
+        'waterChange' => _ReminderTaskPreset.waterChange,
+        'filterClean' || 'filter' => _ReminderTaskPreset.filter,
+        'waterTest' => _ReminderTaskPreset.waterTest,
+        'fertilizer' || 'fertilizing' => _ReminderTaskPreset.fertilizer,
+        _ => _ReminderTaskPreset.custom,
+      };
     }
   }
 
@@ -2309,10 +2324,21 @@ class _ReminderFormDialogState extends State<_ReminderFormDialog> {
         isRecurring: _recurring,
         isCompleted: widget.initial?.isCompleted ?? false,
         isProFeature: _recurring,
+        taskType: _reminderTaskType(_preset).name,
+        isEnabled: true,
       ),
     );
   }
 }
+
+ReminderTaskType _reminderTaskType(_ReminderTaskPreset preset) =>
+    switch (preset) {
+      _ReminderTaskPreset.waterChange => ReminderTaskType.waterChange,
+      _ReminderTaskPreset.filter => ReminderTaskType.filterClean,
+      _ReminderTaskPreset.waterTest => ReminderTaskType.waterTest,
+      _ReminderTaskPreset.fertilizer => ReminderTaskType.fertilizer,
+      _ReminderTaskPreset.custom => ReminderTaskType.custom,
+    };
 
 enum _ReminderTaskPreset { waterChange, filter, waterTest, fertilizer, custom }
 

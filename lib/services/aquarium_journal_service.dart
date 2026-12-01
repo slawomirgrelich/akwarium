@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../utils/recurrence_interval.dart';
+import '../utils/reminder_notifications.dart';
 import 'firestore_sync_status.dart';
 
 enum JournalEntryType {
@@ -154,6 +155,8 @@ class ReminderModel {
     required this.isProFeature,
     this.intervalCount,
     this.intervalUnit = RecurrenceUnit.days,
+    this.taskType = 'custom',
+    this.isEnabled = true,
   });
 
   final String id;
@@ -166,6 +169,8 @@ class ReminderModel {
   final bool isProFeature;
   final int? intervalCount;
   final RecurrenceUnit intervalUnit;
+  final String taskType;
+  final bool isEnabled;
 
   int get repeatCount => intervalCount ?? intervalDays;
 
@@ -180,6 +185,8 @@ class ReminderModel {
     bool? isProFeature,
     int? intervalCount,
     RecurrenceUnit? intervalUnit,
+    String? taskType,
+    bool? isEnabled,
   }) {
     return ReminderModel(
       id: id ?? this.id,
@@ -192,6 +199,8 @@ class ReminderModel {
       isProFeature: isProFeature ?? this.isProFeature,
       intervalCount: intervalCount ?? this.intervalCount,
       intervalUnit: intervalUnit ?? this.intervalUnit,
+      taskType: taskType ?? this.taskType,
+      isEnabled: isEnabled ?? this.isEnabled,
     );
   }
 
@@ -200,6 +209,9 @@ class ReminderModel {
     'aquariumId': aquariumId,
     'title': title,
     'intervalDays': intervalDays,
+    'repeatIntervalDays': isRecurring
+        ? recurrenceIntervalDays(repeatCount, intervalUnit)
+        : null,
     'intervalCount': repeatCount,
     'intervalUnit': intervalUnit.name,
     'nextDueDate': Timestamp.fromDate(nextDueDate),
@@ -208,22 +220,27 @@ class ReminderModel {
     'isRecurring': isRecurring,
     'isCompleted': isCompleted,
     'isProFeature': isProFeature,
-    'isEnabled': true,
-    'taskType': 'custom',
+    'isEnabled': isEnabled,
+    'taskType': taskType,
   };
 
   factory ReminderModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
-  ) {
-    final data = snapshot.data() ?? const <String, dynamic>{};
-    final legacyDays = (data['intervalDays'] as num?)?.toInt() ?? 1;
+  ) => ReminderModel.fromMap(snapshot.data(), idFallback: snapshot.id);
+
+  factory ReminderModel.fromMap(
+    Map<String, dynamic>? map, {
+    String idFallback = '',
+  }) {
+    final data = map ?? const <String, dynamic>{};
+    final legacyDays =
+        (data['intervalDays'] as num?)?.toInt() ??
+        (data['repeatIntervalDays'] as num?)?.toInt() ??
+        1;
     final legacyInterval = recurrenceFromLegacyDays(legacyDays);
     return ReminderModel(
-      id: _string(data['id'], snapshot.id),
-      aquariumId: _string(
-        data['aquariumId'],
-        _string(data['tankId']),
-      ),
+      id: _string(data['id'], idFallback),
+      aquariumId: _string(data['aquariumId'], _string(data['tankId'])),
       title: _string(data['title'], 'Przypomnienie'),
       intervalDays: legacyDays,
       intervalCount:
@@ -235,11 +252,32 @@ class ReminderModel {
           _date(data['nextDueDate']) ??
           _date(data['dueDate']) ??
           DateTime.now(),
-      isRecurring: data['isRecurring'] as bool? ?? false,
+      isRecurring:
+          data['isRecurring'] == true || data['repeatIntervalDays'] != null,
       isCompleted: data['isCompleted'] as bool? ?? false,
       isProFeature: data['isProFeature'] as bool? ?? false,
+      taskType: _string(data['taskType'], 'custom'),
+      isEnabled: data['isEnabled'] as bool? ?? true,
     );
   }
+
+  ReminderModel completed(DateTime completedAt) {
+    if (isCompleted) return this;
+    return copyWith(
+      nextDueDate: isRecurring
+          ? nextRecurrenceAfterCompletion(
+              completedAt,
+              nextDueDate,
+              repeatCount,
+              intervalUnit,
+            )
+          : nextDueDate,
+      isCompleted: !isRecurring,
+    );
+  }
+
+  int notificationId() =>
+      stableNotificationId('aquarium-reminder', '$aquariumId:$id');
 }
 
 class MaintenanceTaskModel {
@@ -394,17 +432,12 @@ class AquariumJournalService {
 
   Stream<List<ReminderModel>> getReminders(String aquariumId) {
     return _stream(
-      _collection(_userId(), aquariumId, 'reminders')
-          .snapshots()
-          .map(
-            (snapshot) => snapshot.docs
-                .map(ReminderModel.fromFirestore)
-                .toList()
-              ..sort(
-                (first, second) =>
-                    first.nextDueDate.compareTo(second.nextDueDate),
-              ),
+      _collection(_userId(), aquariumId, 'reminders').snapshots().map(
+        (snapshot) => snapshot.docs.map(ReminderModel.fromFirestore).toList()
+          ..sort(
+            (first, second) => first.nextDueDate.compareTo(second.nextDueDate),
           ),
+      ),
     );
   }
 
@@ -466,11 +499,26 @@ class AquariumJournalService {
   }) async {
     final performedAt = completedAt ?? DateTime.now();
     final updated = task.completed(performedAt);
-    await _write(
-      _collection(_userId(), task.aquariumId, 'maintenance_tasks'),
-      task.id,
+    final completionId = reminderCompletionId(task.id, task.nextDueDate);
+    final batch = _firestore.batch();
+    batch.set(
+      _collection(_userId(), task.aquariumId, 'maintenance_tasks').doc(task.id),
       updated.toMap(),
     );
+    batch.set(
+      _collection(_userId(), task.aquariumId, 'journal').doc(completionId),
+      {
+        'id': completionId,
+        'aquariumId': task.aquariumId,
+        'timestamp': Timestamp.fromDate(performedAt),
+        'entryType': _journalEntryTypeForTask(task.taskType),
+        'title': task.title,
+        'notes': 'Zadanie konserwacyjne wykonane',
+        'tags': const ['zadanie'],
+      },
+    );
+    await batch.commit();
+    await FirestoreSyncStatus.recordSuccessfulSync();
     return updated;
   }
 
@@ -556,19 +604,35 @@ class AquariumJournalService {
     DateTime? completedAt,
   }) async {
     final performedAt = completedAt ?? DateTime.now();
-    final nextDate = reminder.isRecurring
-        ? nextRecurrenceAfterCompletion(
-            performedAt,
-            reminder.nextDueDate,
-            reminder.repeatCount,
-            reminder.intervalUnit,
-          )
-        : reminder.nextDueDate;
-    final updated = reminder.copyWith(
-      nextDueDate: nextDate,
-      isCompleted: reminder.isRecurring ? false : !reminder.isCompleted,
+    final updated = reminder.completed(performedAt);
+    if (updated == reminder) return reminder;
+    final completionId = reminderCompletionId(
+      reminder.id,
+      reminder.nextDueDate,
     );
-    await updateReminder(updated);
+    final batch = _firestore.batch();
+    final reminderReference = _collection(
+      _userId(),
+      reminder.aquariumId,
+      'reminders',
+    ).doc(reminder.id);
+    batch.set(reminderReference, updated.toMap());
+    final journalReference = _collection(
+      _userId(),
+      reminder.aquariumId,
+      'journal',
+    ).doc(completionId);
+    batch.set(journalReference, {
+      'id': completionId,
+      'aquariumId': reminder.aquariumId,
+      'timestamp': Timestamp.fromDate(performedAt),
+      'entryType': _journalEntryTypeForTask(reminder.taskType),
+      'title': reminder.title,
+      'notes': 'Przypomnienie wykonane',
+      'tags': const ['zadanie'],
+    });
+    await batch.commit();
+    await FirestoreSyncStatus.recordSuccessfulSync();
     return updated;
   }
 
@@ -629,6 +693,14 @@ class AquariumJournalService {
     return 'Nie udało się zapisać danych dziennika.';
   }
 }
+
+String _journalEntryTypeForTask(String taskType) => switch (taskType) {
+  'waterChange' => JournalEntryType.waterChange.name,
+  'filterClean' || 'filter' => JournalEntryType.filter.name,
+  'fertilizer' || 'fertilizing' => JournalEntryType.fertilizing.name,
+  'waterTest' => JournalEntryType.waterTest.name,
+  _ => JournalEntryType.cleaning.name,
+};
 
 String _string(Object? value, [String fallback = '']) {
   return value is String && value.trim().isNotEmpty ? value : fallback;

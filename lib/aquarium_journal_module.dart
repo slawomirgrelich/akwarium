@@ -324,9 +324,7 @@ class _AquariumCalendarViewState extends State<AquariumCalendarView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final tasks = context.watch<AquariumProvider>().tasks;
-    final dayTasks = tasks
-        .where((task) => isSameDay(task.nextDueDate, _selectedDay))
-        .toList();
+    final dayTasks = _taskOccurrencesOnDay(tasks, _selectedDay);
     final upcoming =
         tasks.where((task) => !task.isCompletedForCurrentDay).toList()
           ..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
@@ -377,9 +375,7 @@ class _AquariumCalendarViewState extends State<AquariumCalendarView> {
                   _selectedDay = selected;
                   _focusedDay = focused;
                 }),
-                eventLoader: (day) => tasks
-                    .where((task) => isSameDay(task.nextDueDate, day))
-                    .toList(),
+                eventLoader: (day) => _taskOccurrencesOnDay(tasks, day),
                 calendarStyle: const CalendarStyle(
                   defaultTextStyle: TextStyle(color: _textPrimary),
                   weekendTextStyle: TextStyle(color: _cyan),
@@ -423,7 +419,12 @@ class _AquariumCalendarViewState extends State<AquariumCalendarView> {
             if (dayTasks.isEmpty)
               Text(l10n.noTasksForDay, style: TextStyle(color: _textSecondary))
             else
-              ...dayTasks.map((task) => _TaskTile(task: task)),
+              ...dayTasks.map(
+                (task) => _TaskTile(
+                  task: task,
+                  canComplete: !_isFutureOccurrence(task.nextDueDate),
+                ),
+              ),
             if (upcoming.isNotEmpty) ...[
               const SizedBox(height: 18),
               Text(
@@ -435,7 +436,9 @@ class _AquariumCalendarViewState extends State<AquariumCalendarView> {
                 ),
               ),
               const SizedBox(height: 10),
-              ...upcoming.take(5).map((task) => _TaskTile(task: task)),
+              ...upcoming
+                  .take(5)
+                  .map((task) => _TaskTile(task: task, canComplete: true)),
             ],
           ],
         ),
@@ -445,9 +448,10 @@ class _AquariumCalendarViewState extends State<AquariumCalendarView> {
 }
 
 class _TaskTile extends StatelessWidget {
-  const _TaskTile({required this.task});
+  const _TaskTile({required this.task, required this.canComplete});
 
   final AquariumTask task;
+  final bool canComplete;
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +476,9 @@ class _TaskTile extends StatelessWidget {
                   ? _green
                   : (overdue ? _coral : _cyan),
             ),
-            onPressed: () async => _toggleTask(context, task),
+            onPressed: canComplete
+                ? () async => _toggleTask(context, task)
+                : null,
           ),
         ),
         title: Text(
@@ -490,13 +496,42 @@ class _TaskTile extends StatelessWidget {
       ),
     );
   }
+
+}
+
+List<AquariumTask> _taskOccurrencesOnDay(
+  Iterable<AquariumTask> tasks,
+  DateTime day,
+) {
+  final occurrences = <AquariumTask>[];
+  for (final task in tasks) {
+    final date = task.recurrence == TaskRecurrence.once
+        ? (isSameDay(task.nextDueDate, day) ? task.nextDueDate : null)
+        : recurrenceOccurrenceOnDay(
+            firstDueDate: task.nextDueDate,
+            day: day,
+            intervalCount: task.repeatCount,
+            unit: task.intervalUnit,
+          );
+    if (date != null) occurrences.add(task.onOccurrence(date));
+  }
+  return occurrences..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+}
+
+bool _isFutureOccurrence(DateTime date) {
+  final now = DateTime.now();
+  return DateTime(date.year, date.month, date.day).isAfter(
+    DateTime(now.year, now.month, now.day),
+  );
 }
 
 Future<void> _toggleTask(BuildContext context, AquariumTask task) async {
   final provider = context.read<AquariumProvider>();
   try {
     if (task.isCompletedForCurrentDay) {
-      await provider.reopenTask(task.id);
+      if (task.recurrence == TaskRecurrence.once) {
+        await provider.reopenTask(task.id);
+      }
     } else {
       await provider.completeTask(task.id);
     }

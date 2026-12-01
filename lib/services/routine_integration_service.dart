@@ -64,7 +64,7 @@ class RoutineIntegrationService {
     await _journalService.addReminder(reminder);
     await _scheduleReminder(
       ScheduledReminder(
-        id: id.hashCode & 0x7fffffff,
+        id: reminder.notificationId(),
         title: step.title,
         body: '${template.title}: ${step.description}',
         date: dueDate,

@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../utils/recurrence_date.dart';
 import '../utils/recurrence_interval.dart';
+import '../utils/reminder_notifications.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -552,10 +553,7 @@ class JournalEntry {
 enum TaskRecurrence { once, daily, everyXDays, weekly, monthly }
 
 int aquariumTaskNotificationId(String taskId) {
-  final suffix = taskId.length <= 8
-      ? taskId
-      : taskId.substring(taskId.length - 8);
-  return int.tryParse(suffix) ?? (taskId.hashCode & 0x7fffffff);
+  return stableNotificationId('aquarium-task', taskId);
 }
 
 class AquariumTask {
@@ -590,6 +588,22 @@ class AquariumTask {
   final RecurrenceUnit intervalUnit;
 
   int get repeatCount => intervalCount ?? intervalDays;
+
+  AquariumTask onOccurrence(DateTime date) => AquariumTask(
+    id: id,
+    title: title,
+    description: description,
+    recurrence: recurrence,
+    intervalDays: intervalDays,
+    nextDueDate: date,
+    lastCompletedDate: lastCompletedDate,
+    isCompletedToday: isCompletedToday,
+    categoryColorHex: categoryColorHex,
+    reminderMinutes: reminderMinutes,
+    aquariumId: aquariumId,
+    intervalCount: repeatCount,
+    intervalUnit: intervalUnit,
+  );
 
   bool get isCompletedForCurrentDay {
     final completedAt = lastCompletedDate;
@@ -1312,7 +1326,39 @@ class AquariumProvider extends ChangeNotifier {
     if (user == null) {
       throw StateError('Zaloguj się, aby zaktualizować zadanie.');
     }
-    await _writeTaskToFirestore(user.uid, completed);
+    final performedAt = completed.lastCompletedDate ?? DateTime.now();
+    final completionId = reminderCompletionId(
+      completed.id,
+      _tasks[index].nextDueDate,
+    );
+    final firestore = FirebaseFirestore.instance;
+    final batch = firestore.batch();
+    batch.set(
+      _aquariumTasks(user.uid).doc(completed.id),
+      completed.toFirestore(),
+    );
+    batch.set(
+      firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('aquariums')
+          .doc(completed.aquariumId)
+          .collection('journal')
+          .doc(completionId),
+      {
+        'id': completionId,
+        'aquariumId': completed.aquariumId,
+        'timestamp': Timestamp.fromDate(performedAt),
+        'entryType': 'cleaning',
+        'title': completed.title,
+        'notes': completed.description.isEmpty
+            ? 'Zadanie wykonane'
+            : completed.description,
+        'tags': const ['zadanie'],
+      },
+    );
+    await batch.commit();
+    await FirestoreSyncStatus.recordSuccessfulSync();
     _tasks[index] = completed;
     notifyListeners();
     _scheduleTaskReminder(completed);

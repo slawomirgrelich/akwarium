@@ -1772,6 +1772,66 @@ abstract class AppLocalizations {
   /// **'Ustawienia powiadomień'**
   String get notificationSettings;
 
+  /// No description provided for @notificationDiagnosticsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnostyka powiadomień'**
+  String get notificationDiagnosticsTitle;
+
+  /// No description provided for @refreshNotificationDiagnostics.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odśwież diagnostykę'**
+  String get refreshNotificationDiagnostics;
+
+  /// No description provided for @notificationPermissionStatus.
+  ///
+  /// In pl, this message translates to:
+  /// **'Powiadomienia systemowe'**
+  String get notificationPermissionStatus;
+
+  /// No description provided for @exactAlarmPermissionStatus.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dokładne alarmy'**
+  String get exactAlarmPermissionStatus;
+
+  /// No description provided for @deviceTimezone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Strefa czasowa urządzenia'**
+  String get deviceTimezone;
+
+  /// No description provided for @pendingNotificationsCount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaplanowane powiadomienia'**
+  String get pendingNotificationsCount;
+
+  /// No description provided for @enableExactAlarms.
+  ///
+  /// In pl, this message translates to:
+  /// **'Włącz dokładne alarmy'**
+  String get enableExactAlarms;
+
+  /// No description provided for @sendTestNotification.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyślij test'**
+  String get sendTestNotification;
+
+  /// No description provided for @diagnosticActive.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywne'**
+  String get diagnosticActive;
+
+  /// No description provided for @diagnosticInactive.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nieaktywne'**
+  String get diagnosticInactive;
+
   /// No description provided for @taskReminders.
   ///
   /// In pl, this message translates to:

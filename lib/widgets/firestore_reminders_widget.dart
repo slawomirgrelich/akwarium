@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
 import '../utils/recurrence_interval.dart';
 import '../services/database_service.dart';
+import '../services/reminder_notification_scheduler.dart';
 import '../utils/app_snackbar.dart';
 
 class FirestoreRemindersWidget extends StatefulWidget {
@@ -28,6 +30,9 @@ class FirestoreRemindersWidget extends StatefulWidget {
 class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
   final _database = DatabaseService();
   final _auth = FirebaseAuth.instance;
+  final _notificationScheduler = ReminderNotificationScheduler(
+    remindersEnabled: LocalReminderService.instance.taskRemindersEnabled,
+  );
   bool _showAllCompactTasks = false;
 
   @override
@@ -41,6 +46,14 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
       stream: _database.getRemindersStream(userId, tankId),
       builder: (context, snapshot) {
         final reminders = snapshot.data ?? const <AquariumReminder>[];
+        if (snapshot.hasData) {
+          unawaited(
+            _notificationScheduler.sync(
+              reminders,
+              notificationBody: l10n.scheduledAquariumTaskNotification,
+            ),
+          );
+        }
         final classified = classifyDashboardReminders(
           reminders,
           now: DateTime.now(),
@@ -176,20 +189,9 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
     try {
       final AquariumReminder updated;
       if (reminder.isCompleted) {
-        updated = reminder.copyWith(isCompleted: false);
-        await _database.updateReminder(userId, tankId, updated);
+        return;
       } else {
         final completedAt = DateTime.now();
-        if (reminder.taskType == ReminderTaskType.waterChange) {
-          context.read<AquariumProvider>().addWaterChange(
-            waterChangeForReminder(
-              reminderId: reminder.id,
-              aquariumId: tankId,
-              title: reminder.title,
-              completedAt: completedAt,
-            ),
-          );
-        }
         updated = await _database.completeReminder(
           userId,
           tankId,
@@ -198,7 +200,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
         );
       }
       if (updated.isCompleted || !updated.isEnabled) {
-        await LocalReminderService.instance.cancel(updated.id.hashCode.abs());
+        await LocalReminderService.instance.cancel(updated.notificationId());
       } else {
         await _schedule(updated, l10n.scheduledAquariumTaskNotification);
       }
@@ -267,7 +269,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
     try {
       await _database.updateReminder(userId, tankId, updated);
       if (updated.isCompleted || !updated.isEnabled) {
-        await LocalReminderService.instance.cancel(updated.id.hashCode.abs());
+        await LocalReminderService.instance.cancel(updated.notificationId());
       } else {
         await _schedule(updated, notificationBody);
       }
@@ -284,7 +286,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
   Future<void> _schedule(AquariumReminder reminder, String body) {
     return LocalReminderService.instance.schedule(
       ScheduledReminder(
-        id: reminder.id.hashCode.abs(),
+        id: reminder.notificationId(),
         title: reminder.title,
         body: body,
         date: reminder.dueDate,
@@ -360,9 +362,9 @@ class _ReminderGroup extends StatelessWidget {
                   ),
                 IconButton(
                   tooltip: item.isCompleted
-                      ? l10n.markReminderIncomplete
+                      ? l10n.routineCompleted
                       : l10n.markReminderComplete,
-                  onPressed: () => onComplete(item),
+                  onPressed: item.isCompleted ? null : () => onComplete(item),
                   icon: Icon(item.isCompleted ? Icons.undo : Icons.check),
                 ),
               ],

@@ -912,6 +912,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettings => 'Notification Settings';
 
   @override
+  String get notificationDiagnosticsTitle => 'Notification diagnostics';
+
+  @override
+  String get refreshNotificationDiagnostics => 'Refresh diagnostics';
+
+  @override
+  String get notificationPermissionStatus => 'System notifications';
+
+  @override
+  String get exactAlarmPermissionStatus => 'Exact alarms';
+
+  @override
+  String get deviceTimezone => 'Device timezone';
+
+  @override
+  String get pendingNotificationsCount => 'Scheduled notifications';
+
+  @override
+  String get enableExactAlarms => 'Enable exact alarms';
+
+  @override
+  String get sendTestNotification => 'Send test';
+
+  @override
+  String get diagnosticActive => 'Enabled';
+
+  @override
+  String get diagnosticInactive => 'Disabled';
+
+  @override
   String get taskReminders => 'Task reminders';
 
   @override

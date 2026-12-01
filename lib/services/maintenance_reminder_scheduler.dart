@@ -1,5 +1,6 @@
 import '../local_reminder_service.dart';
 import 'aquarium_journal_service.dart';
+import '../utils/reminder_notifications.dart';
 
 class MaintenanceReminderScheduler {
   MaintenanceReminderScheduler({
@@ -85,10 +86,5 @@ DateTime? _scheduledDate(DateTime dueDate, DateTime now) {
 String _taskKey(MaintenanceTaskModel task) => '${task.aquariumId}:${task.id}';
 
 int maintenanceTaskNotificationId(MaintenanceTaskModel task) {
-  final value = _taskKey(task);
-  var hash = 0x811c9dc5;
-  for (final codeUnit in value.codeUnits) {
-    hash = ((hash ^ codeUnit) * 0x01000193) & 0x7fffffff;
-  }
-  return hash;
+  return stableNotificationId('maintenance-task', _taskKey(task));
 }

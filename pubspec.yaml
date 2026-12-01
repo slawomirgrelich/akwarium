@@ -63,6 +63,7 @@ dependencies:
   url_launcher: ^6.3.3
   in_app_update: ^5.0.0
   in_app_review: ^2.0.12
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:

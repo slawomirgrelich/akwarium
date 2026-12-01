@@ -8,7 +8,7 @@ import '../models/tank_firestore_models.dart';
 import '../models/aquarium_reminder.dart';
 import '../models/species_models.dart';
 import '../models/tank_photo.dart';
-import '../utils/recurrence_interval.dart';
+import '../utils/reminder_notifications.dart';
 import 'firestore_sync_status.dart';
 import 'tank_photo_upload_io.dart'
     if (dart.library.html) 'tank_photo_upload_web.dart'
@@ -212,30 +212,23 @@ class DatabaseService {
   }) async {
     _requirePathId(reminder.id, 'reminderId');
     final performedAt = completedAt ?? DateTime.now();
-    final nextDueDate = reminder.repeatCount == null
-        ? reminder.dueDate
-        : nextRecurrenceAfterCompletion(
-            performedAt,
-            reminder.dueDate,
-            reminder.repeatCount!,
-            reminder.intervalUnit,
-          );
-    final updated = reminder.copyWith(
-      tankId: tankId,
-      dueDate: nextDueDate,
-      isCompleted: reminder.repeatCount == null,
-      lastCompletedAt: performedAt,
+    final completionId = reminderCompletionId(
+      reminder.id,
+      reminder.dueDate,
     );
+    final updated = reminder
+        .copyWith(tankId: tankId)
+        .completed(performedAt);
     final batch = _firestore.batch();
     batch.set(
       _reminders(userId, tankId).doc(reminder.id),
       updated.toFirestore(),
     );
-    final journalReference = _journalLogs(userId, tankId).doc();
+    final journalReference = _journalLogs(userId, tankId).doc(completionId);
     batch.set(
       journalReference,
       JournalLog(
-        id: journalReference.id,
+        id: completionId,
         timestamp: performedAt,
         activityType: reminder.taskType.name,
         title: reminder.title,
@@ -258,9 +251,10 @@ class DatabaseService {
         completedAt: performedAt,
       );
       final waterChangeData = Map<String, dynamic>.from(waterChange.toMap())
+        ..['id'] = completionId
         ..['date'] = Timestamp.fromDate(performedAt);
       batch.set(
-        _aquariumWaterChanges(userId, tankId).doc(waterChange.id),
+        _aquariumWaterChanges(userId, tankId).doc(completionId),
         waterChangeData,
       );
     }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/pro_access_service.dart';
+import '../local_reminder_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'reminders_screen.dart';
@@ -24,11 +25,14 @@ class _NotificationSettingsScreenState
   bool _remindersEnabled = true;
   bool _waterTestsEnabled = true;
   bool _weeklySummaryEnabled = false;
+  NotificationDiagnostics? _diagnostics;
+  bool _diagnosticsLoading = false;
 
   @override
   void initState() {
     super.initState();
     _loadPreferences();
+    _loadDiagnostics();
   }
 
   Future<void> _loadPreferences() async {
@@ -50,6 +54,29 @@ class _NotificationSettingsScreenState
     setState(update);
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(key, value);
+    if (key == _remindersKey && !value) {
+      await LocalReminderService.instance.cancelAll();
+    }
+  }
+
+  Future<void> _loadDiagnostics() async {
+    setState(() => _diagnosticsLoading = true);
+    final diagnostics = await LocalReminderService.instance.diagnostics();
+    if (!mounted) return;
+    setState(() {
+      _diagnostics = diagnostics;
+      _diagnosticsLoading = false;
+    });
+  }
+
+  Future<void> _requestExactAlarms() async {
+    await LocalReminderService.instance.requestExactAlarmsPermission();
+    if (mounted) await _loadDiagnostics();
+  }
+
+  Future<void> _sendTestNotification() async {
+    await LocalReminderService.instance.scheduleTest();
+    if (mounted) await _loadDiagnostics();
   }
 
   void _showProRequiredDialog() => ProPaywallDialog.show(
@@ -140,6 +167,77 @@ class _NotificationSettingsScreenState
             label: Text(l10n.manageTaskReminders),
           ),
           const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.notificationDiagnosticsTitle,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.refreshNotificationDiagnostics,
+                        onPressed: _diagnosticsLoading
+                            ? null
+                            : _loadDiagnostics,
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  ),
+                  if (_diagnosticsLoading || _diagnostics == null)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else ...[
+                    _DiagnosticStatusRow(
+                      label: l10n.notificationPermissionStatus,
+                      active: _diagnostics!.notificationsEnabled,
+                    ),
+                    _DiagnosticStatusRow(
+                      label: l10n.exactAlarmPermissionStatus,
+                      active: _diagnostics!.exactAlarmsEnabled,
+                    ),
+                    _DiagnosticValueRow(
+                      label: l10n.deviceTimezone,
+                      value: _diagnostics!.timezone,
+                    ),
+                    _DiagnosticValueRow(
+                      label: l10n.pendingNotificationsCount,
+                      value: '${_diagnostics!.pendingCount}',
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _requestExactAlarms,
+                          icon: const Icon(Icons.alarm),
+                          label: Text(l10n.enableExactAlarms),
+                        ),
+                        FilledButton.icon(
+                          onPressed: _sendTestNotification,
+                          icon: const Icon(Icons.notifications_active),
+                          label: Text(l10n.sendTestNotification),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Text(
             isProUser
                 ? l10n.proNotificationsNote
@@ -147,6 +245,72 @@ class _NotificationSettingsScreenState
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiagnosticStatusRow extends StatelessWidget {
+  const _DiagnosticStatusRow({required this.label, required this.active});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(
+            active ? Icons.check_circle : Icons.warning_amber_rounded,
+            color: active
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.error,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+          Text(
+            active
+                ? AppLocalizations.of(context)!.diagnosticActive
+                : AppLocalizations.of(context)!.diagnosticInactive,
+            style: TextStyle(
+              color: active
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.error,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiagnosticValueRow extends StatelessWidget {
+  const _DiagnosticValueRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

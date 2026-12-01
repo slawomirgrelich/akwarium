@@ -918,6 +918,36 @@ class AppLocalizationsPl extends AppLocalizations {
   String get notificationSettings => 'Ustawienia powiadomień';
 
   @override
+  String get notificationDiagnosticsTitle => 'Diagnostyka powiadomień';
+
+  @override
+  String get refreshNotificationDiagnostics => 'Odśwież diagnostykę';
+
+  @override
+  String get notificationPermissionStatus => 'Powiadomienia systemowe';
+
+  @override
+  String get exactAlarmPermissionStatus => 'Dokładne alarmy';
+
+  @override
+  String get deviceTimezone => 'Strefa czasowa urządzenia';
+
+  @override
+  String get pendingNotificationsCount => 'Zaplanowane powiadomienia';
+
+  @override
+  String get enableExactAlarms => 'Włącz dokładne alarmy';
+
+  @override
+  String get sendTestNotification => 'Wyślij test';
+
+  @override
+  String get diagnosticActive => 'Aktywne';
+
+  @override
+  String get diagnosticInactive => 'Nieaktywne';
+
+  @override
   String get taskReminders => 'Przypomnienia o zadaniach';
 
   @override
