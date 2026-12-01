@@ -55,7 +55,7 @@ class PdfReportService {
           if (data.parameters.isEmpty)
             pw.SizedBox()
           else
-            _parametersTable(data.parameters),
+            _parametersTable(data.parameters, labels),
           pw.SizedBox(height: 22),
           _sectionTitle(labels.activitySummary),
           pw.SizedBox(height: 8),
@@ -145,7 +145,7 @@ class PdfReportService {
           children: [
             '${aquarium.capacityLiters.toStringAsFixed(1)} l',
             '${estimatedWeight.toStringAsFixed(1)} kg',
-            aquarium.type,
+            labels.localizedAquariumType(aquarium.type),
           ].map(_tableCell).toList(),
         ),
       ],
@@ -207,9 +207,12 @@ class PdfReportService {
         ],
       );
 
-  pw.Widget _parametersTable(List<WaterParametersModel> parameters) {
+  pw.Widget _parametersTable(
+    List<WaterParametersModel> parameters,
+    PdfReportLabels labels,
+  ) {
     final headers = [
-      'Data',
+      labels.date,
       'pH',
       'KH',
       'GH',
@@ -533,6 +536,8 @@ class PdfReportLabels {
     required this.medicationEntry,
     required this.cleaningEntry,
     required this.waterTestEntry,
+    required this.date,
+    required this.polish,
   });
 
   factory PdfReportLabels.forLanguage(String languageCode) {
@@ -569,7 +574,9 @@ class PdfReportLabels {
       trimmingEntry = 'Przycinanie',
       medicationEntry = 'Leki',
       cleaningEntry = 'Czyszczenie',
-      waterTestEntry = 'Test wody';
+      waterTestEntry = 'Test wody',
+      date = 'Data',
+      polish = true;
 
   const PdfReportLabels.english()
     : brand = 'Aquarist PRO',
@@ -598,7 +605,9 @@ class PdfReportLabels {
       trimmingEntry = 'Trimming',
       medicationEntry = 'Medication',
       cleaningEntry = 'Cleaning',
-      waterTestEntry = 'Water test';
+      waterTestEntry = 'Water test',
+      date = 'Date',
+      polish = false;
 
   final String brand;
   final String page;
@@ -627,4 +636,25 @@ class PdfReportLabels {
   final String medicationEntry;
   final String cleaningEntry;
   final String waterTestEntry;
+  final String date;
+  final bool polish;
+
+  String localizedAquariumType(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized.contains('marine') ||
+        normalized.contains('salt') ||
+        normalized.contains('morsk')) {
+      return polish ? 'Morskie' : 'Marine';
+    }
+    if (normalized.contains('shrimp') || normalized.contains('krewet')) {
+      return polish ? 'Krewetkarium' : 'Shrimp tank';
+    }
+    if (normalized.contains('plant') || normalized.contains('roślin')) {
+      return polish ? 'Roślinne / holenderskie' : 'Planted / Dutch';
+    }
+    if (normalized.contains('biotope') || normalized.contains('biotop')) {
+      return polish ? 'Biotopowe' : 'Biotope';
+    }
+    return polish ? 'Słodkowodne' : 'Freshwater';
+  }
 }

@@ -30,6 +30,7 @@ import 'models/aquarium_firestore_model.dart' show AquariumModel;
 import 'models/water_standards.dart';
 import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
+import 'utils/firebase_runtime.dart';
 import 'models/tank_firestore_models.dart' show Tank;
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
@@ -99,12 +100,19 @@ final _appRestartRevision = ValueNotifier<int>(0);
 @visibleForTesting
 void configureFlutterErrorRendering() {
   FlutterError.onError = (details) {
+    debugPrint(
+      '[UI FATAL] ${details.exceptionAsString()}\n'
+      '${details.stack ?? StackTrace.empty}',
+    );
     FlutterError.dumpErrorToConsole(details);
   };
   ErrorWidget.builder = (details) {
+    final stack = details.stack?.toString() ?? 'Brak stack trace.';
     debugPrint(
       '[UI ERROR] ${details.exceptionAsString()}\n'
-      'library=${details.library ?? 'unknown'}',
+      'library=${details.library ?? 'unknown'}\n'
+      'context=${details.context}\n'
+      '$stack',
     );
     return const DarkAppErrorView();
   };
@@ -132,46 +140,48 @@ class DarkAppErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      home: Scaffold(
-        backgroundColor: const Color(0xFF04131C),
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Color(0xFF22D3EE),
-                    size: 48,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Nie udało się wyświetlić widoku',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Theme(
+        data: AppTheme.dark,
+        child: Material(
+          color: const Color(0xFF04131C),
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Color(0xFF22D3EE),
+                      size: 48,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Dane aplikacji nie zostały usunięte. Spróbuj odświeżyć widok.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFFCBD5E1)),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: () => _appRestartRevision.value++,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Spróbuj ponownie'),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Nie udało się wyświetlić widoku',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Dane aplikacji nie zostały usunięte. Spróbuj odświeżyć widok.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFFCBD5E1)),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: () => _appRestartRevision.value++,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Spróbuj ponownie'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -666,14 +676,14 @@ class DashboardPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.userChanges(),
-              initialData: FirebaseAuth.instance.currentUser,
+              stream: safeFirebaseUserChanges('DashboardPage'),
+              initialData: safeFirebaseCurrentUser('DashboardPage'),
               builder: (context, userSnapshot) => _Header(
                 eyebrow: 'AKWARYSTA PRO',
                 title: l10n.yourDashboard,
                 subtitle: l10n.dashboardSubtitle,
                 greeting: _dashboardGreeting(
-                  userSnapshot.data ?? FirebaseAuth.instance.currentUser,
+                  userSnapshot.data ?? safeFirebaseCurrentUser('DashboardPage'),
                   Localizations.localeOf(context).languageCode,
                 ),
                 action: Row(
@@ -2920,7 +2930,7 @@ class ProfilePage extends StatelessWidget {
               subtitle: l10n.logOutSubtitle,
               onTap: () => _signOut(context),
             ),
-            if (FirebaseAuth.instance.currentUser
+            if (safeFirebaseCurrentUser('ProfilePage')
                 case final adminCandidate?) ...[
               const SizedBox(height: 10),
               _AdminPanelTile(userId: adminCandidate.uid),
@@ -3215,7 +3225,7 @@ class _DashboardTankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userId = FirebaseAuth.instance.currentUser?.uid;
+    final userId = safeFirebaseCurrentUser('DashboardTankCard')?.uid;
     if (userId == null || userId.trim().isEmpty) {
       return _AquariumCard(aquarium: aquarium);
     }
@@ -3929,13 +3939,14 @@ class _AdminPanelTile extends StatelessWidget {
               title: l10n.adminDashboardTitle,
               subtitle: l10n.adminDashboardSubtitle,
               onTap: () async {
-                final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+                final currentUserId =
+                    safeFirebaseCurrentUser('AdminPanelTile')?.uid;
                 final hasAccess =
                     currentUserId == user.id &&
                     await AdminService().isCurrentUserAdmin();
                 if (!context.mounted) return;
                 if (!hasAccess ||
-                    FirebaseAuth.instance.currentUser?.uid != user.id) {
+                    safeFirebaseCurrentUser('AdminPanelTile')?.uid != user.id) {
                   context.showAppSnackBar(
                     SnackBar(content: Text(l10n.adminAccessDenied)),
                   );
@@ -3965,8 +3976,8 @@ class _ProfileHeader extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isProUser = context.watch<ProAccessService>().isProUser;
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.userChanges(),
-      initialData: FirebaseAuth.instance.currentUser,
+      stream: safeFirebaseUserChanges('ProfileHeader'),
+      initialData: safeFirebaseCurrentUser('ProfileHeader'),
       builder: (context, snapshot) {
         final user = snapshot.data;
         if (user == null) return const SizedBox.shrink();
@@ -4093,8 +4104,8 @@ class _ProfileDisplayNameTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.userChanges(),
-      initialData: FirebaseAuth.instance.currentUser,
+      stream: safeFirebaseUserChanges('ProfileDisplayNameTile'),
+      initialData: safeFirebaseCurrentUser('ProfileDisplayNameTile'),
       builder: (context, snapshot) {
         final displayName = snapshot.data?.displayName?.trim();
         return _SettingsTile(
@@ -4142,7 +4153,7 @@ Future<void> _editProfileDisplayName(
   if (name == null || name.isEmpty) return;
 
   try {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = safeFirebaseCurrentUser('EditProfileDisplayName');
     if (user == null) {
       throw StateError(l10n.signInToChangeProfileName);
     }
@@ -4670,7 +4681,8 @@ Future<void> _showAddToAquariumSheet(
   Uint8List imageBytes,
 ) async {
   final l10n = AppLocalizations.of(context)!;
-  if (FirebaseAuth.instance.currentUser == null) {
+  final user = safeFirebaseCurrentUser('ShowAddToAquariumSheet');
+  if (user == null) {
     context.showAppSnackBar(SnackBar(content: Text(l10n.loginToAddSpecies)));
     return;
   }

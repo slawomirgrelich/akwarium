@@ -16,6 +16,9 @@ import 'package:akwarium/models/aquarium_model.dart';
 import 'package:akwarium/services/experience_mode_controller.dart';
 import 'package:akwarium/services/module_visibility_controller.dart';
 import 'package:akwarium/services/pro_access_service.dart';
+import 'package:akwarium/screens/journal_and_reminders_screen.dart';
+import 'package:akwarium/services/theme_controller.dart';
+import 'package:akwarium/services/locale_controller.dart';
 
 void main() {
   testWidgets('pokazuje ekran logowania bez aktywnej sesji', (
@@ -48,6 +51,12 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
+              create: (_) => ThemeController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => LocaleController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
               create: (_) => ProAccessService(preferences: preferences)..init(),
             ),
             ChangeNotifierProvider(
@@ -58,7 +67,20 @@ void main() {
               create: (_) =>
                   ModuleVisibilityController(preferences: preferences)..init(),
             ),
-            ChangeNotifierProvider(create: (_) => AquariumProvider()),
+            ChangeNotifierProvider(
+              create: (_) => AquariumProvider(
+                aquariums: [
+                  AquariumProfile(
+                    id: 'tank-1',
+                    name: 'Akwarium roślinne',
+                    volumeNetLiters: 120,
+                    setupDate: DateTime(2026, 1, 1),
+                    type: TankType.planted,
+                  ),
+                ],
+                activeAquariumId: 'tank-1',
+              ),
+            ),
           ],
           child: const MaterialApp(
             locale: Locale('pl'),
@@ -76,6 +98,21 @@ void main() {
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(scaffold.backgroundColor, const Color(0xFF04131C));
+
+      await tester.tap(find.text('Dziennik'));
+      await tester.pumpAndSettle();
+      expect(find.byType(JournalAndRemindersScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Narzędzia'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfilePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -91,10 +128,10 @@ void main() {
 
     expect(find.text('Nie udało się wyświetlić widoku'), findsOneWidget);
     expect(find.text('Spróbuj ponownie'), findsOneWidget);
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF04131C),
-    );
+    final errorMaterials = tester
+        .widgetList<Material>(find.byType(Material))
+        .where((material) => material.color == const Color(0xFF04131C));
+    expect(errorMaterials, isNotEmpty);
     expect(tester.takeException(), isNull);
     ErrorWidget.builder = previousBuilder;
   });

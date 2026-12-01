@@ -44,7 +44,7 @@ class LocalReminderService {
   bool _ready = false;
   bool _notificationsEnabled = false;
   bool _exactAlarmsEnabled = false;
-  String _timezoneName = tz.local.name;
+  String _timezoneName = 'UTC';
 
   Future<void> initialize() async {
     if (kIsWeb) return;

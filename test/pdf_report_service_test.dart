@@ -1,5 +1,8 @@
+import 'package:akwarium/screens/aquarium_details_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_firestore_model.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/pdf_report_service.dart';
@@ -134,4 +137,47 @@ void main() {
       expect(no3.maximum, 20);
     },
   );
+
+  test('localizes technical aquarium type keys for Polish and English', () {
+    final polish = PdfReportLabels.forLanguage('pl');
+    final english = PdfReportLabels.forLanguage('en');
+
+    expect(polish.localizedAquariumType('freshwater'), 'Słodkowodne');
+    expect(polish.localizedAquariumType('marine'), 'Morskie');
+    expect(polish.localizedAquariumType('planted'), 'Roślinne / holenderskie');
+    expect(polish.localizedAquariumType('biotope'), 'Biotopowe');
+    expect(polish.localizedAquariumType('shrimp'), 'Krewetkarium');
+    expect(english.localizedAquariumType('freshwater'), 'Freshwater');
+    expect(english.localizedAquariumType('marine'), 'Marine');
+    expect(english.localizedAquariumType('planted'), 'Planted / Dutch');
+  });
+
+  testWidgets('report range selector keeps full labels on compact widths', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(300, 500));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 260,
+              child: ReportRangeSelector(selectedDays: 30, onSelected: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Ostatnie 7 dni'), findsOneWidget);
+    expect(find.text('Ostatnie 14 dni'), findsOneWidget);
+    expect(find.text('Ostatnie 30 dni'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

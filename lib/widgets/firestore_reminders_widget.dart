@@ -1,5 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +11,7 @@ import '../utils/recurrence_interval.dart';
 import '../services/database_service.dart';
 import '../services/reminder_notification_scheduler.dart';
 import '../utils/app_snackbar.dart';
+import '../utils/firebase_runtime.dart';
 
 class FirestoreRemindersWidget extends StatefulWidget {
   const FirestoreRemindersWidget({
@@ -28,8 +29,7 @@ class FirestoreRemindersWidget extends StatefulWidget {
 }
 
 class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
-  final _database = DatabaseService();
-  final _auth = FirebaseAuth.instance;
+  DatabaseService? _database;
   final _notificationScheduler = ReminderNotificationScheduler(
     remindersEnabled: LocalReminderService.instance.taskRemindersEnabled,
   );
@@ -38,12 +38,13 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final userId = _auth.currentUser?.uid;
+    final userId = safeFirebaseCurrentUser('FirestoreRemindersWidget')?.uid;
     final tankId = context.watch<AquariumProvider>().resolveAquariumId();
     if (userId == null || tankId.isEmpty) return const SizedBox.shrink();
 
+    final database = _database ??= DatabaseService();
     return StreamBuilder<List<AquariumReminder>>(
-      stream: _database.getRemindersStream(userId, tankId),
+      stream: database.getRemindersStream(userId, tankId),
       builder: (context, snapshot) {
         final reminders = snapshot.data ?? const <AquariumReminder>[];
         if (snapshot.hasData) {
@@ -192,7 +193,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
         return;
       } else {
         final completedAt = DateTime.now();
-        updated = await _database.completeReminder(
+        updated = await _database!.completeReminder(
           userId,
           tankId,
           reminder,
@@ -226,7 +227,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
       dueDate: reminder.dueDate.add(const Duration(days: 1)),
       isCompleted: false,
     );
-    await _database.updateReminder(userId, tankId, snoozed);
+    await _database!.updateReminder(userId, tankId, snoozed);
     await _schedule(snoozed, notificationBody);
   }
 
@@ -242,7 +243,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
       builder: (_) => const AquariumReminderDialog(),
     );
     if (reminder == null || !context.mounted) return;
-    final saved = await _database.addReminder(userId, tankId, reminder);
+    final saved = await _database!.addReminder(userId, tankId, reminder);
     await _schedule(saved, notificationBody);
   }
 
@@ -267,7 +268,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
       isEnabled: existing.isEnabled,
     );
     try {
-      await _database.updateReminder(userId, tankId, updated);
+      await _database!.updateReminder(userId, tankId, updated);
       if (updated.isCompleted || !updated.isEnabled) {
         await LocalReminderService.instance.cancel(updated.notificationId());
       } else {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import '../aquarium_calculators_service.dart';
 import '../local_reminder_service.dart';
@@ -22,6 +21,7 @@ import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
+import '../utils/firebase_runtime.dart';
 
 String _journalTypeLabel(AppLocalizations l10n, JournalEntryType type) =>
     switch (type) {
@@ -219,7 +219,25 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         ),
       );
     }
-    final dashboardUserId = FirebaseAuth.instance.currentUser?.uid;
+    final dashboardUserId =
+        safeFirebaseCurrentUser('JournalAndRemindersScreen')?.uid;
+    if (dashboardUserId == null || dashboardUserId.isEmpty) {
+      return _JournalScaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off_outlined, size: 42),
+                const SizedBox(height: 12),
+                Text(l10n.firebaseGenericError, textAlign: TextAlign.center),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final dashboardRemindersStream = _remindersForDashboard(
       dashboardUserId,
       aquariumId,
