@@ -17,11 +17,13 @@ class FirestoreRemindersWidget extends StatefulWidget {
   const FirestoreRemindersWidget({
     this.compact = false,
     this.allowEditing = true,
+    this.onViewAll,
     super.key,
   });
 
   final bool compact;
   final bool allowEditing;
+  final VoidCallback? onViewAll;
 
   @override
   State<FirestoreRemindersWidget> createState() =>
@@ -151,15 +153,20 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                           ? (item) => _edit(context, userId, tankId, item)
                           : null,
                     ),
-                  if (widget.compact && pendingCount > 3)
+                  if (widget.compact &&
+                      (widget.onViewAll != null || pendingCount > 3))
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () => setState(
-                          () => _showAllCompactTasks = !_showAllCompactTasks,
-                        ),
+                        onPressed: widget.onViewAll ??
+                            () => setState(
+                              () => _showAllCompactTasks =
+                                  !_showAllCompactTasks,
+                            ),
                         child: Text(
-                          _showAllCompactTasks
+                          widget.onViewAll != null
+                              ? l10n.dashboardFullSchedule
+                              : _showAllCompactTasks
                               ? l10n.showFewerTasks
                               : l10n.showMoreTasks,
                         ),

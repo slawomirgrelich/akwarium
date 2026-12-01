@@ -31,7 +31,6 @@ import 'models/water_standards.dart';
 import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
-import 'models/tank_firestore_models.dart' show Tank;
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/calculators_screen.dart';
@@ -48,7 +47,6 @@ import 'screens/community_screen.dart';
 import 'screens/species_atlas_screen.dart';
 import 'services/auth_service.dart';
 import 'services/admin_service.dart';
-import 'services/database_service.dart';
 import 'services/firestore_service.dart';
 import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
@@ -66,7 +64,6 @@ import 'water_parameters_chart.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/firestore_reminders_widget.dart';
-import 'widgets/experience_mode_banner.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -612,46 +609,35 @@ class DashboardPage extends StatelessWidget {
         experienceMode.isInitialized &&
         isBeginner &&
         !experienceMode.beginnerGuideCompleted;
-    final showModeOnboarding =
-        experienceMode.isInitialized && !experienceMode.modeOnboardingCompleted;
     final activeAquarium = provider.selectedAquarium;
     if (activeAquarium == null || activeAquarium.id.trim().isEmpty) {
       return _PageContainer(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
-                eyebrow: 'AKWARYSTA PRO',
-                title: l10n.yourDashboard,
-                subtitle: l10n.dashboardSubtitle,
-              ),
-              const SizedBox(height: 24),
-              if (showModeOnboarding) ...[
-                const ExperienceModeOnboardingCard(),
-                const SizedBox(height: 16),
-              ],
+              const _DashboardHeader(),
+              const SizedBox(height: 18),
               if (showBeginnerGuide) ...[
-                _BeginnerGuideCard(
-                  aquariumExists: false,
-                  showWaterTests: showWaterTests,
-                  showSpeciesAtlas: showSpeciesAtlas,
-                  onDimensions: () => showCreateAquariumDialog(context),
-                  onWater: () => _showMessage(context, l10n.addAquariumToStart),
-                  onLighting: () =>
-                      _showMessage(context, l10n.addAquariumToStart),
-                  onPlants: () =>
-                      _showMessage(context, l10n.addAquariumToStart),
+                _DashboardSetupGuide(
+                  child: _BeginnerGuideCard(
+                    aquariumExists: false,
+                    showWaterTests: showWaterTests,
+                    showSpeciesAtlas: showSpeciesAtlas,
+                    onDimensions: () => showCreateAquariumDialog(context),
+                    onWater: () =>
+                        _showMessage(context, l10n.addAquariumToStart),
+                    onLighting: () =>
+                        _showMessage(context, l10n.addAquariumToStart),
+                    onPlants: () =>
+                        _showMessage(context, l10n.addAquariumToStart),
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
               ],
-              Text(l10n.dashboardNoAquarium, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => showCreateAquariumDialog(context),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.addNewAquarium),
+              _DashboardEmptyAquariumCard(
+                onAdd: () => showCreateAquariumDialog(context),
               ),
             ],
           ),
@@ -665,258 +651,104 @@ class DashboardPage extends StatelessWidget {
     final latestChange = provider.waterChanges.isEmpty
         ? null
         : provider.waterChanges.first;
-    final daysSinceChange = latestChange == null
-        ? 0
-        : DateTime.now().difference(latestChange.date).inDays;
-    final isWaterFresh = latestChange != null && daysSinceChange < 7;
+    final needsBasicSetup =
+        activeAquarium.lengthCm == null ||
+        activeAquarium.widthCm == null ||
+        activeAquarium.heightCm == null ||
+        (showWaterTests && latestTest == null);
     return _PageContainer(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            StreamBuilder<User?>(
-              stream: safeFirebaseUserChanges('DashboardPage'),
-              initialData: safeFirebaseCurrentUser('DashboardPage'),
-              builder: (context, userSnapshot) => _Header(
-                eyebrow: 'AKWARYSTA PRO',
-                title: l10n.yourDashboard,
-                subtitle: l10n.dashboardSubtitle,
-                greeting: _dashboardGreeting(
-                  userSnapshot.data ?? safeFirebaseCurrentUser('DashboardPage'),
-                  Localizations.localeOf(context).languageCode,
-                ),
-                action: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const TankSwitcher(),
-                    IconButton(
-                      tooltip: l10n.notifications,
-                      onPressed: context.read<ProAccessService>().isProUser
-                          ? () => Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RemindersScreen(),
-                              ),
-                            )
-                          : () =>
-                                _showMessage(context, l10n.noNewNotifications),
-                      icon: const Icon(Icons.notifications_none),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: () => Navigator.push<void>(
+            const _DashboardHeader(),
+            const SizedBox(height: 16),
+            _DashboardConditionCard(
+              aquarium: activeAquarium,
+              latestTest: latestTest,
+              latestChange: latestChange,
+              showWaterTests: showWaterTests,
+              onAddTest: () => Navigator.push<void>(
                 context,
-                MaterialPageRoute<void>(
+                MaterialPageRoute(builder: (_) => const WaterTestScreen()),
+              ),
+              onWaterChange: () => _showWaterChangeDialog(context),
+              onWaterAlerts: () {
+                final alerts = latestWaterAlerts(latestTest);
+                if (latestTest != null && alerts.isNotEmpty) {
+                  _showWaterAlertsSheet(context, latestTest, alerts);
+                }
+              },
+              onOpenAquarium: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
                   builder: (_) => const AquariumManagementScreen(),
                 ),
               ),
-              child: _DashboardTankCard(aquarium: activeAquarium),
             ),
-            if (isArchived) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.history),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(l10n.archivedHistoryNotice)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (showModeOnboarding) ...[
-              const ExperienceModeOnboardingCard(),
-              const SizedBox(height: 16),
-            ],
-            if (showBeginnerGuide && !isArchived) ...[
-              const SizedBox(height: 16),
-              _BeginnerGuideCard(
-                aquariumExists: true,
-                showWaterTests: showWaterTests,
-                showSpeciesAtlas: showSpeciesAtlas,
-                onDimensions: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => AddAquariumModal(initial: activeAquarium),
-                ),
-                onWater: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const WaterTestScreen(),
-                  ),
-                ),
-                onLighting: () => showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    scrollable: true,
-                    title: Text(l10n.beginnerStepLighting),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.beginnerStepLightingDescription),
-                        const SizedBox(height: 12),
-                        Text(l10n.plantLightingPowerNote),
-                      ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: Text(l10n.closeAction),
-                      ),
-                    ],
-                  ),
-                ),
-                onPlants: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => SpeciesAtlasScreen(
-                      tankId: activeAquarium.id,
-                      onCreateAquarium: () => showCreateAquariumDialog(context),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
             if (!isArchived) ...[
+              const SizedBox(height: 18),
+              _DashboardQuickActions(
+                showWaterTests: showWaterTests,
+                showAiScanner: context
+                    .watch<ModuleVisibilityController>()
+                    .isVisible(AppModule.aiScanner),
+                onTest: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const WaterTestScreen()),
+                ),
+                onWaterChange: () => _showWaterChangeDialog(context),
+                onFertilizing: () =>
+                    showFertilizingJournalEntryDialog(context),
+                onAiScanner: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AiScannerPage()),
+                ),
+              ),
+              const SizedBox(height: 18),
               FirestoreRemindersWidget(
                 compact: true,
-                allowEditing: context.watch<ProAccessService>().isProUser,
+                allowEditing: false,
+                onViewAll: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RemindersScreen()),
+                ),
               ),
-              const SizedBox(height: 20),
             ],
-            _SectionHeader(title: l10n.aquariumStatus),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (showWaterTests) ...[
-                  Expanded(
-                    child: _StatCard(
-                      icon: Icons.water_drop_outlined,
-                      label: l10n.lastTest,
-                      value: latestTest == null
-                          ? l10n.noData
-                          : _formatDate(latestTest.date),
-                      subtitle: latestTest == null
-                          ? l10n.addFirstTest
-                          : l10n.parametersCount(
-                              latestTest.measuredParametersCount,
-                            ),
-                      color: Colors.teal.shade700,
+            if (showBeginnerGuide && !isArchived && needsBasicSetup) ...[
+              const SizedBox(height: 16),
+              _DashboardSetupGuide(
+                child: _BeginnerGuideCard(
+                  aquariumExists: true,
+                  showWaterTests: showWaterTests,
+                  showSpeciesAtlas: showSpeciesAtlas,
+                  onDimensions: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AddAquariumModal(initial: activeAquarium),
+                  ),
+                  onWater: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WaterTestScreen()),
+                  ),
+                  onLighting: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AquariumManagementScreen(),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.sync,
-                    label: l10n.waterChange,
-                    value: l10n.daysCount(daysSinceChange),
-                    subtitle: isWaterFresh
-                        ? l10n.freshWater
-                        : l10n.timeForWaterChange,
-                    color: isWaterFresh ? Colors.green : Colors.orange,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (provider.waterChangesSyncFailed) ...[
-              Text(
-                l10n.waterChangesSyncFailed,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (isBeginner && showWaterTests)
-              Column(
-                children: [
-                  _BeginnerWaterSummary(
-                    test: latestTest,
-                    syncFailed: provider.waterTestsSyncFailed,
-                  ),
-                  const SizedBox(height: 12),
-                  const ExperienceModeBanner(),
-                ],
-              )
-            else if (!isBeginner && showWaterTests) ...[
-              _WaterStatusCard(
-                daysSinceChange: daysSinceChange,
-                isFresh: isWaterFresh,
-              ),
-              if (latestWaterAlerts(latestTest) case final alerts
-                  when alerts.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _WaterAlertCard(test: latestTest!, alerts: alerts),
-              ],
-              const SizedBox(height: 24),
-              _SectionHeader(title: l10n.recentParameters),
-              const SizedBox(height: 12),
-              WaterParametersCard(test: latestTest),
-              if (provider.waterTestsSyncFailed) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.waterTestsSyncFailed,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 16),
-              const WaterParametersChart(),
-            ],
-            if (!isArchived) ...[
-              const SizedBox(height: 24),
-              _SectionHeader(title: l10n.quickActions),
-              const SizedBox(height: 12),
-              if (showWaterTests) ...[
-                _ActionTile(
-                  icon: Icons.science_outlined,
-                  title: l10n.enterWaterTest,
-                  subtitle: l10n.saveTankParameters,
-                  accent: true,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const WaterTestScreen(),
+                  onPlants: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SpeciesAtlasScreen(
+                        tankId: activeAquarium.id,
+                        onCreateAquarium: () =>
+                            showCreateAquariumDialog(context),
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-              ],
-              _ActionTile(
-                icon: Icons.water_drop_outlined,
-                title: l10n.addWaterChange,
-                subtitle: l10n.saveVolumeAndNote,
-                accent: true,
-                onTap: () => _showWaterChangeDialog(context),
-              ),
-              const SizedBox(height: 10),
-              _ActionTile(
-                icon: Icons.eco_outlined,
-                title: l10n.quickFertilizing,
-                subtitle: l10n.quickFertilizingSubtitle,
-                accent: true,
-                onTap: () => showFertilizingJournalEntryDialog(context),
-              ),
-              const SizedBox(height: 10),
-              _ActionTile(
-                icon: Icons.history,
-                title: l10n.repeatLastFertilizing,
-                subtitle: l10n.repeatLastFertilizingSubtitle,
-                onTap: () => showFertilizingJournalEntryDialog(
-                  context,
-                  repeatLast: true,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 24),
             ],
           ],
         ),
@@ -1064,6 +896,446 @@ class DashboardPage extends StatelessWidget {
 
   void _showMessage(BuildContext context, String message) {
     context.showAppSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _DashboardHeader extends StatelessWidget {
+  const _DashboardHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return StreamBuilder<User?>(
+      stream: safeFirebaseUserChanges('DashboardHeader'),
+      initialData: safeFirebaseCurrentUser('DashboardHeader'),
+      builder: (context, snapshot) {
+        final user = snapshot.data ?? safeFirebaseCurrentUser('DashboardHeader');
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _dashboardGreeting(user, languageCode),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        l10n.yourDashboard,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: l10n.notifications,
+                  onPressed: context.read<ProAccessService>().isProUser
+                      ? () => Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RemindersScreen(),
+                          ),
+                        )
+                      : () => context.showAppSnackBar(
+                          SnackBar(content: Text(l10n.noNewNotifications)),
+                        ),
+                  icon: const Icon(Icons.notifications_none),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const TankSwitcher(),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DashboardEmptyAquariumCard extends StatelessWidget {
+  const _DashboardEmptyAquariumCard({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: const Color(0xFF14B8A6).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: const Icon(
+                Icons.water_drop_outlined,
+                color: Color(0xFF22D3EE),
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              l10n.dashboardNoAquarium,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFCBD5E1)),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addNewAquarium),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardConditionCard extends StatelessWidget {
+  const _DashboardConditionCard({
+    required this.aquarium,
+    required this.latestTest,
+    required this.latestChange,
+    required this.showWaterTests,
+    required this.onAddTest,
+    required this.onWaterChange,
+    required this.onWaterAlerts,
+    required this.onOpenAquarium,
+  });
+
+  final models.AquariumProfile aquarium;
+  final models.WaterTest? latestTest;
+  final models.WaterChange? latestChange;
+  final bool showWaterTests;
+  final VoidCallback onAddTest;
+  final VoidCallback onWaterChange;
+  final VoidCallback onWaterAlerts;
+  final VoidCallback onOpenAquarium;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final alerts = showWaterTests
+        ? latestWaterAlerts(latestTest)
+        : const <WaterAssessment>[];
+    final daysSinceChange = latestChange == null
+        ? null
+        : DateTime.now().difference(latestChange!.date).inDays;
+    final priority = aquarium.isArchived
+        ? (
+            icon: Icons.inventory_2_outlined,
+            color: const Color(0xFF94A3B8),
+            title: l10n.archivedHistoryNotice,
+            message: l10n.openAquariumDetailsAction,
+            action: l10n.openManagement,
+            onTap: onOpenAquarium,
+          )
+        : showWaterTests && latestTest == null
+        ? (
+            icon: Icons.science_outlined,
+            color: const Color(0xFF22D3EE),
+            title: l10n.dashboardPriorityNoTest,
+            message: l10n.dashboardPriorityNoTestDescription,
+            action: l10n.addFirstTest,
+            onTap: onAddTest,
+          )
+        : alerts.isNotEmpty
+        ? (
+            icon: Icons.warning_amber_rounded,
+            color: Colors.orange.shade700,
+            title: waterAssessmentLabel(l10n, alerts.first),
+            message: waterAssessmentMessage(l10n, alerts.first),
+            action: l10n.dashboardReviewAction,
+            onTap: onWaterAlerts,
+          )
+        : daysSinceChange == null || daysSinceChange >= 7
+        ? (
+            icon: Icons.water_drop_outlined,
+            color: const Color(0xFF14B8A6),
+            title: l10n.waterChange,
+            message: l10n.scheduleNextChange,
+            action: l10n.addWaterChange,
+            onTap: onWaterChange,
+          )
+        : (
+            icon: Icons.verified_outlined,
+            color: const Color(0xFF14B8A6),
+            title: l10n.dashboardAllGood,
+            message: l10n.dashboardAllGoodDescription,
+            action: l10n.openManagement,
+            onTap: onOpenAquarium,
+          );
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B1F2C),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF112938),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.water,
+                  color: Color(0xFF22D3EE),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      aquarium.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${l10n.netVolumeShort(aquarium.volumeNetLiters.round())} · '
+                      '${tankTypeLabel(l10n, aquarium.type)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFCBD5E1),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.openManagement,
+                onPressed: onOpenAquarium,
+                icon: const Icon(Icons.chevron_right, color: Colors.white70),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF112938),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: priority.color.withValues(alpha: 0.24)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(priority.icon, color: priority.color, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        priority.title,
+                        style: TextStyle(
+                          color: priority.color,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        priority.message,
+                        style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: priority.onTap,
+            icon: const Icon(Icons.bolt_outlined, size: 19),
+            label: Text(priority.action),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardQuickActions extends StatelessWidget {
+  const _DashboardQuickActions({
+    required this.showWaterTests,
+    required this.showAiScanner,
+    required this.onTest,
+    required this.onWaterChange,
+    required this.onFertilizing,
+    required this.onAiScanner,
+  });
+
+  final bool showWaterTests;
+  final bool showAiScanner;
+  final VoidCallback onTest;
+  final VoidCallback onWaterChange;
+  final VoidCallback onFertilizing;
+  final VoidCallback onAiScanner;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final actions = <(IconData, String, VoidCallback)>[
+      if (showWaterTests)
+        (Icons.science_outlined, l10n.dashboardQuickMeasure, onTest),
+      (Icons.water_drop_outlined, l10n.dashboardQuickWaterChange, onWaterChange),
+      (Icons.eco_outlined, l10n.quickFertilizing, onFertilizing),
+      if (showAiScanner)
+        (Icons.auto_awesome_outlined, l10n.dashboardQuickAi, onAiScanner),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(title: l10n.quickActions),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 520 ? 4 : 2;
+            return GridView.count(
+              crossAxisCount: columns,
+              mainAxisExtent: 82,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (final action in actions)
+                  _DashboardQuickAction(
+                    icon: action.$1,
+                    label: action.$2,
+                    onTap: action.$3,
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _DashboardQuickAction extends StatelessWidget {
+  const _DashboardQuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF0B1F2C),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: const Color(0xFF22D3EE), size: 24),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardSetupGuide extends StatelessWidget {
+  const _DashboardSetupGuide({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: false,
+        leading: const Icon(Icons.school_outlined, color: Color(0xFF14B8A6)),
+        title: Text(
+          l10n.dashboardSetupGuideTitle,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          l10n.dashboardSetupGuideSubtitle,
+          style: const TextStyle(fontSize: 12),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [child],
+      ),
+    );
   }
 }
 
@@ -1241,77 +1513,6 @@ class _BeginnerGuideCardState extends State<_BeginnerGuideCard> {
         );
       }
     }
-  }
-}
-
-class _BeginnerWaterSummary extends StatelessWidget {
-  const _BeginnerWaterSummary({required this.test, required this.syncFailed});
-
-  final models.WaterTest? test;
-  final bool syncFailed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final alerts = latestWaterAlerts(test);
-    final alert = alerts.firstOrNull;
-    final message = test == null
-        ? l10n.beginnerWaterStatusNoData
-        : alert == null
-        ? l10n.beginnerWaterStatusGood
-        : l10n.beginnerWaterStatusNeedsAttention;
-    final color = alert == null
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.tertiary;
-    final content = Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            alert == null ? Icons.water_drop_outlined : Icons.info_outline,
-            color: color,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.aquariumStatus,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(message),
-                if (test?.co2 case final value?) ...[
-                  const SizedBox(height: 8),
-                  Text('${l10n.co2Label}: ${value.toStringAsFixed(1)} mg/L'),
-                ],
-                if (syncFailed) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.waterTestsSyncFailed,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    return Card(
-      clipBehavior: alerts.isEmpty ? Clip.none : Clip.antiAlias,
-      child: alerts.isEmpty
-          ? content
-          : InkWell(
-              onTap: () => _showWaterAlertsSheet(context, test!, alerts),
-              child: content,
-            ),
-    );
   }
 }
 
@@ -3047,15 +3248,11 @@ class _Header extends StatelessWidget {
     required this.eyebrow,
     required this.title,
     required this.subtitle,
-    this.greeting,
-    this.action,
   });
 
   final String eyebrow;
   final String title;
   final String subtitle;
-  final String? greeting;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -3065,26 +3262,6 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (greeting != null || action != null)
-            Row(
-              children: [
-                if (greeting != null)
-                  Expanded(
-                    child: Text(
-                      greeting!,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                ...?(action == null ? null : <Widget>[action!]),
-              ],
-            ),
-          if (greeting != null || action != null) const SizedBox(height: 12),
           Text(
             eyebrow,
             style: TextStyle(
@@ -3135,115 +3312,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _AquariumCard extends StatelessWidget {
-  const _AquariumCard({required this.aquarium, this.imageUrl});
-
-  final models.AquariumProfile aquarium;
-  final String? imageUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2800695C),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: imageUrl == null || imageUrl!.isEmpty
-                ? Container(
-                    padding: const EdgeInsets.all(13),
-                    color: theme.colorScheme.primary.withAlpha(35),
-                    child: Icon(
-                      Icons.water,
-                      color: theme.colorScheme.primary,
-                      size: 28,
-                    ),
-                  )
-                : Image.network(
-                    imageUrl!,
-                    width: 66,
-                    height: 66,
-                    fit: BoxFit.cover,
-                  ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  aquarium.name,
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '${l10n.litersCount(aquarium.volumeNetLiters.round())} · ${tankTypeLabel(l10n, aquarium.type)}',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.daysCount(aquarium.ageInDays),
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardTankCard extends StatelessWidget {
-  const _DashboardTankCard({required this.aquarium});
-
-  final models.AquariumProfile aquarium;
-
-  @override
-  Widget build(BuildContext context) {
-    final userId = safeFirebaseCurrentUser('DashboardTankCard')?.uid;
-    if (userId == null || userId.trim().isEmpty) {
-      return _AquariumCard(aquarium: aquarium);
-    }
-    return StreamBuilder<List<Tank>>(
-      stream: DatabaseService().getTanksStream(userId),
-      builder: (context, snapshot) {
-        final tank = snapshot.data
-            ?.where((item) => item.id == aquarium.id)
-            .firstOrNull;
-        return _AquariumCard(
-          aquarium: aquarium,
-          imageUrl: tank?.effectiveCoverPhotoUrl,
-        );
-      },
-    );
-  }
-}
-
 String _dashboardGreeting(User? user, String languageCode) {
   final displayName = user?.displayName?.trim();
   final emailName = user?.email?.split('@').first.trim();
@@ -3254,103 +3322,6 @@ String _dashboardGreeting(User? user, String languageCode) {
       : null;
   if (name == null) return languageCode == 'pl' ? 'Cześć! 👋' : 'Hello! 👋';
   return languageCode == 'pl' ? 'Cześć, $name! 👋' : 'Hello, $name! 👋';
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.subtitle,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final String subtitle;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color),
-            const SizedBox(height: 14),
-            Text(
-              label,
-              style: TextStyle(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WaterStatusCard extends StatelessWidget {
-  const _WaterStatusCard({
-    required this.daysSinceChange,
-    required this.isFresh,
-  });
-
-  final int daysSinceChange;
-  final bool isFresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final color = isFresh ? Colors.green.shade700 : Colors.orange.shade800;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withAlpha(70)),
-      ),
-      child: Row(
-        children: [
-          Icon(isFresh ? Icons.check_circle : Icons.schedule, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              isFresh
-                  ? l10n.freshWaterLastChange(daysSinceChange)
-                  : l10n.scheduleNextChange,
-              style: TextStyle(color: color, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class WaterParametersCard extends StatelessWidget {
@@ -3406,83 +3377,6 @@ class WaterParametersCard extends StatelessWidget {
                       ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _WaterAlertCard extends StatelessWidget {
-  const _WaterAlertCard({required this.test, required this.alerts});
-
-  final models.WaterTest test;
-  final List<WaterAssessment> alerts;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final alert = alerts.first;
-    final isCritical = alert.status == WaterStatus.critical;
-    final color = isCritical ? Colors.red.shade700 : Colors.orange.shade800;
-    final parameter = alert.parameter;
-    final value = parameter == null ? null : waterValue(test, parameter);
-    final valuePrecision = switch (parameter) {
-      WaterParameter.nh3Nh4 => 3,
-      WaterParameter.no2 => 2,
-      WaterParameter.tds => 0,
-      _ => 1,
-    };
-    final unit = parameter == null ? '' : waterStandards[parameter]!.unit;
-    final valueDescription = value == null
-        ? ''
-        : ' (${value.toStringAsFixed(valuePrecision)}${unit.isEmpty ? '' : ' $unit'})';
-
-    return Material(
-      color: color.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _showWaterAlertsSheet(context, test, alerts),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: color.withValues(alpha: 0.55)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.warning_amber_rounded, color: color),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${waterAssessmentLabel(l10n, alert)}: '
-                      '${waterAssessmentMessage(l10n, alert)}$valueDescription',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (alerts.length > 1) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.additionalWaterAlerts(alerts.length - 1),
-                        style: TextStyle(color: color),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -3765,52 +3659,6 @@ class _WaterDetailLine extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.accent = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: accent
-              ? Colors.teal.shade700
-              : const Color(0xFFE1F2EF),
-          foregroundColor: accent ? Colors.white : Colors.teal.shade800,
-          child: Icon(icon),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: accent ? const Color(0xFF00695C) : null,
-          ),
-        ),
-        subtitle: Text(subtitle),
-        trailing: Icon(
-          accent ? Icons.add_circle_outline : Icons.arrow_forward_ios,
-          size: accent ? 26 : 16,
-          color: accent ? Colors.teal.shade700 : null,
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
 }
 
 class _JournalCard extends StatelessWidget {
@@ -4864,12 +4712,6 @@ class _AquariumPickerSheetState extends State<_AquariumPickerSheet> {
 // ===========================
 // FORMATOWANIE DAT
 // ===========================
-
-String _formatDate(DateTime date) {
-  final day = date.day.toString().padLeft(2, '0');
-  final month = date.month.toString().padLeft(2, '0');
-  return '$day.$month.${date.year}';
-}
 
 String _formatDateTime(DateTime date) {
   final day = date.day.toString().padLeft(2, '0');

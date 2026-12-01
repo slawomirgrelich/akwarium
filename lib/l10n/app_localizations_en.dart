@@ -272,6 +272,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickActions => 'Quick actions';
 
   @override
+  String get dashboardQuickMeasure => 'Measure';
+
+  @override
+  String get dashboardQuickWaterChange => 'Water change';
+
+  @override
+  String get dashboardQuickAi => 'AI scanner';
+
+  @override
+  String get dashboardFullSchedule => 'Full schedule';
+
+  @override
+  String get dashboardAllGood => 'Priorities under control';
+
+  @override
+  String get dashboardAllGoodDescription =>
+      'Basic care is up to date. Continue your regular aquarium routine.';
+
+  @override
+  String get dashboardPriorityNoTest => 'Add the first measurement';
+
+  @override
+  String get dashboardPriorityNoTestDescription =>
+      'Current parameters are needed to assess the aquarium condition.';
+
+  @override
+  String get dashboardReviewAction => 'Review parameters';
+
+  @override
+  String get dashboardSetupGuideTitle => 'Complete basic setup';
+
+  @override
+  String get dashboardSetupGuideSubtitle =>
+      'Expand to complete a few aquarium setup steps.';
+
+  @override
+  String get openAquariumDetailsAction => 'Open aquarium details';
+
+  @override
   String get enterWaterTest => 'Enter water test results';
 
   @override

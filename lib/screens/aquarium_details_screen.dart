@@ -250,8 +250,7 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
                   const SizedBox(height: 16),
                   ReportRangeSelector(
                     selectedDays: selected,
-                    onSelected: (days) =>
-                        setDialogState(() => selected = days),
+                    onSelected: (days) => setDialogState(() => selected = days),
                   ),
                 ],
               ),
@@ -303,7 +302,6 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
         );
       }
     }
-
   }
 
   String _errorMessage(Object error) {
@@ -418,8 +416,9 @@ class _ReportRangeOption extends StatelessWidget {
                       softWrap: false,
                       style: TextStyle(
                         color: colors.onSurface,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                   ),

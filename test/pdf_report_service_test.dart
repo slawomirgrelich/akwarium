@@ -147,9 +147,13 @@ void main() {
     expect(polish.localizedAquariumType('planted'), 'Roślinne / holenderskie');
     expect(polish.localizedAquariumType('biotope'), 'Biotopowe');
     expect(polish.localizedAquariumType('shrimp'), 'Krewetkarium');
+    expect(polish.localizedAquariumType('brackish'), 'Słonawowodne');
+    expect(polish.localizedAquariumType('unrecognized_type'), 'Inne');
     expect(english.localizedAquariumType('freshwater'), 'Freshwater');
     expect(english.localizedAquariumType('marine'), 'Marine');
     expect(english.localizedAquariumType('planted'), 'Planted / Dutch');
+    expect(english.localizedAquariumType('brackish'), 'Brackish');
+    expect(english.localizedAquariumType('unrecognized_type'), 'Other');
   });
 
   testWidgets('report range selector keeps full labels on compact widths', (

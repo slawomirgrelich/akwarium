@@ -641,6 +641,11 @@ class PdfReportLabels {
 
   String localizedAquariumType(String value) {
     final normalized = value.trim().toLowerCase();
+    if (normalized.contains('brackish') ||
+        normalized.contains('slonaw') ||
+        normalized.contains('słonaw')) {
+      return polish ? 'Słonawowodne' : 'Brackish';
+    }
     if (normalized.contains('marine') ||
         normalized.contains('salt') ||
         normalized.contains('morsk')) {
@@ -655,6 +660,14 @@ class PdfReportLabels {
     if (normalized.contains('biotope') || normalized.contains('biotop')) {
       return polish ? 'Biotopowe' : 'Biotope';
     }
-    return polish ? 'Słodkowodne' : 'Freshwater';
+    if (normalized.isEmpty) return polish ? 'Inne' : 'Other';
+    if (normalized.contains('freshwater') ||
+        normalized.contains('fresh water') ||
+        normalized.contains('tropikal') ||
+        normalized.contains('słodkow') ||
+        normalized.contains('slodkow')) {
+      return polish ? 'Słodkowodne' : 'Freshwater';
+    }
+    return polish ? 'Inne' : 'Other';
   }
 }

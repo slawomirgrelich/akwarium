@@ -271,6 +271,45 @@ class AppLocalizationsPl extends AppLocalizations {
   String get quickActions => 'Szybkie akcje';
 
   @override
+  String get dashboardQuickMeasure => 'Pomiar';
+
+  @override
+  String get dashboardQuickWaterChange => 'Podmiana';
+
+  @override
+  String get dashboardQuickAi => 'Skaner AI';
+
+  @override
+  String get dashboardFullSchedule => 'Pełny harmonogram';
+
+  @override
+  String get dashboardAllGood => 'Priorytety pod kontrolą';
+
+  @override
+  String get dashboardAllGoodDescription =>
+      'Podstawowe czynności są aktualne. Możesz kontynuować regularną obsługę zbiornika.';
+
+  @override
+  String get dashboardPriorityNoTest => 'Dodaj pierwszy pomiar';
+
+  @override
+  String get dashboardPriorityNoTestDescription =>
+      'Brakuje aktualnych parametrów do oceny kondycji zbiornika.';
+
+  @override
+  String get dashboardReviewAction => 'Sprawdź parametry';
+
+  @override
+  String get dashboardSetupGuideTitle => 'Uzupełnij podstawową konfigurację';
+
+  @override
+  String get dashboardSetupGuideSubtitle =>
+      'Rozwiń, aby przejść przez krótkie kroki konfiguracji akwarium.';
+
+  @override
+  String get openAquariumDetailsAction => 'Otwórz dane zbiornika';
+
+  @override
   String get enterWaterTest => 'Wpisz wyniki testu wody';
 
   @override

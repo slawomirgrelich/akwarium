@@ -572,6 +572,78 @@ abstract class AppLocalizations {
   /// **'Szybkie akcje'**
   String get quickActions;
 
+  /// No description provided for @dashboardQuickMeasure.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomiar'**
+  String get dashboardQuickMeasure;
+
+  /// No description provided for @dashboardQuickWaterChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana'**
+  String get dashboardQuickWaterChange;
+
+  /// No description provided for @dashboardQuickAi.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skaner AI'**
+  String get dashboardQuickAi;
+
+  /// No description provided for @dashboardFullSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełny harmonogram'**
+  String get dashboardFullSchedule;
+
+  /// No description provided for @dashboardAllGood.
+  ///
+  /// In pl, this message translates to:
+  /// **'Priorytety pod kontrolą'**
+  String get dashboardAllGood;
+
+  /// No description provided for @dashboardAllGoodDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podstawowe czynności są aktualne. Możesz kontynuować regularną obsługę zbiornika.'**
+  String get dashboardAllGoodDescription;
+
+  /// No description provided for @dashboardPriorityNoTest.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj pierwszy pomiar'**
+  String get dashboardPriorityNoTest;
+
+  /// No description provided for @dashboardPriorityNoTestDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brakuje aktualnych parametrów do oceny kondycji zbiornika.'**
+  String get dashboardPriorityNoTestDescription;
+
+  /// No description provided for @dashboardReviewAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź parametry'**
+  String get dashboardReviewAction;
+
+  /// No description provided for @dashboardSetupGuideTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzupełnij podstawową konfigurację'**
+  String get dashboardSetupGuideTitle;
+
+  /// No description provided for @dashboardSetupGuideSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozwiń, aby przejść przez krótkie kroki konfiguracji akwarium.'**
+  String get dashboardSetupGuideSubtitle;
+
+  /// No description provided for @openAquariumDetailsAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz dane zbiornika'**
+  String get openAquariumDetailsAction;
+
   /// No description provided for @enterWaterTest.
   ///
   /// In pl, this message translates to:
