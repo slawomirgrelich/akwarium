@@ -300,40 +300,59 @@ export const analyzeAquariumImage = onCall({
     : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
         languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
       }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: decodedImage.toString('base64'),
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: decodedImage.toString('base64'),
+                  },
                 },
-              },
-            ],
-          }],
-          generationConfig: {
-            response_mime_type: 'application/json',
-            temperature: 0.2,
-          },
-        }),
-      },
-    );
-  } catch (error) {
-    console.error('analyzeAquariumImage: Gemini network request failed.', {
-      model: GEMINI_MODEL,
-      error,
-    });
+              ],
+            }],
+            generationConfig: {
+              response_mime_type: 'application/json',
+              temperature: 0.2,
+            },
+          }),
+        },
+      );
+    } catch (error) {
+      console.error('analyzeAquariumImage: Gemini network request failed.', {
+        model: GEMINI_MODEL,
+        attempt: attempt + 1,
+        error,
+      });
+      throw new HttpsError(
+        'unavailable',
+        'Could not connect to Gemini.',
+        { model: GEMINI_MODEL },
+      );
+    }
+    if (response.status === 503 && attempt === 0) {
+      console.warn('analyzeAquariumImage: Gemini overloaded; retrying once.', {
+        model: GEMINI_MODEL,
+        attempt: attempt + 1,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      continue;
+    }
+    break;
+  }
+  if (!response) {
     throw new HttpsError(
       'unavailable',
-      'Could not connect to Gemini.',
+      'Gemini did not return a response.',
       { model: GEMINI_MODEL },
     );
   }
@@ -346,7 +365,7 @@ export const analyzeAquariumImage = onCall({
       providerError,
     });
     throw new HttpsError(
-      response.status === 429
+      response.status === 429 || response.status === 503
         ? 'resource-exhausted'
         : response.status === 404
           ? 'failed-precondition'
@@ -355,7 +374,7 @@ export const analyzeAquariumImage = onCall({
             : response.status === 401 || response.status === 403
               ? 'failed-precondition'
               : response.status >= 500
-                ? 'unavailable'
+                  ? 'unavailable'
                 : 'internal',
       `Gemini request failed with status ${response.status}.`,
       {

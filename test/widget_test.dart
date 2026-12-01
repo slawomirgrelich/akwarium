@@ -6,8 +6,16 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:akwarium/main.dart';
+import 'package:akwarium/l10n/app_localizations.dart';
+import 'package:akwarium/models/aquarium_model.dart';
+import 'package:akwarium/services/experience_mode_controller.dart';
+import 'package:akwarium/services/module_visibility_controller.dart';
+import 'package:akwarium/services/pro_access_service.dart';
 
 void main() {
   testWidgets('pokazuje ekran logowania bez aktywnej sesji', (
@@ -29,5 +37,45 @@ void main() {
 
     expect(find.text('Wpisz adres e-mail.'), findsOneWidget);
     expect(find.text('Hasło musi mieć co najmniej 6 znaków.'), findsOneWidget);
+  });
+
+  testWidgets('main shell renders a solid dark dashboard without offstage pages', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) =>
+                ProAccessService(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                ExperienceModeController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                ModuleVisibilityController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(create: (_) => AquariumProvider()),
+        ],
+        child: const MaterialApp(
+          locale: Locale('pl'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MainShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Twój pulpit'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(scaffold.backgroundColor, const Color(0xFF04131C));
   });
 }

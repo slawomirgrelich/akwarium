@@ -132,6 +132,7 @@ enum AiDiagnosisFailure {
   network,
   timeout,
   overloaded,
+  serviceUnavailable,
   invalidResponse,
   requestFailed,
   invalidImage,
@@ -459,12 +460,19 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
     if (functions == null) {
       throw const AiDiagnosisException(AiDiagnosisFailure.unavailable);
     }
-    final result = await functions.httpsCallable('analyzeAquariumImage').call({
+    final result = await functions
+        .httpsCallable(
+          'analyzeAquariumImage',
+          options: HttpsCallableOptions(
+            timeout: const Duration(seconds: 100),
+          ),
+        )
+        .call({
       'imageBase64': base64Encode(imageBytes),
       'mimeType': mimeType,
       'languageCode': languageCode,
-      'mode': mode,
-    });
+          'mode': mode,
+        });
     if (result.data is! Map) {
       throw const AiDiagnosisException(AiDiagnosisFailure.invalidResponse);
     }
@@ -496,7 +504,10 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
       'invalid-argument' => AiDiagnosisFailure.invalidImage,
       'internal' => AiDiagnosisFailure.requestFailed,
       'deadline-exceeded' => AiDiagnosisFailure.timeout,
-      'unavailable' => AiDiagnosisFailure.network,
+      'unavailable' =>
+        providerStatus is num
+            ? AiDiagnosisFailure.serviceUnavailable
+            : AiDiagnosisFailure.network,
       _ => AiDiagnosisFailure.requestFailed,
     };
   }

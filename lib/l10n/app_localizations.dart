@@ -7351,6 +7351,12 @@ abstract class AppLocalizations {
   /// **'Usługa AI jest chwilowo zajęta. Spróbuj ponownie za chwilę.'**
   String get scannerServiceBusy;
 
+  /// No description provided for @scannerServiceUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usługa AI odpowiadała, ale jest chwilowo niedostępna. Spróbuj ponownie za chwilę.'**
+  String get scannerServiceUnavailable;
+
   /// No description provided for @scannerInvalidResponse.
   ///
   /// In pl, this message translates to:

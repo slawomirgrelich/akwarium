@@ -148,6 +148,25 @@ void main() {
     service.close();
   });
 
+  test('callable model overload is not reported as an internet failure', () {
+    expect(
+      AiScannerService.failureForFunctionsError('resource-exhausted', const {
+        'providerStatus': 503,
+      }),
+      AiDiagnosisFailure.overloaded,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('unavailable', const {
+        'providerStatus': 500,
+      }),
+      AiDiagnosisFailure.serviceUnavailable,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('unavailable', null),
+      AiDiagnosisFailure.network,
+    );
+  });
+
   test('classifies backend configuration and provider errors precisely', () {
     expect(
       AiScannerService.failureForFunctionsError('failed-precondition', const {

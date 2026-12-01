@@ -1311,6 +1311,7 @@
   ,"scannerApiKeyInvalid": "The AI service is temporarily unavailable. Please try again later."
   ,"scannerNetworkFailure": "Could not connect to the AI service. Check your internet connection and try again."
   ,"scannerServiceBusy": "The AI service is temporarily busy. Please try again shortly."
+  ,"scannerServiceUnavailable": "The AI service responded but is temporarily unavailable. Please try again shortly."
   ,"scannerInvalidResponse": "The AI service returned an unreadable result. Try a clearer photo."
   ,"scannerRequestFailure": "The AI request failed. Please try again."
   ,"scannerUnexpectedFailure": "An unexpected error occurred while analyzing the photo."

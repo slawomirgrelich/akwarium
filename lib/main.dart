@@ -70,26 +70,71 @@ import 'widgets/experience_mode_banner.dart';
 import 'package:akwarium/utils/app_snackbar.dart';
 
 Future<void> main() async {
+  debugPrint('[STARTUP] Dart entry reached before binding initialization.');
   WidgetsFlutterBinding.ensureInitialized();
+  debugPrint('[STARTUP] Widgets binding initialized.');
   _configureImagePicker();
 
-  final bootstrap = await _Bootstrap.bootstrap();
-  runApp(
-    AkwarystaProApp(
-      firebaseReady: bootstrap.firebaseReady,
-      proPreferences: bootstrap.preferences,
-    ),
+  final bootstrap = _Bootstrap.bootstrap();
+  debugPrint('[STARTUP] Scheduling first Flutter frame.');
+  runApp(_StartupGate(bootstrap: bootstrap));
+  debugPrint(
+    '[STARTUP] runApp() returned; initial Flutter widget is attached.',
   );
 
   unawaited(
-    LocalReminderService.instance
-        .initialize()
-        .timeout(const Duration(seconds: 8))
+    bootstrap
+        .then((_) => LocalReminderService.instance.initialize())
+        .timeout(const Duration(seconds: 12))
         .catchError((Object error, StackTrace stackTrace) {
           debugPrint('Background reminder initialization failed: $error');
           debugPrintStack(stackTrace: stackTrace);
         }),
   );
+}
+
+class _StartupGate extends StatelessWidget {
+  const _StartupGate({required this.bootstrap});
+
+  final Future<_Bootstrap> bootstrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_Bootstrap>(
+      future: bootstrap,
+      builder: (context, snapshot) {
+        if (snapshot.hasData) {
+          final result = snapshot.data!;
+          debugPrint(
+            '[STARTUP] Bootstrap complete; firebaseReady='
+            '${result.firebaseReady}. Rendering app.',
+          );
+          return AkwarystaProApp(
+            firebaseReady: result.firebaseReady,
+            proPreferences: result.preferences,
+          );
+        }
+        if (snapshot.hasError) {
+          debugPrint(
+            '[STARTUP] Bootstrap produced an unexpected error; '
+            'rendering fallback app: ${snapshot.error}',
+          );
+          return const AkwarystaProApp(firebaseReady: false);
+        }
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark,
+          darkTheme: AppTheme.dark,
+          home: const Scaffold(
+            backgroundColor: Color(0xFF04131C),
+            body: Center(
+              child: CircularProgressIndicator(color: Color(0xFF14B8A6)),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 void _configureImagePicker() {
@@ -107,10 +152,7 @@ void _configureImagePicker() {
 }
 
 class _Bootstrap {
-  const _Bootstrap({
-    required this.firebaseReady,
-    required this.preferences,
-  });
+  const _Bootstrap({required this.firebaseReady, required this.preferences});
 
   final bool firebaseReady;
   final SharedPreferences? preferences;
@@ -135,14 +177,15 @@ class _Bootstrap {
 
   static Future<bool> _initializeFirebase() async {
     try {
-      final initialization = Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      ).then((_) {
-        FirebaseFirestore.instance.settings = const Settings(
-          persistenceEnabled: true,
-        );
-        UserActivityService.instance.initialize();
-      });
+      final initialization =
+          Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          ).then((_) {
+            FirebaseFirestore.instance.settings = const Settings(
+              persistenceEnabled: true,
+            );
+            UserActivityService.instance.initialize();
+          });
       await initialization.timeout(_serviceTimeout);
       return true;
     } on TimeoutException {
@@ -373,20 +416,32 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final pages = [
-      const DashboardPage(),
-      const JournalAndRemindersScreen(),
-      const ToolsPage(),
-      const ProfilePage(),
-    ];
+    final page = switch (_currentIndex) {
+      0 => const DashboardPage(),
+      1 => const JournalAndRemindersScreen(),
+      2 => const ToolsPage(),
+      _ => const ProfilePage(),
+    };
 
     return Scaffold(
+      backgroundColor: const Color(0xFF04131C),
       body: DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).scaffoldBackgroundColor
+              : const Color(0xFF04131C),
         ),
-        child: SizedBox.expand(
-          child: IndexedStack(index: _currentIndex, children: pages),
+        child: Material(
+          color: Colors.transparent,
+          child: SizedBox.expand(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: KeyedSubtree(
+                key: ValueKey(_currentIndex),
+                child: page,
+              ),
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: DecoratedBox(
@@ -644,8 +699,7 @@ class DashboardPage extends StatelessWidget {
             if (!isArchived) ...[
               FirestoreRemindersWidget(
                 compact: true,
-                allowEditing:
-                    context.watch<ProAccessService>().isProUser,
+                allowEditing: context.watch<ProAccessService>().isProUser,
               ),
               const SizedBox(height: 20),
             ],
@@ -2089,10 +2143,10 @@ class _AiScannerPageState extends State<AiScannerPage> {
         minimum: const EdgeInsets.only(top: 8),
         child: _PageContainer(
           child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: state == _AiScannerState.locked
-              ? _buildLocked(context, l10n)
-              : _buildScanner(context, l10n, state),
+            duration: const Duration(milliseconds: 220),
+            child: state == _AiScannerState.locked
+                ? _buildLocked(context, l10n)
+                : _buildScanner(context, l10n, state),
           ),
         ),
       ),
@@ -2441,11 +2495,11 @@ String _localizedAiScannerFailure(
   AiDiagnosisFailure.authenticationRequired =>
     l10n.scannerAuthenticationRequired,
   AiDiagnosisFailure.proRequired => l10n.scannerProRequired,
-  AiDiagnosisFailure.backendConfiguration =>
-    l10n.scannerBackendConfiguration,
+  AiDiagnosisFailure.backendConfiguration => l10n.scannerBackendConfiguration,
   AiDiagnosisFailure.network => l10n.scannerNetworkFailure,
   AiDiagnosisFailure.timeout => l10n.scannerAnalysisTimeout,
   AiDiagnosisFailure.overloaded => l10n.scannerServiceBusy,
+  AiDiagnosisFailure.serviceUnavailable => l10n.scannerServiceUnavailable,
   AiDiagnosisFailure.invalidResponse => l10n.scannerInvalidResponse,
   AiDiagnosisFailure.requestFailed => l10n.scannerRequestFailure,
   AiDiagnosisFailure.invalidImage => l10n.scannerInvalidImage,
@@ -2885,10 +2939,13 @@ class _PageContainer extends StatelessWidget {
             ? constraints.maxWidth
             : 600.0;
 
-        return SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(width: contentWidth, child: child),
+        return ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(width: contentWidth, child: child),
+            ),
           ),
         );
       },

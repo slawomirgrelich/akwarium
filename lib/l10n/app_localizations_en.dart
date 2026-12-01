@@ -4049,6 +4049,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The AI service is temporarily busy. Please try again shortly.';
 
   @override
+  String get scannerServiceUnavailable =>
+      'The AI service responded but is temporarily unavailable. Please try again shortly.';
+
+  @override
   String get scannerInvalidResponse =>
       'The AI service returned an unreadable result. Try a clearer photo.';
 

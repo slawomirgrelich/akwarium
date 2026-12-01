@@ -4067,6 +4067,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Usługa AI jest chwilowo zajęta. Spróbuj ponownie za chwilę.';
 
   @override
+  String get scannerServiceUnavailable =>
+      'Usługa AI odpowiadała, ale jest chwilowo niedostępna. Spróbuj ponownie za chwilę.';
+
+  @override
   String get scannerInvalidResponse =>
       'Usługa AI zwróciła nieczytelny wynik. Spróbuj zrobić wyraźniejsze zdjęcie.';
 

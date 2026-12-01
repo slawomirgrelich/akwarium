@@ -1311,6 +1311,7 @@
   ,"scannerApiKeyInvalid": "Usługa AI jest chwilowo niedostępna. Spróbuj ponownie później."
   ,"scannerNetworkFailure": "Nie udało się połączyć z usługą AI. Sprawdź internet i spróbuj ponownie."
   ,"scannerServiceBusy": "Usługa AI jest chwilowo zajęta. Spróbuj ponownie za chwilę."
+  ,"scannerServiceUnavailable": "Usługa AI odpowiadała, ale jest chwilowo niedostępna. Spróbuj ponownie za chwilę."
   ,"scannerInvalidResponse": "Usługa AI zwróciła nieczytelny wynik. Spróbuj zrobić wyraźniejsze zdjęcie."
   ,"scannerRequestFailure": "Żądanie do AI nie powiodło się. Spróbuj ponownie."
   ,"scannerUnexpectedFailure": "Wystąpił nieoczekiwany błąd podczas analizy zdjęcia."
