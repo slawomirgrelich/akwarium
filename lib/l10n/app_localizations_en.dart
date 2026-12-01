@@ -245,6 +245,87 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get waterChangeSimulatorTitle => 'Water change simulator';
+
+  @override
+  String get waterChangeSimulatorDescription =>
+      'Preview the exchange volume and estimated NO3 reduction before changing water.';
+
+  @override
+  String get waterChangeAmount => 'Exchange amount';
+
+  @override
+  String get waterChangeLitersToReplace => 'Water to replace';
+
+  @override
+  String get waterChangeNo3Preview => 'Estimated NO3 effect';
+
+  @override
+  String get waterChangeCurrentNo3 => 'NO3 before';
+
+  @override
+  String get waterChangeCurrentNo3Hint => 'Latest reading';
+
+  @override
+  String get waterChangeReplacementNo3 => 'NO3 in replacement water';
+
+  @override
+  String get waterChangeReplacementHint => 'Defaults to 0';
+
+  @override
+  String get waterChangeBefore => 'Before';
+
+  @override
+  String get waterChangeAfter => 'After change';
+
+  @override
+  String get waterChangeSimulatorMissingVolume =>
+      'Liters cannot be calculated — complete the aquarium net volume.';
+
+  @override
+  String get waterChangeSimulatorMissingNo3 =>
+      'Enter valid NO3 values to preview the estimated dilution.';
+
+  @override
+  String get waterChangeSimulatorZeroChange =>
+      'Set a change above 0% to preview the concentration change.';
+
+  @override
+  String get waterChangeSimulatorRoutineAdvice =>
+      'A routine change. Add the new water gradually after matching its conditions.';
+
+  @override
+  String get waterChangeSimulatorCautionAdvice =>
+      'A large change — match water temperature and chemistry, then observe the livestock.';
+
+  @override
+  String get waterChangeSimulatorLargeAdvice =>
+      'A very large change increases the risk of sudden parameter shifts. Consider smaller stages.';
+
+  @override
+  String get waterChangeSimulatorNotes => 'Water change note';
+
+  @override
+  String get waterChangeSaveAction => 'Save water change';
+
+  @override
+  String get waterChangeSaved =>
+      'The water change was saved to the aquarium history.';
+
+  @override
+  String waterChangeSaveFailed(String error) {
+    return 'Could not save the water change: $error';
+  }
+
+  @override
+  String waterChangeSimulatorSavedNote(int percent) {
+    return '$percent% water change from simulator';
+  }
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
   String get invalidWaterChangeAmount =>
       'Enter a positive amount. Percentage must be no more than 100%, and liters must not exceed the tank\'s net volume.';
 

@@ -21,7 +21,6 @@ import 'l10n/app_localizations.dart';
 import 'algae_assistant_service.dart';
 import 'ai_scanner_service.dart';
 import 'app_version_widget.dart';
-import 'aquarium_calculators_service.dart';
 import 'aquarium_management_screen.dart';
 import 'screens/admin_dashboard_screen.dart';
 import 'local_reminder_service.dart';
@@ -44,6 +43,7 @@ import 'screens/partners_screen.dart';
 import 'screens/reminders_screen.dart';
 import 'screens/referral_screen.dart';
 import 'screens/routine_templates_screen.dart';
+import 'screens/water_change_simulator_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/species_atlas_screen.dart';
 import 'services/auth_service.dart';
@@ -760,141 +760,10 @@ class DashboardPage extends StatelessWidget {
   }
 
   Future<void> _showWaterChangeDialog(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
-    final provider = context.read<models.AquariumProvider>();
-    final aquarium = provider.selectedAquarium;
-    if (aquarium == null || aquarium.isArchived) {
-      context.showAppSnackBar(SnackBar(content: Text(l10n.addAquariumToStart)));
-      return;
-    }
-    final defaultLiters = suggestedWaterChangeLiters(aquarium.volumeNetLiters);
-    final amountController = TextEditingController(
-      text: defaultLiters.toStringAsFixed(1),
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const WaterChangeSimulatorScreen()),
     );
-    final notesController = TextEditingController();
-    var asPercent = false;
-
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            final enteredAmount = double.tryParse(
-              amountController.text.trim().replaceAll(',', '.'),
-            );
-            final convertedLiters =
-                enteredAmount == null ||
-                    !enteredAmount.isFinite ||
-                    enteredAmount <= 0 ||
-                    (asPercent && enteredAmount > 100) ||
-                    (!asPercent && enteredAmount > aquarium.volumeNetLiters)
-                ? null
-                : waterChangeVolumeLiters(
-                    amount: enteredAmount,
-                    netVolumeLiters: aquarium.volumeNetLiters,
-                    isPercent: asPercent,
-                  );
-            return AlertDialog(
-              title: Text(l10n.addWaterChange),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
-                        value: false,
-                        label: Text(l10n.waterChangeLiters),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        label: Text(l10n.waterChangePercent),
-                      ),
-                    ],
-                    selected: {asPercent},
-                    onSelectionChanged: (selection) =>
-                        setDialogState(() => asPercent = selection.single),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l10n.volume,
-                      suffixText: asPercent ? '%' : l10n.liters,
-                    ),
-                  ),
-                  if (asPercent && convertedLiters != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          l10n.waterChangeEquivalent(
-                            convertedLiters.toStringAsFixed(1),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: notesController,
-                    decoration: InputDecoration(labelText: l10n.note),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(l10n.cancel),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final amount = double.tryParse(
-                      amountController.text.trim().replaceAll(',', '.'),
-                    );
-                    if (amount == null ||
-                        !amount.isFinite ||
-                        amount <= 0 ||
-                        (asPercent && amount > 100) ||
-                        (!asPercent && amount > aquarium.volumeNetLiters)) {
-                      context.showAppSnackBar(
-                        SnackBar(content: Text(l10n.invalidWaterChangeAmount)),
-                      );
-                      return;
-                    }
-
-                    provider.addWaterChange(
-                      models.WaterChange(
-                        id: DateTime.now().microsecondsSinceEpoch.toString(),
-                        aquariumId: aquarium.id,
-                        date: DateTime.now(),
-                        volumeLiters: waterChangeVolumeLiters(
-                          amount: amount,
-                          netVolumeLiters: aquarium.volumeNetLiters,
-                          isPercent: asPercent,
-                        ),
-                        notes: notesController.text.trim(),
-                      ),
-                    );
-                    Navigator.pop(dialogContext);
-                    context.showAppSnackBar(
-                      SnackBar(content: Text(l10n.saveTankParameters)),
-                    );
-                  },
-                  child: Text(l10n.save),
-                ),
-              ],
-            );
-          },
-        ),
-      );
-    } finally {
-      amountController.dispose();
-      notesController.dispose();
-    }
   }
 
   void _showMessage(BuildContext context, String message) {
@@ -1719,6 +1588,20 @@ class ToolsPage extends StatelessWidget {
                   ),
                 );
               },
+            ),
+            const SizedBox(height: 12),
+            _ToolCard(
+              icon: Icons.sync_alt_outlined,
+              color: const Color(0xFF14B8A6),
+              title: l10n.waterChangeSimulatorTitle,
+              description: l10n.waterChangeSimulatorDescription,
+              buttonLabel: l10n.openCalculator,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const WaterChangeSimulatorScreen(),
+                ),
+              ),
             ),
             if (visibility.isVisible(AppModule.waterTests)) ...[
               const SizedBox(height: 12),

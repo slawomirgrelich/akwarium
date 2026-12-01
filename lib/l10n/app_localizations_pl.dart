@@ -244,6 +244,87 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get waterChangeSimulatorTitle => 'Symulator podmiany wody';
+
+  @override
+  String get waterChangeSimulatorDescription =>
+      'Sprawdź objętość wody i szacowany spadek NO3 przed wykonaniem podmiany.';
+
+  @override
+  String get waterChangeAmount => 'Zakres podmiany';
+
+  @override
+  String get waterChangeLitersToReplace => 'Woda do wymiany';
+
+  @override
+  String get waterChangeNo3Preview => 'Efekt na NO3';
+
+  @override
+  String get waterChangeCurrentNo3 => 'NO3 przed';
+
+  @override
+  String get waterChangeCurrentNo3Hint => 'Ostatni pomiar';
+
+  @override
+  String get waterChangeReplacementNo3 => 'NO3 w dolewanej wodzie';
+
+  @override
+  String get waterChangeReplacementHint => 'Domyślnie 0';
+
+  @override
+  String get waterChangeBefore => 'Przed';
+
+  @override
+  String get waterChangeAfter => 'Po podmianie';
+
+  @override
+  String get waterChangeSimulatorMissingVolume =>
+      'Nie można obliczyć litrów — uzupełnij pojemność netto akwarium.';
+
+  @override
+  String get waterChangeSimulatorMissingNo3 =>
+      'Wpisz poprawne wartości NO3, aby zobaczyć szacowany efekt rozcieńczenia.';
+
+  @override
+  String get waterChangeSimulatorZeroChange =>
+      'Ustaw podmianę większą niż 0%, aby zobaczyć zmianę stężenia.';
+
+  @override
+  String get waterChangeSimulatorRoutineAdvice =>
+      'Standardowa podmiana. Wprowadzaj wodę powoli i uzdatnij ją przed dolaniem.';
+
+  @override
+  String get waterChangeSimulatorCautionAdvice =>
+      'Duża podmiana — dopasuj temperaturę i parametry dolanej wody, a obsadę obserwuj po zmianie.';
+
+  @override
+  String get waterChangeSimulatorLargeAdvice =>
+      'Bardzo duża podmiana. Zwiększa ryzyko gwałtownej zmiany warunków — rozważ mniejsze etapy.';
+
+  @override
+  String get waterChangeSimulatorNotes => 'Notatka do podmiany';
+
+  @override
+  String get waterChangeSaveAction => 'Zapisz podmianę';
+
+  @override
+  String get waterChangeSaved =>
+      'Podmiana została zapisana w historii akwarium.';
+
+  @override
+  String waterChangeSaveFailed(String error) {
+    return 'Nie udało się zapisać podmiany: $error';
+  }
+
+  @override
+  String waterChangeSimulatorSavedNote(int percent) {
+    return 'Podmiana $percent% z symulatora';
+  }
+
+  @override
+  String get saving => 'Zapisywanie…';
+
+  @override
   String get invalidWaterChangeAmount =>
       'Wpisz dodatnią wartość. Procent nie może przekraczać 100%, a litry nie mogą przekraczać pojemności netto akwarium.';
 

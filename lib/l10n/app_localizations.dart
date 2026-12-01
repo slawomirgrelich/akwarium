@@ -536,6 +536,144 @@ abstract class AppLocalizations {
   /// **'≈ {liters} l'**
   String waterChangeEquivalent(String liters);
 
+  /// No description provided for @waterChangeSimulatorTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Symulator podmiany wody'**
+  String get waterChangeSimulatorTitle;
+
+  /// No description provided for @waterChangeSimulatorDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź objętość wody i szacowany spadek NO3 przed wykonaniem podmiany.'**
+  String get waterChangeSimulatorDescription;
+
+  /// No description provided for @waterChangeAmount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakres podmiany'**
+  String get waterChangeAmount;
+
+  /// No description provided for @waterChangeLitersToReplace.
+  ///
+  /// In pl, this message translates to:
+  /// **'Woda do wymiany'**
+  String get waterChangeLitersToReplace;
+
+  /// No description provided for @waterChangeNo3Preview.
+  ///
+  /// In pl, this message translates to:
+  /// **'Efekt na NO3'**
+  String get waterChangeNo3Preview;
+
+  /// No description provided for @waterChangeCurrentNo3.
+  ///
+  /// In pl, this message translates to:
+  /// **'NO3 przed'**
+  String get waterChangeCurrentNo3;
+
+  /// No description provided for @waterChangeCurrentNo3Hint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatni pomiar'**
+  String get waterChangeCurrentNo3Hint;
+
+  /// No description provided for @waterChangeReplacementNo3.
+  ///
+  /// In pl, this message translates to:
+  /// **'NO3 w dolewanej wodzie'**
+  String get waterChangeReplacementNo3;
+
+  /// No description provided for @waterChangeReplacementHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Domyślnie 0'**
+  String get waterChangeReplacementHint;
+
+  /// No description provided for @waterChangeBefore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przed'**
+  String get waterChangeBefore;
+
+  /// No description provided for @waterChangeAfter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Po podmianie'**
+  String get waterChangeAfter;
+
+  /// No description provided for @waterChangeSimulatorMissingVolume.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie można obliczyć litrów — uzupełnij pojemność netto akwarium.'**
+  String get waterChangeSimulatorMissingVolume;
+
+  /// No description provided for @waterChangeSimulatorMissingNo3.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wpisz poprawne wartości NO3, aby zobaczyć szacowany efekt rozcieńczenia.'**
+  String get waterChangeSimulatorMissingNo3;
+
+  /// No description provided for @waterChangeSimulatorZeroChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ustaw podmianę większą niż 0%, aby zobaczyć zmianę stężenia.'**
+  String get waterChangeSimulatorZeroChange;
+
+  /// No description provided for @waterChangeSimulatorRoutineAdvice.
+  ///
+  /// In pl, this message translates to:
+  /// **'Standardowa podmiana. Wprowadzaj wodę powoli i uzdatnij ją przed dolaniem.'**
+  String get waterChangeSimulatorRoutineAdvice;
+
+  /// No description provided for @waterChangeSimulatorCautionAdvice.
+  ///
+  /// In pl, this message translates to:
+  /// **'Duża podmiana — dopasuj temperaturę i parametry dolanej wody, a obsadę obserwuj po zmianie.'**
+  String get waterChangeSimulatorCautionAdvice;
+
+  /// No description provided for @waterChangeSimulatorLargeAdvice.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bardzo duża podmiana. Zwiększa ryzyko gwałtownej zmiany warunków — rozważ mniejsze etapy.'**
+  String get waterChangeSimulatorLargeAdvice;
+
+  /// No description provided for @waterChangeSimulatorNotes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do podmiany'**
+  String get waterChangeSimulatorNotes;
+
+  /// No description provided for @waterChangeSaveAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz podmianę'**
+  String get waterChangeSaveAction;
+
+  /// No description provided for @waterChangeSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana została zapisana w historii akwarium.'**
+  String get waterChangeSaved;
+
+  /// No description provided for @waterChangeSaveFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać podmiany: {error}'**
+  String waterChangeSaveFailed(String error);
+
+  /// No description provided for @waterChangeSimulatorSavedNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana {percent}% z symulatora'**
+  String waterChangeSimulatorSavedNote(int percent);
+
+  /// No description provided for @saving.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisywanie…'**
+  String get saving;
+
   /// No description provided for @invalidWaterChangeAmount.
   ///
   /// In pl, this message translates to:

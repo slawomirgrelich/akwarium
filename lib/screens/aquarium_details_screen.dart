@@ -19,6 +19,7 @@ import '../widgets/maintenance_schedule_section.dart';
 import '../widgets/ai_diagnostic_cases_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import 'water_parameters_chart_screen.dart';
+import 'water_change_simulator_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -117,6 +118,13 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
               return _DetailsContent(
                 aquarium: aquarium,
                 parameters: parameters,
+                onOpenWaterSimulator: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        WaterChangeSimulatorScreen(aquariumId: aquarium.id),
+                  ),
+                ),
                 onEditEquipment: () => _editEquipment(context, aquarium),
                 onShowChart: () => Navigator.push<void>(
                   context,
@@ -450,6 +458,7 @@ class _DetailsContent extends StatelessWidget {
   const _DetailsContent({
     required this.aquarium,
     required this.parameters,
+    required this.onOpenWaterSimulator,
     required this.onEditEquipment,
     required this.onShowChart,
     required this.onGenerateReport,
@@ -457,6 +466,7 @@ class _DetailsContent extends StatelessWidget {
 
   final AquariumModel aquarium;
   final List<WaterParametersModel> parameters;
+  final VoidCallback onOpenWaterSimulator;
   final VoidCallback onEditEquipment;
   final VoidCallback onShowChart;
   final VoidCallback onGenerateReport;
@@ -491,6 +501,15 @@ class _DetailsContent extends StatelessWidget {
             ),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: Text(l10n.reportPdfAction),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onOpenWaterSimulator,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.water_drop_outlined),
+            label: Text(l10n.waterChangeSimulatorTitle),
           ),
           const SizedBox(height: 16),
           _EquipmentCard(
