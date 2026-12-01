@@ -295,6 +295,7 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
       },
     );
     if (rangeDays == null || !context.mounted) return;
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     try {
       parameters ??= await _firestoreService
@@ -306,8 +307,10 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
         aquarium: aquarium,
         parametersHistory: parameters,
         journalEntries: entries,
+        livestockEntries: await _loadLivestockForReport(aquarium.id),
+        maintenanceTasks: await _loadMaintenanceTasksForReport(aquarium.id),
         rangeDays: rangeDays,
-        languageCode: Localizations.localeOf(context).languageCode,
+        languageCode: languageCode,
       );
       if (!context.mounted) return;
       await Printing.layoutPdf(onLayout: (_) async => bytes);
@@ -323,6 +326,35 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
           ),
         );
       }
+
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadLivestockForReport(
+    String aquariumId,
+  ) async {
+    try {
+      return await _firestoreService
+          .getLivestock(aquariumId)
+          .first
+          .timeout(const Duration(seconds: 8));
+    } on Object catch (error) {
+      debugPrint('PDF livestock section unavailable: $error');
+      return const [];
+    }
+  }
+
+  Future<List<MaintenanceTaskModel>> _loadMaintenanceTasksForReport(
+    String aquariumId,
+  ) async {
+    try {
+      return await _journalService
+          .getMaintenanceTasks(aquariumId)
+          .first
+          .timeout(const Duration(seconds: 8));
+    } on Object catch (error) {
+      debugPrint('PDF maintenance section unavailable: $error');
+      return const [];
     }
   }
 
@@ -515,7 +547,7 @@ class _DetailsContent extends StatelessWidget {
               minimumSize: const Size.fromHeight(50),
             ),
             icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(l10n.reportPdfAction),
+            label: Text(l10n.reportPdfMaintenanceAction),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

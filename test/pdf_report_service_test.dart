@@ -6,6 +6,7 @@ import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_firestore_model.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/pdf_report_service.dart';
+import 'package:akwarium/utils/recurrence_interval.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,6 +50,26 @@ void main() {
             title: 'Podmiana wody',
             notes: 'Podmieniono wodę',
             percentageWaterChanged: 30,
+          ),
+        ],
+        livestockEntries: const [
+          {
+            'namePl': 'Neon Innesa',
+            'categoryLabel': 'Ryby',
+            'count': 8,
+          },
+        ],
+        maintenanceTasks: [
+          MaintenanceTaskModel(
+            id: 'filter-6m',
+            aquariumId: aquarium.id,
+            taskType: 'filterCleaning',
+            title: 'Wymiana wkładu filtracyjnego',
+            repeatFrequencyDays: 180,
+            intervalCount: 6,
+            intervalUnit: RecurrenceUnit.months,
+            lastPerformedDate: DateTime.now(),
+            nextDueDate: DateTime.now().add(const Duration(days: 180)),
           ),
         ],
       );
@@ -154,6 +175,37 @@ void main() {
     expect(english.localizedAquariumType('planted'), 'Planted / Dutch');
     expect(english.localizedAquariumType('brackish'), 'Brackish');
     expect(english.localizedAquariumType('unrecognized_type'), 'Other');
+  });
+
+  test('counts long filter cycles in the 12-month maintenance plan', () {
+    MaintenanceTaskModel task(int months, String id) => MaintenanceTaskModel(
+      id: id,
+      aquariumId: 'tank-1',
+      taskType: 'filterCleaning',
+      title: 'Wkład $months miesięcy',
+      repeatFrequencyDays: months * 30,
+      intervalCount: months,
+      intervalUnit: RecurrenceUnit.months,
+      lastPerformedDate: DateTime(2025, 10, 1),
+      nextDueDate: DateTime(2026, 1, 1),
+    );
+
+    expect(
+      countMaintenanceOccurrences(task: task(1, 'one'), from: DateTime(2026)),
+      12,
+    );
+    expect(
+      countMaintenanceOccurrences(task: task(2, 'two'), from: DateTime(2026)),
+      6,
+    );
+    expect(
+      countMaintenanceOccurrences(task: task(6, 'six'), from: DateTime(2026)),
+      2,
+    );
+    expect(
+      countMaintenanceOccurrences(task: task(12, 'year'), from: DateTime(2026)),
+      1,
+    );
   });
 
   testWidgets('report range selector keeps full labels on compact widths', (

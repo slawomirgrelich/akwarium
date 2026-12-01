@@ -3687,6 +3687,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportPdfAction => 'PDF report';
 
   @override
+  String get reportPdfMaintenanceAction => 'PDF report and maintenance plan';
+
+  @override
   String get reportProHeadline =>
       'Export water parameters, fertilizing and aquarium-care history to PDF with Aquarist PRO.';
 

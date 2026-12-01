@@ -926,7 +926,7 @@ class _DashboardConditionCard extends StatelessWidget {
           )
         : showWaterTests && latestTest == null
         ? (
-            icon: Icons.science_outlined,
+            icon: Icons.biotech_outlined,
             color: const Color(0xFF22D3EE),
             title: l10n.dashboardPriorityNoTest,
             message: l10n.dashboardPriorityNoTestDescription,
@@ -944,7 +944,7 @@ class _DashboardConditionCard extends StatelessWidget {
           )
         : daysSinceChange == null || daysSinceChange >= 7
         ? (
-            icon: Icons.water_drop_outlined,
+            icon: Icons.water_drop,
             color: const Color(0xFF14B8A6),
             title: l10n.waterChange,
             message: l10n.scheduleNextChange,
@@ -1066,6 +1066,10 @@ class _DashboardConditionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (latestTest != null && showWaterTests) ...[
+            _DashboardParameterStrip(test: latestTest!),
+            const SizedBox(height: 12),
+          ],
           FilledButton.icon(
             onPressed: priority.onTap,
             icon: const Icon(Icons.bolt_outlined, size: 19),
@@ -1073,6 +1077,75 @@ class _DashboardConditionCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DashboardParameterStrip extends StatelessWidget {
+  const _DashboardParameterStrip({required this.test});
+
+  final models.WaterTest test;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = <(String, double?, String)>[
+      ('pH', test.ph, ''),
+      ('NO3', test.no3, 'mg/l'),
+      ('NO2', test.no2, 'mg/l'),
+      ('KH', test.kh, 'dKH'),
+      ('GH', test.gh, 'dGH'),
+      ('°C', test.temp, ''),
+    ].where((item) => item.$2 != null).toList(growable: false);
+    if (values.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.biotech_outlined,
+              size: 18,
+              color: Color(0xFF22D3EE),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              AppLocalizations.of(context)!.recentParameters,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            for (final value in values)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF112938),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Text(
+                  '${value.$1} '
+                  '${value.$2!.toStringAsFixed(value.$2! < 10 ? 1 : 0)}'
+                  '${value.$3.isEmpty ? '' : ' ${value.$3}'}',
+                  style: const TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -1097,13 +1170,37 @@ class _DashboardQuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final actions = <(IconData, String, VoidCallback)>[
+    final actions = <(Widget, String, VoidCallback)>[
       if (showWaterTests)
-        (Icons.science_outlined, l10n.dashboardQuickMeasure, onTest),
-      (Icons.water_drop_outlined, l10n.dashboardQuickWaterChange, onWaterChange),
-      (Icons.eco_outlined, l10n.quickFertilizing, onFertilizing),
+        (
+          const Icon(
+            Icons.biotech_outlined,
+            color: Color(0xFF22D3EE),
+            size: 24,
+          ),
+          l10n.dashboardQuickMeasure,
+          onTest,
+        ),
+      (
+        const _WaterChangeActionIcon(),
+        l10n.dashboardQuickWaterChange,
+        onWaterChange,
+      ),
+      (
+        const Icon(Icons.eco_outlined, color: Color(0xFF22D3EE), size: 24),
+        l10n.quickFertilizing,
+        onFertilizing,
+      ),
       if (showAiScanner)
-        (Icons.auto_awesome_outlined, l10n.dashboardQuickAi, onAiScanner),
+        (
+          const Icon(
+            Icons.auto_awesome_outlined,
+            color: Color(0xFF22D3EE),
+            size: 24,
+          ),
+          l10n.dashboardQuickAi,
+          onAiScanner,
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1143,7 +1240,7 @@ class _DashboardQuickAction extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 
@@ -1164,7 +1261,7 @@ class _DashboardQuickAction extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: const Color(0xFF22D3EE), size: 24),
+              icon,
               const SizedBox(height: 7),
               Text(
                 label,
@@ -1182,6 +1279,33 @@ class _DashboardQuickAction extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WaterChangeActionIcon extends StatelessWidget {
+  const _WaterChangeActionIcon();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 28,
+    height: 26,
+    child: Stack(
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Icon(
+            Icons.water_drop_outlined,
+            color: Color(0xFF22D3EE),
+            size: 22,
+          ),
+        ),
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: Icon(Icons.sync, color: Color(0xFF14B8A6), size: 15),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DashboardSetupGuide extends StatelessWidget {

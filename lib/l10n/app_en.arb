@@ -1189,6 +1189,7 @@
   ,"aquariumDetailsLoadError": "Could not load aquarium details."
   ,"noWaterMeasurements": "No water measurements."
   ,"reportPdfAction": "PDF report"
+  ,"reportPdfMaintenanceAction": "PDF report and maintenance plan"
   ,"reportProHeadline": "Export water parameters, fertilizing and aquarium-care history to PDF with Aquarist PRO."
   ,"reportRangeTitle": "Aquarium history report"
   ,"reportRangeDescription": "Choose the period of measurements and activities included in the PDF report."

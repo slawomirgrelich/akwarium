@@ -83,6 +83,33 @@ void main() {
       },
     );
 
+    test('monthly tasks produce future calendar occurrences', () {
+      final task = MaintenanceTaskModel(
+        id: 'carbon-6m',
+        aquariumId: 'tank-1',
+        taskType: 'filterCleaning',
+        title: 'Replace carbon',
+        repeatFrequencyDays: 180,
+        intervalCount: 6,
+        intervalUnit: RecurrenceUnit.months,
+        lastPerformedDate: DateTime(2025, 6, 5, 9),
+        nextDueDate: DateTime(2025, 12, 5, 9),
+      );
+
+      expect(
+        maintenanceTaskOccurrenceOnDay(task, DateTime(2026, 6, 5)),
+        DateTime(2026, 6, 5, 9),
+      );
+      expect(
+        maintenanceTaskOccurrenceOnDay(task, DateTime(2026, 12, 5)),
+        DateTime(2026, 12, 5, 9),
+      );
+      expect(
+        maintenanceTaskOccurrenceOnDay(task, DateTime(2026, 7, 5)),
+        isNull,
+      );
+    });
+
     test('completion rejects a non-positive recurrence interval', () {
       final task = MaintenanceTaskModel(
         id: 'invalid-task',
@@ -215,6 +242,30 @@ void main() {
         maintenanceTaskNotificationId(first),
         isNot(maintenanceTaskNotificationId(second)),
       );
+    });
+
+    test('completion advances a monthly task and schedules its new date', () async {
+      final task = MaintenanceTaskModel(
+        id: 'six-month-filter',
+        aquariumId: 'tank-1',
+        taskType: 'filterCleaning',
+        title: 'Replace filter insert',
+        repeatFrequencyDays: 180,
+        intervalCount: 6,
+        intervalUnit: RecurrenceUnit.months,
+        lastPerformedDate: DateTime(2026, 1, 15, 10),
+        nextDueDate: DateTime(2026, 7, 15, 10),
+      );
+      final updated = task.completed(DateTime(2026, 7, 15, 18));
+
+      await scheduler.syncTasks(
+        [updated],
+        notificationBody: 'Maintenance reminder',
+        now: DateTime(2026, 7, 15, 18, 1),
+      );
+
+      expect(updated.nextDueDate, DateTime(2027, 1, 15, 10));
+      expect(scheduled.single.date, updated.nextDueDate);
     });
   });
 }

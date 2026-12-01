@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../models/aquarium_firestore_model.dart';
+import '../utils/recurrence_interval.dart';
 import 'aquarium_journal_service.dart';
 
 class PdfReportService {
@@ -10,6 +11,8 @@ class PdfReportService {
     required AquariumModel aquarium,
     required List<WaterParametersModel> parametersHistory,
     required List<JournalEntryModel> journalEntries,
+    List<Map<String, dynamic>> livestockEntries = const [],
+    List<MaintenanceTaskModel> maintenanceTasks = const [],
     int rangeDays = 30,
     DateTime? generatedAt,
     String languageCode = 'pl',
@@ -44,6 +47,22 @@ class PdfReportService {
           _sectionTitle(labels.summary),
           pw.SizedBox(height: 8),
           _summaryTable(aquarium, data, labels),
+          pw.SizedBox(height: 14),
+          _equipmentSummary(aquarium, labels),
+          pw.SizedBox(height: 14),
+          _sectionTitle(labels.livestockSummary),
+          pw.SizedBox(height: 8),
+          if (livestockEntries.isEmpty)
+            _emptyText(labels.noLivestock)
+          else
+            _livestockSummary(livestockEntries, labels),
+          pw.SizedBox(height: 22),
+          _sectionTitle(labels.maintenancePlan),
+          pw.SizedBox(height: 8),
+          if (maintenanceTasks.isEmpty)
+            _emptyText(labels.noMaintenanceTasks)
+          else
+            _maintenancePlan(maintenanceTasks, data.generatedAt, labels),
           pw.SizedBox(height: 22),
           _sectionTitle(labels.waterSummary),
           pw.SizedBox(height: 8),
@@ -184,6 +203,124 @@ class PdfReportService {
       children: rows,
     );
   }
+
+  pw.Widget _equipmentSummary(AquariumModel aquarium, PdfReportLabels labels) {
+    final equipment = aquarium.equipment;
+    final values = [
+      if (equipment?.lightingModel?.trim().isNotEmpty == true)
+        '${labels.lighting}: ${equipment!.lightingModel}',
+      if (equipment?.lightingPowerWatts case final watts?)
+        '${labels.power}: ${_number(watts)} W',
+      if (equipment?.lightingHoursPerDay case final hours?)
+        '${labels.photoperiod}: ${_number(hours)} h',
+      if (equipment?.co2System?.trim().isNotEmpty == true)
+        'CO2: ${equipment!.co2System}',
+      if (equipment?.feedingNotes?.trim().isNotEmpty == true)
+        '${labels.feeding}: ${equipment!.feedingNotes}',
+    ];
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(9),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.grey100,
+        borderRadius: pw.BorderRadius.circular(4),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            labels.equipment,
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            values.isEmpty ? labels.noEquipment : values.join(' · '),
+            style: const pw.TextStyle(fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _livestockSummary(
+    List<Map<String, dynamic>> entries,
+    PdfReportLabels labels,
+  ) {
+    return pw.Table(
+      border: pw.TableBorder.all(color: PdfColors.grey300),
+      columnWidths: const {
+        0: pw.FlexColumnWidth(3),
+        1: pw.FlexColumnWidth(2),
+        2: pw.FlexColumnWidth(1),
+      },
+      children: [
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+          children: [
+            labels.species,
+            labels.category,
+            labels.quantity,
+          ].map(_tableHeader).toList(),
+        ),
+        ...entries.map(
+          (entry) => pw.TableRow(
+            children: [
+              '${entry['namePl'] ?? entry['name'] ?? labels.unknown}',
+              '${entry['categoryLabel'] ?? entry['category'] ?? labels.other}',
+              '${entry['count'] ?? 1}',
+            ].map((value) => _tableCell(value)).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  pw.Widget _maintenancePlan(
+    List<MaintenanceTaskModel> tasks,
+    DateTime generatedAt,
+    PdfReportLabels labels,
+  ) {
+    final start = DateTime(
+      generatedAt.year,
+      generatedAt.month,
+      generatedAt.day,
+    );
+    return pw.Table(
+      border: pw.TableBorder.all(color: PdfColors.grey300),
+      children: [
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+          children: [
+            labels.task,
+            labels.frequency,
+            labels.nextDue,
+            labels.yearOccurrences,
+          ].map(_tableHeader).toList(),
+        ),
+        ...tasks.map((task) {
+          final count = countMaintenanceOccurrences(
+            task: task,
+            from: start,
+            months: 12,
+          );
+          return pw.TableRow(
+            children: [
+              task.title,
+              '${task.repeatCount} ${_intervalLabel(task.intervalUnit, labels)}',
+              _date(task.nextDueDate),
+              count.toString(),
+            ].map(_tableCell).toList(),
+          );
+        }),
+      ],
+    );
+  }
+
+  String _intervalLabel(RecurrenceUnit unit, PdfReportLabels labels) =>
+      switch (unit) {
+        RecurrenceUnit.days => labels.days,
+        RecurrenceUnit.weeks => labels.weeks,
+        RecurrenceUnit.months => labels.months,
+      };
 
   pw.Widget _activitySummary(AquariumReportData data, PdfReportLabels labels) =>
       pw.Table(
@@ -386,6 +523,26 @@ class PdfReportService {
       };
 }
 
+int countMaintenanceOccurrences({
+  required MaintenanceTaskModel task,
+  required DateTime from,
+  int months = 12,
+}) {
+  final horizon = nextRecurrenceDate(
+    from,
+    from,
+    months,
+    RecurrenceUnit.months,
+  );
+  return countRecurrencesInRange(
+    firstDueDate: task.nextDueDate,
+    from: from,
+    through: horizon.subtract(const Duration(microseconds: 1)),
+    intervalCount: task.repeatCount,
+    unit: task.intervalUnit,
+  );
+}
+
 class AquariumReportData {
   const AquariumReportData({
     required this.rangeStart,
@@ -537,6 +694,28 @@ class PdfReportLabels {
     required this.cleaningEntry,
     required this.waterTestEntry,
     required this.date,
+    required this.equipment,
+    required this.lighting,
+    required this.power,
+    required this.photoperiod,
+    required this.feeding,
+    required this.noEquipment,
+    required this.livestockSummary,
+    required this.noLivestock,
+    required this.species,
+    required this.category,
+    required this.quantity,
+    required this.unknown,
+    required this.other,
+    required this.maintenancePlan,
+    required this.noMaintenanceTasks,
+    required this.task,
+    required this.frequency,
+    required this.nextDue,
+    required this.yearOccurrences,
+    required this.days,
+    required this.weeks,
+    required this.months,
     required this.polish,
   });
 
@@ -576,6 +755,28 @@ class PdfReportLabels {
       cleaningEntry = 'Czyszczenie',
       waterTestEntry = 'Test wody',
       date = 'Data',
+      equipment = 'Wyposażenie i pielęgnacja',
+      lighting = 'Oświetlenie',
+      power = 'Moc',
+      photoperiod = 'Fotoperiod',
+      feeding = 'Karmienie',
+      noEquipment = 'Brak zapisanych informacji o wyposażeniu.',
+      livestockSummary = 'Aktualna obsada',
+      noLivestock = 'Brak zapisanej obsady.',
+      species = 'Gatunek',
+      category = 'Kategoria',
+      quantity = 'Liczba',
+      unknown = 'Nieznany gatunek',
+      other = 'Inne',
+      maintenancePlan = 'Plan konserwacji na 12 miesięcy',
+      noMaintenanceTasks = 'Brak cyklicznych zadań konserwacyjnych.',
+      task = 'Zadanie / wkład',
+      frequency = 'Cykl',
+      nextDue = 'Najbliższy termin',
+      yearOccurrences = 'Ile w 12 mies.',
+      days = 'dni',
+      weeks = 'tyg.',
+      months = 'mies.',
       polish = true;
 
   const PdfReportLabels.english()
@@ -607,6 +808,28 @@ class PdfReportLabels {
       cleaningEntry = 'Cleaning',
       waterTestEntry = 'Water test',
       date = 'Date',
+      equipment = 'Equipment and care',
+      lighting = 'Lighting',
+      power = 'Power',
+      photoperiod = 'Photoperiod',
+      feeding = 'Feeding',
+      noEquipment = 'No equipment details have been saved.',
+      livestockSummary = 'Current livestock',
+      noLivestock = 'No livestock has been saved.',
+      species = 'Species',
+      category = 'Category',
+      quantity = 'Quantity',
+      unknown = 'Unknown species',
+      other = 'Other',
+      maintenancePlan = '12-month maintenance plan',
+      noMaintenanceTasks = 'No recurring maintenance tasks.',
+      task = 'Task / consumable',
+      frequency = 'Cycle',
+      nextDue = 'Next due',
+      yearOccurrences = '12-month count',
+      days = 'days',
+      weeks = 'weeks',
+      months = 'months',
       polish = false;
 
   final String brand;
@@ -637,6 +860,28 @@ class PdfReportLabels {
   final String cleaningEntry;
   final String waterTestEntry;
   final String date;
+  final String equipment;
+  final String lighting;
+  final String power;
+  final String photoperiod;
+  final String feeding;
+  final String noEquipment;
+  final String livestockSummary;
+  final String noLivestock;
+  final String species;
+  final String category;
+  final String quantity;
+  final String unknown;
+  final String other;
+  final String maintenancePlan;
+  final String noMaintenanceTasks;
+  final String task;
+  final String frequency;
+  final String nextDue;
+  final String yearOccurrences;
+  final String days;
+  final String weeks;
+  final String months;
   final bool polish;
 
   String localizedAquariumType(String value) {

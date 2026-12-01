@@ -102,7 +102,7 @@ class TankSwitcher extends StatelessWidget {
           )
           .toList(),
       child: Chip(
-        avatar: const Icon(Icons.water_drop_outlined, size: 18),
+        avatar: const Icon(Icons.sync, size: 18),
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 150),
           child: Text(activeAquarium.name, overflow: TextOverflow.ellipsis),

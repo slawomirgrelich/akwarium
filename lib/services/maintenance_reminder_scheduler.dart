@@ -1,6 +1,7 @@
 import '../local_reminder_service.dart';
 import 'aquarium_journal_service.dart';
 import '../utils/reminder_notifications.dart';
+import '../utils/recurrence_interval.dart';
 
 class MaintenanceReminderScheduler {
   MaintenanceReminderScheduler({
@@ -88,3 +89,13 @@ String _taskKey(MaintenanceTaskModel task) => '${task.aquariumId}:${task.id}';
 int maintenanceTaskNotificationId(MaintenanceTaskModel task) {
   return stableNotificationId('maintenance-task', _taskKey(task));
 }
+
+DateTime? maintenanceTaskOccurrenceOnDay(
+  MaintenanceTaskModel task,
+  DateTime day,
+) => recurrenceOccurrenceOnDay(
+  firstDueDate: task.nextDueDate,
+  day: day,
+  intervalCount: task.repeatCount,
+  unit: task.intervalUnit,
+);

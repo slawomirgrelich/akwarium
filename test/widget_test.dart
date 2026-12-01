@@ -99,10 +99,10 @@ void main() {
       expect(find.text('Podmiana'), findsOneWidget);
       expect(find.text('Nawożenie'), findsOneWidget);
       expect(find.text('Skaner AI'), findsOneWidget);
-      expect(
-        find.text('Uzupełnij podstawową konfigurację'),
-        findsOneWidget,
-      );
+      expect(find.byIcon(Icons.biotech_outlined), findsWidgets);
+      expect(find.byIcon(Icons.sync), findsWidgets);
+      expect(find.byIcon(Icons.water_drop_outlined), findsWidgets);
+      expect(find.text('Uzupełnij podstawową konfigurację'), findsOneWidget);
       expect(find.text('Zacznij krok po kroku'), findsNothing);
       expect(find.text('Jesteś w trybie Początkujący'), findsNothing);
       expect(find.byType(BottomNavigationBar), findsOneWidget);

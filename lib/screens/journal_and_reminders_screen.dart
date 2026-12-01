@@ -16,6 +16,7 @@ import '../services/firestore_service.dart';
 import '../services/module_visibility_controller.dart';
 import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
+import '../services/maintenance_reminder_scheduler.dart';
 import '../utils/recurrence_interval.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
@@ -156,9 +157,12 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
 
   AquariumJournalService? _service;
   DatabaseService? _database;
+  final _maintenanceReminderScheduler = MaintenanceReminderScheduler();
   Stream<List<AquariumReminder>>? _dashboardRemindersStream;
+  Stream<List<MaintenanceTaskModel>>? _maintenanceTasksStream;
   String? _dashboardRemindersUserId;
   String? _dashboardRemindersAquariumId;
+  String? _maintenanceTasksAquariumId;
   final _pendingWaterChangeMigrations = <String>{};
   JournalEntryType? _entryFilter;
   bool _journalMutationPending = false;
@@ -167,6 +171,17 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
 
   AquariumJournalService get _journalService =>
       _service ??= AquariumJournalService();
+
+  Stream<List<MaintenanceTaskModel>> _maintenanceTasksFor(String aquariumId) {
+    if (_maintenanceTasksAquariumId == aquariumId &&
+        _maintenanceTasksStream != null) {
+      return _maintenanceTasksStream!;
+    }
+    _maintenanceTasksAquariumId = aquariumId;
+    return _maintenanceTasksStream = _journalService.getMaintenanceTasks(
+      aquariumId,
+    );
+  }
 
   Stream<List<AquariumReminder>> _remindersForDashboard(
     String? userId,
@@ -178,6 +193,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         _dashboardRemindersStream != null) {
       return _dashboardRemindersStream!;
     }
+
     _database ??= DatabaseService();
     _dashboardRemindersUserId = userId;
     _dashboardRemindersAquariumId = aquariumId;
@@ -254,15 +270,21 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
             return StreamBuilder<List<AquariumReminder>>(
               stream: dashboardRemindersStream,
               builder: (context, dashboardReminderSnapshot) {
+                return StreamBuilder<List<MaintenanceTaskModel>>(
+                  stream: _maintenanceTasksFor(aquariumId),
+                  builder: (context, maintenanceSnapshot) {
                 if (journalSnapshot.connectionState ==
                         ConnectionState.waiting &&
                     reminderSnapshot.connectionState ==
                         ConnectionState.waiting &&
                     dashboardReminderSnapshot.connectionState ==
                         ConnectionState.waiting &&
+                    maintenanceSnapshot.connectionState ==
+                        ConnectionState.waiting &&
                     !journalSnapshot.hasData &&
                     !reminderSnapshot.hasData &&
-                    !dashboardReminderSnapshot.hasData) {
+                    !dashboardReminderSnapshot.hasData &&
+                    !maintenanceSnapshot.hasData) {
                   return const _JournalScaffold(
                     body: Center(child: CircularProgressIndicator()),
                   );
@@ -290,6 +312,19 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                 final dashboardReminders =
                     dashboardReminderSnapshot.data ??
                     const <AquariumReminder>[];
+                final maintenanceTasks =
+                    maintenanceSnapshot.data ??
+                    const <MaintenanceTaskModel>[];
+                if (maintenanceSnapshot.hasData) {
+                  unawaited(
+                    _maintenanceReminderScheduler.syncTasks(
+                      maintenanceTasks,
+                      notificationBody:
+                          AppLocalizations.of(context)!
+                              .scheduledAquariumTaskNotification,
+                    ),
+                  );
+                }
                 final dashboardReminderIds = dashboardReminders
                     .map((reminder) => reminder.id)
                     .toSet();
@@ -301,11 +336,13 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                 final error =
                     journalSnapshot.error ??
                     reminderSnapshot.error ??
-                    dashboardReminderSnapshot.error;
+                    dashboardReminderSnapshot.error ??
+                    maintenanceSnapshot.error;
                 if (error != null &&
                     visibleJournal.isEmpty &&
                     reminders.isEmpty &&
-                    dashboardReminders.isEmpty) {
+                    dashboardReminders.isEmpty &&
+                    maintenanceTasks.isEmpty) {
                   return _JournalScaffold(
                     body: _JournalError(message: _messageFor(context, error)),
                   );
@@ -350,6 +387,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                                 entries: visibleJournal,
                                 reminders: uniqueJournalReminders,
                                 dashboardReminders: dashboardReminders,
+                                maintenanceTasks: maintenanceTasks,
                                 selectedDay: _selectedDay,
                                 focusedDay: _focusedDay,
                                 onDaySelected: (selected, focused) =>
@@ -375,6 +413,8 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                                       aquariumId,
                                       reminder,
                                     ),
+                                onCompleteMaintenanceTask: (task) =>
+                                      _completeMaintenanceTask(context, task),
                                 onEditDashboardReminder: (reminder) =>
                                     _editDashboardReminder(
                                       context,
@@ -403,6 +443,8 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                       ],
                     ),
                   ),
+                );
+                  },
                 );
               },
             );
@@ -786,6 +828,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       );
       return;
     }
+
     final l10n = AppLocalizations.of(context)!;
     if (reminder.taskType == ReminderTaskType.waterChange &&
         context.read<AquariumProvider>().selectedAquarium?.isArchived == true) {
@@ -814,6 +857,24 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       debugPrint('Dashboard reminder completion failed: $error\n$stackTrace');
       if (context.mounted) {
         _showMessage(context, l10n.aquariumTaskUpdateFailed, error: true);
+      }
+    }
+  }
+
+  Future<void> _completeMaintenanceTask(
+    BuildContext context,
+    MaintenanceTaskModel task,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final updated = await _journalService.completeMaintenanceTask(task);
+      await _maintenanceReminderScheduler.scheduleTask(
+        updated,
+        notificationBody: l10n.scheduledAquariumTaskNotification,
+      );
+    } on AquariumJournalServiceException catch (error) {
+      if (context.mounted) {
+        _showMessage(context, error.message, error: true);
       }
     }
   }
@@ -1397,6 +1458,7 @@ class _CalendarTab extends StatelessWidget {
     required this.entries,
     required this.reminders,
     required this.dashboardReminders,
+    required this.maintenanceTasks,
     required this.selectedDay,
     required this.focusedDay,
     required this.onDaySelected,
@@ -1405,6 +1467,7 @@ class _CalendarTab extends StatelessWidget {
     required this.onDelete,
     required this.onEdit,
     required this.onCompleteDashboardReminder,
+    required this.onCompleteMaintenanceTask,
     required this.onEditDashboardReminder,
     required this.onDeleteDashboardReminder,
     required this.isProUser,
@@ -1415,6 +1478,7 @@ class _CalendarTab extends StatelessWidget {
   final List<JournalEntryModel> entries;
   final List<ReminderModel> reminders;
   final List<AquariumReminder> dashboardReminders;
+  final List<MaintenanceTaskModel> maintenanceTasks;
   final DateTime selectedDay;
   final DateTime focusedDay;
   final void Function(DateTime, DateTime) onDaySelected;
@@ -1423,6 +1487,7 @@ class _CalendarTab extends StatelessWidget {
   final ValueChanged<ReminderModel> onDelete;
   final ValueChanged<ReminderModel> onEdit;
   final ValueChanged<AquariumReminder> onCompleteDashboardReminder;
+  final ValueChanged<MaintenanceTaskModel> onCompleteMaintenanceTask;
   final ValueChanged<AquariumReminder> onEditDashboardReminder;
   final ValueChanged<AquariumReminder> onDeleteDashboardReminder;
   final bool isProUser;
@@ -1439,6 +1504,10 @@ class _CalendarTab extends StatelessWidget {
     final selected = _calendarRemindersOnDay(
       reminders,
       dashboardReminders,
+      selectedDay,
+    );
+    final selectedMaintenance = _calendarMaintenanceOnDay(
+      maintenanceTasks,
       selectedDay,
     );
     final selectedEntries = entries
@@ -1510,6 +1579,7 @@ class _CalendarTab extends StatelessWidget {
                         dashboardReminders,
                         day,
                       ),
+                      ..._calendarMaintenanceOnDay(maintenanceTasks, day),
                       ...entries.where(
                         (entry) => isSameDay(entry.timestamp, day),
                       ),
@@ -1548,8 +1618,15 @@ class _CalendarTab extends StatelessWidget {
             ),
           ),
           ...selected.map(reminderTile),
+          ...selectedMaintenance.map(
+            (item) => _CalendarMaintenanceTile(
+              task: item.task,
+              occurrenceDate: item.dueDate,
+              onComplete: () => onCompleteMaintenanceTask(item.task),
+            ),
+          ),
         ],
-        if (upcoming.isNotEmpty) ...[
+        if (upcoming.isNotEmpty || maintenanceTasks.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text(
             l10n.upcomingTasks,
@@ -1557,6 +1634,13 @@ class _CalendarTab extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ...upcoming.take(5).map(reminderTile),
+          ...maintenanceTasks.take(5).map(
+            (task) => _CalendarMaintenanceTile(
+              task: task,
+              occurrenceDate: task.nextDueDate,
+              onComplete: () => onCompleteMaintenanceTask(task),
+            ),
+          ),
         ],
       ],
     );
@@ -1621,6 +1705,7 @@ List<_CalendarReminderItem> _calendarRemindersOnDay(
       );
     }
   }
+
   for (final reminder in dashboardReminders) {
     final repeatCount = reminder.repeatCount;
     final occurrence = repeatCount != null
@@ -1643,6 +1728,59 @@ List<_CalendarReminderItem> _calendarRemindersOnDay(
     }
   }
   return items..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+}
+
+class _CalendarMaintenanceItem {
+  const _CalendarMaintenanceItem(this.task, this.dueDate);
+
+  final MaintenanceTaskModel task;
+  final DateTime dueDate;
+}
+
+List<_CalendarMaintenanceItem> _calendarMaintenanceOnDay(
+  List<MaintenanceTaskModel> tasks,
+  DateTime day,
+) {
+  final items = <_CalendarMaintenanceItem>[];
+  for (final task in tasks) {
+    final occurrence = maintenanceTaskOccurrenceOnDay(task, day);
+    if (occurrence != null) {
+      items.add(_CalendarMaintenanceItem(task, occurrence));
+    }
+  }
+  return items..sort((first, second) => first.dueDate.compareTo(second.dueDate));
+}
+
+class _CalendarMaintenanceTile extends StatelessWidget {
+  const _CalendarMaintenanceTile({
+    required this.task,
+    required this.occurrenceDate,
+    required this.onComplete,
+  });
+
+  final MaintenanceTaskModel task;
+  final DateTime occurrenceDate;
+  final VoidCallback onComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final canComplete = !_isFutureReminderOccurrence(occurrenceDate);
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.filter_alt_outlined),
+        title: Text(task.title),
+        subtitle: Text(
+          '${l10n.repeatEveryLabel} ${task.repeatCount} '
+          '${_intervalUnitLabel(l10n, task.intervalUnit)}',
+        ),
+        trailing: TextButton(
+          onPressed: canComplete ? onComplete : null,
+          child: Text(l10n.performTask),
+        ),
+      ),
+    );
+  }
 }
 
 class _CalendarFallback extends StatelessWidget {

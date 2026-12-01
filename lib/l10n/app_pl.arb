@@ -1189,6 +1189,7 @@
   ,"aquariumDetailsLoadError": "Nie udało się wczytać szczegółów akwarium."
   ,"noWaterMeasurements": "Brak pomiarów parametrów wody."
   ,"reportPdfAction": "Raport PDF"
+  ,"reportPdfMaintenanceAction": "Raport PDF i plan konserwacji"
   ,"reportProHeadline": "Eksportuj historię parametrów, nawożenia i prac przy zbiorniku do PDF w Akwarysta PRO."
   ,"reportRangeTitle": "Raport historii zbiornika"
   ,"reportRangeDescription": "Wybierz okres pomiarów i czynności uwzględnionych w raporcie PDF."

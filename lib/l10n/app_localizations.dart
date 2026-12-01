@@ -6623,6 +6623,12 @@ abstract class AppLocalizations {
   /// **'Raport PDF'**
   String get reportPdfAction;
 
+  /// No description provided for @reportPdfMaintenanceAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Raport PDF i plan konserwacji'**
+  String get reportPdfMaintenanceAction;
+
   /// No description provided for @reportProHeadline.
   ///
   /// In pl, this message translates to:

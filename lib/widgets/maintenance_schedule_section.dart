@@ -600,7 +600,12 @@ class _MaintenanceTaskDialogState extends State<_MaintenanceTaskDialog> {
                 intervalCount: intervalCount,
                 intervalUnit: _intervalUnit,
                 lastPerformedDate: lastPerformed,
-                nextDueDate: lastPerformed.add(Duration(days: frequencyDays)),
+                nextDueDate: nextRecurrenceDate(
+                  lastPerformed,
+                  lastPerformed,
+                  intervalCount,
+                  _intervalUnit,
+                ),
               ),
             );
           },
