@@ -2255,6 +2255,143 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get compatibilityGoodMatch => 'Dobre dopasowanie';
+
+  @override
+  String get compatibilityReviewMatch => 'Uwaga — do sprawdzenia';
+
+  @override
+  String get compatibilityConflict => 'Niezalecane — wykryto konflikt';
+
+  @override
+  String compatibilityForAquarium(String name) {
+    return 'Ocena dla: $name';
+  }
+
+  @override
+  String get compatibilityFilterTitle => 'Dopasowanie do zbiornika';
+
+  @override
+  String compatibilityFilterDescription(String name) {
+    return 'Ukryj gatunki z konfliktem dla „$name”. Gatunki wymagające sprawdzenia pozostaną widoczne.';
+  }
+
+  @override
+  String get compatibilityFilterNoAquarium =>
+      'Dodaj lub wybierz akwarium, aby włączyć filtr dopasowania.';
+
+  @override
+  String get compatibilityFilterEnabled => 'Bez wykrytych konfliktów';
+
+  @override
+  String get compatibilityFilterDisabled => 'Wszystkie gatunki';
+
+  @override
+  String get compatibilityNoAquarium =>
+      'Dodaj akwarium, aby sprawdzić zgodność gatunku z litrażem, parametrami i obecną obsadą.';
+
+  @override
+  String get compatibilityMissingVolume =>
+      'Nie podano litrażu netto akwarium. Przed zakupem uzupełnij tę wartość.';
+
+  @override
+  String get compatibilityMissingParameters =>
+      'Brakuje pomiarów pH, temperatury lub GH. Ocena jest wstępna.';
+
+  @override
+  String compatibilityGhWarning(num value, num min, num max) {
+    return 'GH akwarium ($value) jest poza zalecanym zakresem $min-$max.';
+  }
+
+  @override
+  String compatibilityGroupWarning(int actual, int minimum) {
+    return 'Wybrano $actual szt., ale ten gatunek najlepiej trzymać w grupie co najmniej $minimum sztuk.';
+  }
+
+  @override
+  String get compatibilityMarineTankWarning =>
+      'Katalog zawiera głównie gatunki słodkowodne. Dla akwarium morskiego potrzebne jest potwierdzenie indywidualnej zgodności.';
+
+  @override
+  String get compatibilityShrimpTankFishWarning =>
+      'Do zbiornika dla krewetek dodajesz rybę. Sprawdź jej rozmiar, temperament i bezpieczeństwo młodych krewetek.';
+
+  @override
+  String compatibilityPredatorRisk(String other) {
+    return 'Gatunek może polować na delikatną obsadę, m.in. na $other. Rozdziel obsadę lub wybierz bezpieczniejszego towarzysza.';
+  }
+
+  @override
+  String compatibilityTemperatureStockWarning(String other) {
+    return 'Zakres temperatury nie pokrywa się z gatunkiem $other obecnym w akwarium.';
+  }
+
+  @override
+  String compatibilityPhStockWarning(String other) {
+    return 'Zakres pH nie pokrywa się z gatunkiem $other obecnym w akwarium.';
+  }
+
+  @override
+  String compatibilityTerritorialRisk(String other) {
+    return 'Gatunek $other może mieć podobne potrzeby terytorialne. Zaplanuj kryjówki i obserwuj zachowanie po wprowadzeniu.';
+  }
+
+  @override
+  String compatibilityUnverifiedStock(String other) {
+    return 'Gatunek $other nie został rozpoznany w katalogu. Porównaj jego wymagania ręcznie przed dodaniem.';
+  }
+
+  @override
+  String get compatibilityStockUnavailable =>
+      'Nie udało się jeszcze sprawdzić całej aktualnej obsady. Zweryfikuj zachowanie i potrzeby pozostałych gatunków ręcznie.';
+
+  @override
+  String get compatibilityAcknowledgeWarnings =>
+      'Rozumiem ostrzeżenia i chcę kontynuować.';
+
+  @override
+  String get compatibilityAddWithWarning => 'Dodaj mimo ostrzeżenia';
+
+  @override
+  String get speciesRequirementsTitle => 'Najważniejsze wymagania';
+
+  @override
+  String get speciesPurchaseTipsTitle => 'Przed zakupem';
+
+  @override
+  String get speciesMinimumGroupLabel => 'Zalecana grupa';
+
+  @override
+  String speciesMinimumGroupValue(int count) {
+    return 'od $count szt.';
+  }
+
+  @override
+  String speciesPurchaseTipGroup(int count) {
+    return 'Kup gatunek od razu w grupie co najmniej $count szt. — pojedyncze osobniki mogą być zestresowane.';
+  }
+
+  @override
+  String get speciesPurchaseTipQuarantine =>
+      'Zaplanuj kwarantannę i obserwację przed połączeniem nowego gatunku z istniejącą obsadą.';
+
+  @override
+  String get speciesPurchaseTipMeasurements =>
+      'Przed zakupem potwierdź aktualną temperaturę, pH i GH oraz stabilność zbiornika.';
+
+  @override
+  String get speciesPurchaseTipPlants =>
+      'Sprawdź miejsce, światło, wysokość docelową i sposób sadzenia rośliny.';
+
+  @override
+  String get speciesStockReady =>
+      'Sprawdzono litraż, parametry i rozpoznaną obsadę.';
+
+  @override
+  String get compatibilityFilterEmpty =>
+      'Brak gatunków bez wykrytych konfliktów dla tego wyszukiwania.';
+
+  @override
   String get waterAssessmentCritical => 'Krytyczny';
 
   @override

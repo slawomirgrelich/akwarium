@@ -2242,6 +2242,143 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get compatibilityGoodMatch => 'Good match';
+
+  @override
+  String get compatibilityReviewMatch => 'Caution — review recommended';
+
+  @override
+  String get compatibilityConflict => 'Not recommended — conflict detected';
+
+  @override
+  String compatibilityForAquarium(String name) {
+    return 'Assessment for: $name';
+  }
+
+  @override
+  String get compatibilityFilterTitle => 'Match to aquarium';
+
+  @override
+  String compatibilityFilterDescription(String name) {
+    return 'Hide species with conflicts for “$name”. Species requiring review remain visible.';
+  }
+
+  @override
+  String get compatibilityFilterNoAquarium =>
+      'Add or select an aquarium to enable the compatibility filter.';
+
+  @override
+  String get compatibilityFilterEnabled => 'No detected conflicts';
+
+  @override
+  String get compatibilityFilterDisabled => 'All species';
+
+  @override
+  String get compatibilityNoAquarium =>
+      'Add an aquarium to check this species against volume, parameters, and current stock.';
+
+  @override
+  String get compatibilityMissingVolume =>
+      'The aquarium net volume is missing. Complete it before purchase.';
+
+  @override
+  String get compatibilityMissingParameters =>
+      'pH, temperature, or GH readings are missing. This is a preliminary assessment.';
+
+  @override
+  String compatibilityGhWarning(num value, num min, num max) {
+    return 'Aquarium GH ($value) is outside the recommended range $min-$max.';
+  }
+
+  @override
+  String compatibilityGroupWarning(int actual, int minimum) {
+    return 'You selected $actual specimens, but this species is best kept in a group of at least $minimum.';
+  }
+
+  @override
+  String get compatibilityMarineTankWarning =>
+      'The catalog primarily contains freshwater species. Marine aquariums require an individual compatibility confirmation.';
+
+  @override
+  String get compatibilityShrimpTankFishWarning =>
+      'You are adding a fish to a shrimp tank. Check its size, temperament, and risk to juvenile shrimp.';
+
+  @override
+  String compatibilityPredatorRisk(String other) {
+    return 'This species may prey on delicate stock, including $other. Separate the stock or choose a safer companion.';
+  }
+
+  @override
+  String compatibilityTemperatureStockWarning(String other) {
+    return 'Its temperature range does not overlap with $other, which is already in the aquarium.';
+  }
+
+  @override
+  String compatibilityPhStockWarning(String other) {
+    return 'Its pH range does not overlap with $other, which is already in the aquarium.';
+  }
+
+  @override
+  String compatibilityTerritorialRisk(String other) {
+    return '$other may require similar territory. Add hiding places and observe behavior after introduction.';
+  }
+
+  @override
+  String compatibilityUnverifiedStock(String other) {
+    return '$other was not recognized in the catalog. Compare its requirements manually before adding.';
+  }
+
+  @override
+  String get compatibilityStockUnavailable =>
+      'The full current stock has not yet been checked. Verify the needs and behavior of other species manually.';
+
+  @override
+  String get compatibilityAcknowledgeWarnings =>
+      'I understand the warnings and want to continue.';
+
+  @override
+  String get compatibilityAddWithWarning => 'Add despite warning';
+
+  @override
+  String get speciesRequirementsTitle => 'Key requirements';
+
+  @override
+  String get speciesPurchaseTipsTitle => 'Before buying';
+
+  @override
+  String get speciesMinimumGroupLabel => 'Recommended group';
+
+  @override
+  String speciesMinimumGroupValue(int count) {
+    return 'at least $count';
+  }
+
+  @override
+  String speciesPurchaseTipGroup(int count) {
+    return 'Buy a group of at least $count specimens — isolated individuals can become stressed.';
+  }
+
+  @override
+  String get speciesPurchaseTipQuarantine =>
+      'Plan quarantine and observation before introducing a new species to the existing stock.';
+
+  @override
+  String get speciesPurchaseTipMeasurements =>
+      'Confirm the current temperature, pH, GH, and aquarium stability before buying.';
+
+  @override
+  String get speciesPurchaseTipPlants =>
+      'Check the plant\'s position, lighting, mature height, and planting method.';
+
+  @override
+  String get speciesStockReady =>
+      'Volume, parameters, and recognized stock were checked.';
+
+  @override
+  String get compatibilityFilterEmpty =>
+      'No species without detected conflicts match this search.';
+
+  @override
   String get waterAssessmentCritical => 'Critical';
 
   @override

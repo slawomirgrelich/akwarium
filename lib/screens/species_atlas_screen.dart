@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../data/species_catalog.dart';
 import '../data/species_catalog_en.dart';
 import '../data/plant_care_profiles.dart';
 import '../l10n/app_localizations.dart';
@@ -13,8 +14,10 @@ import '../models/species_models.dart';
 import '../services/compatibility_checker.dart';
 import '../services/firestore_service.dart';
 import '../services/species_image_service.dart';
+import '../utils/firebase_runtime.dart';
 import '../utils/localized_labels.dart';
 import '../utils/species_search.dart';
+import '../widgets/species_compatibility_card.dart';
 import 'aquarium_livestock_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -38,6 +41,7 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   Timer? _searchDebounce;
   String _query = '';
   SpeciesSearchGroup _group = SpeciesSearchGroup.all;
+  bool _compatibleOnly = false;
 
   @override
   void dispose() {
@@ -49,111 +53,190 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final filtered = searchSpeciesCatalog(_query, group: _group);
+    final provider = context.watch<local_models.AquariumProvider?>();
+    final aquarium = provider?.selectedAquarium;
+    final latest = provider?.waterTests.firstOrNull;
+    final localStock = _localStock(
+      provider?.inhabitants ?? const <local_models.Inhabitant>[],
+    );
+    final user = safeFirebaseCurrentUser('SpeciesAtlasScreen');
+    final stockStream = user != null && aquarium != null
+        ? FirestoreService().getLivestock(aquarium.id)
+        : Stream<List<Map<String, dynamic>>>.value(const []);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.speciesAtlasTitle)),
-      body: ListView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            controller: _search,
-            onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              labelText: l10n.searchSpeciesLabel,
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l10n.clearSpeciesFilter,
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.close),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: stockStream,
+        builder: (context, stockSnapshot) {
+          final sourceStock = stockSnapshot.data ?? const [];
+          final stock = resolveStockedSpecies(
+            stockSnapshot.hasData
+                ? sourceStock.map(StockedSpecies.fromMap).toList()
+                : localStock,
+            speciesCatalog,
+          );
+          final stockAvailable = user == null
+              ? localStock.isNotEmpty
+              : stockSnapshot.hasData || localStock.isNotEmpty;
+          var filtered = searchSpeciesCatalog(_query, group: _group);
+          if (_compatibleOnly && aquarium != null) {
+            filtered = filtered.where((species) {
+              final assessment = evaluateSpeciesCompatibility(
+                species: species,
+                plannedCount: recommendedSpeciesGroupSize(species),
+                volumeLiters: aquarium.volumeNetLiters,
+                aquariumType: aquarium.type.name,
+                ph: latest?.ph,
+                temperature: latest?.temp,
+                gh: latest?.gh,
+                currentStock: stock,
+                currentStockAvailable: stockAvailable,
+              );
+              return assessment.level != SpeciesCompatibilityLevel.conflict;
+            }).toList(growable: false);
+          }
+          return ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
-              _filterChip(l10n.filterAll, null),
-              _filterChip(
-                l10n.speciesGroupCatfish,
-                SpeciesSearchGroup.catfish,
+              TextField(
+                controller: _search,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  labelText: l10n.searchSpeciesLabel,
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.clearSpeciesFilter,
+                          onPressed: _clearSearch,
+                          icon: const Icon(Icons.close),
+                        ),
+                ),
               ),
-              _filterChip(
-                l10n.speciesGroupSchooling,
-                SpeciesSearchGroup.schooling,
+              const SizedBox(height: 12),
+              _CompatibilityFilterCard(
+                aquariumName: aquarium?.name,
+                enabled: _compatibleOnly,
+                onChanged: aquarium == null
+                    ? null
+                    : (value) => setState(() => _compatibleOnly = value),
               ),
-              _filterChip(
-                l10n.speciesGroupCichlids,
-                SpeciesSearchGroup.cichlids,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _filterChip(l10n.filterAll, null),
+                  _filterChip(
+                    l10n.speciesGroupCatfish,
+                    SpeciesSearchGroup.catfish,
+                  ),
+                  _filterChip(
+                    l10n.speciesGroupSchooling,
+                    SpeciesSearchGroup.schooling,
+                  ),
+                  _filterChip(
+                    l10n.speciesGroupCichlids,
+                    SpeciesSearchGroup.cichlids,
+                  ),
+                  _filterChip(
+                    l10n.speciesGroupLabyrinth,
+                    SpeciesSearchGroup.labyrinthLivebearers,
+                  ),
+                  _filterChip(
+                    l10n.filterInvertebrates,
+                    SpeciesSearchGroup.invertebrates,
+                  ),
+                  _filterChip(
+                    l10n.filterPlants,
+                    SpeciesSearchGroup.plants,
+                  ),
+                ],
               ),
-              _filterChip(
-                l10n.speciesGroupLabyrinth,
-                SpeciesSearchGroup.labyrinthLivebearers,
-              ),
-              _filterChip(
-                l10n.filterInvertebrates,
-                SpeciesSearchGroup.invertebrates,
-              ),
-              _filterChip(
-                l10n.filterPlants,
-                SpeciesSearchGroup.plants,
-              ),
+              const SizedBox(height: 16),
+              ...filtered.map((species) {
+                final plantCare = plantCareProfileFor(species);
+                final details = plantCare == null
+                    ? l10n.speciesMinimumVolumeFrom(
+                        species.aquariumMinimumLiters ?? 0,
+                      )
+                    : l10n.plantTargetHeightLabel(
+                        plantCare.targetHeightCm.min,
+                        plantCare.targetHeightCm.max,
+                      );
+                final assessment = aquarium == null
+                    ? null
+                    : evaluateSpeciesCompatibility(
+                        species: species,
+                        plannedCount: recommendedSpeciesGroupSize(species),
+                        volumeLiters: aquarium.volumeNetLiters,
+                        aquariumType: aquarium.type.name,
+                        ph: latest?.ph,
+                        temperature: latest?.temp,
+                        gh: latest?.gh,
+                        currentStock: stock,
+                        currentStockAvailable: stockAvailable,
+                      );
+                return Card(
+                  child: ListTile(
+                    leading: _SpeciesThumbnail(species: species, size: 48),
+                    title: Text(_localizedSpeciesName(context, species)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${species.nameLatin} · $details',
+                          style: const TextStyle(fontStyle: FontStyle.italic),
+                        ),
+                        if (_compatibleOnly && assessment != null) ...[
+                          const SizedBox(height: 5),
+                          _CompatibilityBadge(level: assessment.level),
+                        ],
+                      ],
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _showDetails(
+                      species,
+                      aquarium: aquarium,
+                      latest: latest,
+                      stock: stock,
+                      stockAvailable: stockAvailable,
+                    ),
+                  ),
+                );
+              }),
+              if (filtered.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.search_off_outlined,
+                          size: 42,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _compatibleOnly
+                              ? l10n.compatibilityFilterEmpty
+                              : l10n.noSpeciesFoundFor(_search.text.trim()),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _clearSearch,
+                          icon: const Icon(Icons.filter_alt_off),
+                          label: Text(l10n.clearSpeciesFilter),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
-          ),
-          const SizedBox(height: 16),
-          ...filtered.map((species) {
-            final plantCare = plantCareProfileFor(species);
-            final details = plantCare == null
-                ? l10n.speciesMinimumVolumeFrom(
-                    species.aquariumMinimumLiters ?? 0,
-                  )
-                : l10n.plantTargetHeightLabel(
-                    plantCare.targetHeightCm.min,
-                    plantCare.targetHeightCm.max,
-                  );
-            return Card(
-              child: ListTile(
-                leading: _SpeciesThumbnail(species: species, size: 48),
-                title: Text(_localizedSpeciesName(context, species)),
-                subtitle: Text(
-                  '${species.nameLatin} · $details',
-                  style: const TextStyle(fontStyle: FontStyle.italic),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showDetails(species),
-              ),
-            );
-          }),
-          if (filtered.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.search_off_outlined,
-                      size: 42,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.noSpeciesFoundFor(_search.text.trim()),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.filter_alt_off),
-                      label: Text(l10n.clearSpeciesFilter),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -187,15 +270,28 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
     });
   }
 
-  Future<void> _showDetails(Species species) async {
+  Future<void> _showDetails(
+    Species species, {
+    required local_models.AquariumProfile? aquarium,
+    required local_models.WaterTest? latest,
+    required List<StockedSpecies> stock,
+    required bool stockAvailable,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final plantCare = plantCareProfileFor(species);
-    final minimumLiters = species.aquariumMinimumLiters;
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-    if (userId == null) {
-      _showAtlasMessage(context, l10n.loginToAddSpecies, isError: true);
-      return;
-    }
+    final assessment = aquarium == null
+        ? null
+        : evaluateSpeciesCompatibility(
+            species: species,
+            plannedCount: recommendedSpeciesGroupSize(species),
+            volumeLiters: aquarium.volumeNetLiters,
+            aquariumType: aquarium.type.name,
+            ph: latest?.ph,
+            temperature: latest?.temp,
+            gh: latest?.gh,
+            currentStock: stock,
+            currentStockAvailable: stockAvailable,
+          );
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -238,65 +334,31 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
                   ),
                 ),
               ],
+              const SizedBox(height: 18),
+              _SpeciesRequirementsSummary(
+                species: species,
+                plantCare: plantCare,
+              ),
               const SizedBox(height: 16),
-              if (plantCare == null && minimumLiters != null)
-                Text(l10n.minTankVolumeLabel(minimumLiters)),
-              Text(
-                l10n.temperatureRangeLabel(
-                  species.tempRange.min,
-                  species.tempRange.max,
-                ),
-              ),
-              Text(l10n.phRangeLabel(species.phRange.min, species.phRange.max)),
-              if (plantCare == null)
-                Text(
-                  l10n.ghRangeLabel(species.ghRange.min, species.ghRange.max),
-                ),
-              Text(
-                l10n.difficultyLabel(
-                  _difficultyLabel(context, species.difficulty),
-                ),
-              ),
-              if (plantCare == null)
-                Text(
-                  l10n.swimmingZoneLabel(
-                    _zoneLabel(context, species.swimmingZone),
+              _PurchaseTips(species: species),
+              const SizedBox(height: 16),
+              if (aquarium == null || assessment == null)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF112938),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
                   ),
+                  child: Text(l10n.compatibilityNoAquarium),
                 )
-              else ...[
-                Text(
-                  l10n.plantTargetHeightLabel(
-                    plantCare.targetHeightCm.min,
-                    plantCare.targetHeightCm.max,
-                  ),
+              else
+                SpeciesCompatibilityCard(
+                  assessment: assessment,
+                  aquariumName: aquarium.name,
                 ),
-                Text(
-                  l10n.plantPositionDetailsLabel(
-                    plantPositionLabel(l10n, plantCare.position),
-                  ),
-                ),
-                Text(
-                  l10n.plantKhRangeLabel(
-                    plantCare.khRange.min,
-                    plantCare.khRange.max,
-                  ),
-                ),
-                Text(
-                  l10n.plantCo2Label(
-                    _co2RequirementLabel(l10n, plantCare.co2Requirement),
-                  ),
-                ),
-                Text(
-                  l10n.plantLightingPowerLabel(
-                    _formatLightingPower(plantCare.minimumWattsPerLiter),
-                  ),
-                ),
-                Text(l10n.plantLightingPowerNote),
-                if (species.varieties.isNotEmpty)
-                  Text(l10n.plantVarietiesLabel(species.varieties.join(', '))),
-              ],
-              const SizedBox(height: 16),
-              _CompatibilitySection(species: species),
             ],
           ),
         ),
@@ -307,6 +369,11 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
           ),
           FilledButton.icon(
             onPressed: () {
+              if (safeFirebaseCurrentUser('SpeciesAtlasAdd') == null) {
+                Navigator.pop(dialogContext);
+                _showAtlasMessage(context, l10n.loginToAddSpecies, isError: true);
+                return;
+              }
               Navigator.pop(dialogContext);
               _addSpeciesToAquarium(context, species);
             },
@@ -361,9 +428,42 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
       }
       if (!pageContext.mounted) return;
 
+      WaterParametersModel? latestParameters;
+      List<StockedSpecies> stock = const [];
+      var stockAvailable = false;
+      try {
+        final stockEntries = await firestore
+            .getLivestock(aquarium.id)
+            .first
+            .timeout(const Duration(seconds: 8));
+        stock = resolveStockedSpecies(
+          stockEntries.map(StockedSpecies.fromMap).toList(),
+          speciesCatalog,
+        );
+        stockAvailable = true;
+      } on Object catch (error) {
+        debugPrint('Species compatibility stock load failed: $error');
+      }
+      try {
+        final parameters = await firestore
+            .getWaterParameters(aquarium.id)
+            .first
+            .timeout(const Duration(seconds: 8));
+        latestParameters = parameters.firstOrNull;
+      } on Object catch (error) {
+        debugPrint('Species compatibility parameters load failed: $error');
+      }
+      if (!pageContext.mounted) return;
+
       final addition = await showDialog<_SpeciesAddition>(
         context: pageContext,
-        builder: (_) => _SpeciesAdditionDialog(species: species),
+        builder: (_) => _SpeciesAdditionDialog(
+          species: species,
+          aquarium: aquarium,
+          latestParameters: latestParameters,
+          currentStock: stock,
+          stockAvailable: stockAvailable,
+        ),
       );
       if (addition == null || !pageContext.mounted) return;
 
@@ -470,6 +570,18 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   }
 }
 
+List<StockedSpecies> _localStock(List<local_models.Inhabitant> inhabitants) =>
+    inhabitants
+        .map(
+          (item) => StockedSpecies(
+            name: item.name,
+            nameLatin: item.latinName,
+            count: item.count,
+            category: item.category.name,
+          ),
+        )
+        .toList(growable: false);
+
 void _showAtlasMessage(
   BuildContext context,
   String message, {
@@ -532,7 +644,8 @@ class _AquariumSelectionSheet extends StatelessWidget {
                 leading: const Icon(Icons.water_drop_outlined),
                 title: Text(option.aquarium.name),
                 subtitle: Text(
-                  '${option.aquarium.capacityLiters.round()} l · ${option.aquarium.type}',
+                  '${option.aquarium.capacityLiters.round()} l · '
+                  '${aquariumTypeLabel(l10n, option.aquarium.type)}',
                 ),
                 onTap: () => Navigator.pop(
                   context,
@@ -556,80 +669,6 @@ class _AquariumSelectionSheet extends StatelessWidget {
   }
 }
 
-/// Sekcja pokazująca wynik walidacji kompatybilności gatunku z aktywnym akwarium.
-class _CompatibilitySection extends StatelessWidget {
-  const _CompatibilitySection({required this.species});
-
-  final Species species;
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<local_models.AquariumProvider>();
-    final aquarium = provider.selectedAquarium;
-    if (aquarium == null) {
-      return const SizedBox.shrink();
-    }
-
-    return StreamBuilder<List<WaterParametersModel>>(
-      stream: FirestoreService().getWaterParameters(aquarium.id),
-      builder: (context, snapshot) {
-        final latest = snapshot.data?.firstOrNull;
-        final result = checkCompatibility(
-          species: species,
-          volumeLiters: aquarium.volumeNetLiters,
-          ph: latest?.ph,
-          temperature: latest?.temp,
-        );
-        final theme = Theme.of(context);
-        final color = result.isCompatible
-            ? theme.colorScheme.primary
-            : theme.colorScheme.error;
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    result.isCompatible
-                        ? Icons.check_circle_outline
-                        : Icons.warning_amber_outlined,
-                    color: color,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      result.isCompatible
-                          ? AppLocalizations.of(context)!
-                                .compatibleWithAquarium(aquarium.name)
-                          : AppLocalizations.of(context)!
-                                .warningsForAquarium(aquarium.name),
-                      style: theme.textTheme.titleSmall?.copyWith(color: color),
-                    ),
-                  ),
-                ],
-              ),
-              for (final warning in result.warningTypes) ...[
-                const SizedBox(height: 6),
-                Text(
-                  '• ${_compatibilityWarningText(AppLocalizations.of(context)!, warning, species, aquarium.volumeNetLiters, latest?.ph, latest?.temp)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
 class _AquariumOption {
   const _AquariumOption({
     required this.aquarium,
@@ -640,29 +679,275 @@ class _AquariumOption {
   final bool isStoredInFirestore;
 }
 
-String _compatibilityWarningText(
-  AppLocalizations l10n,
-  CompatibilityWarningType warning,
-  Species species,
-  double volumeLiters,
-  double? ph,
-  double? temperature,
-) => switch (warning) {
-  CompatibilityWarningType.volume => l10n.compatibilityVolumeWarning(
-    volumeLiters.round(),
-    species.aquariumMinimumLiters!,
-  ),
-  CompatibilityWarningType.ph => l10n.compatibilityPhWarning(
-    ph!,
-    species.phRange.min,
-    species.phRange.max,
-  ),
-  CompatibilityWarningType.temperature => l10n.compatibilityTemperatureWarning(
-    temperature!,
-    species.tempRange.min,
-    species.tempRange.max,
-  ),
-};
+class _CompatibilityFilterCard extends StatelessWidget {
+  const _CompatibilityFilterCard({
+    required this.aquariumName,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String? aquariumName;
+  final bool enabled;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B1F2C),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: SwitchListTile.adaptive(
+        value: enabled,
+        onChanged: onChanged,
+        secondary: const Icon(Icons.fact_check_outlined, color: Color(0xFF22D3EE)),
+        title: Text(
+          l10n.compatibilityFilterTitle,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          aquariumName == null
+              ? l10n.compatibilityFilterNoAquarium
+              : '${l10n.compatibilityFilterDescription(aquariumName!)}\n'
+                    '${enabled ? l10n.compatibilityFilterEnabled : l10n.compatibilityFilterDisabled}',
+        ),
+      ),
+    );
+  }
+}
+
+class _CompatibilityBadge extends StatelessWidget {
+  const _CompatibilityBadge({required this.level});
+
+  final SpeciesCompatibilityLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (label, color, icon) = switch (level) {
+      SpeciesCompatibilityLevel.good => (
+        l10n.compatibilityGoodMatch,
+        const Color(0xFF14B8A6),
+        Icons.check_circle_outline,
+      ),
+      SpeciesCompatibilityLevel.caution => (
+        l10n.compatibilityReviewMatch,
+        Colors.amber.shade600,
+        Icons.warning_amber_rounded,
+      ),
+      SpeciesCompatibilityLevel.conflict => (
+        l10n.compatibilityConflict,
+        Theme.of(context).colorScheme.error,
+        Icons.report_outlined,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpeciesRequirementsSummary extends StatelessWidget {
+  const _SpeciesRequirementsSummary({
+    required this.species,
+    required this.plantCare,
+  });
+
+  final Species species;
+  final PlantCareProfile? plantCare;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final groupSize = recommendedSpeciesGroupSize(species);
+    final values = <(IconData, String)>[
+      if (species.aquariumMinimumLiters != null)
+        (
+          Icons.water_drop_outlined,
+          l10n.minTankVolumeLabel(species.aquariumMinimumLiters!),
+        ),
+      (
+        Icons.thermostat_outlined,
+        l10n.temperatureRangeLabel(
+          species.tempRange.min,
+          species.tempRange.max,
+        ),
+      ),
+      (
+        Icons.science_outlined,
+        l10n.phRangeLabel(species.phRange.min, species.phRange.max),
+      ),
+      (
+        Icons.opacity_outlined,
+        l10n.ghRangeLabel(species.ghRange.min, species.ghRange.max),
+      ),
+      if (groupSize > 1)
+        (
+          Icons.groups_2_outlined,
+          '${l10n.speciesMinimumGroupLabel}: '
+              '${l10n.speciesMinimumGroupValue(groupSize)}',
+        ),
+      (
+        Icons.signal_cellular_alt_outlined,
+        l10n.difficultyLabel(_difficultyLabel(context, species.difficulty)),
+      ),
+      if (plantCare != null) ...[
+        (
+          Icons.height_outlined,
+          l10n.plantTargetHeightLabel(
+            plantCare!.targetHeightCm.min,
+            plantCare!.targetHeightCm.max,
+          ),
+        ),
+        (
+          Icons.place_outlined,
+          l10n.plantPositionDetailsLabel(
+            plantPositionLabel(l10n, plantCare!.position),
+          ),
+        ),
+        (
+          Icons.water_outlined,
+          l10n.plantKhRangeLabel(
+            plantCare!.khRange.min,
+            plantCare!.khRange.max,
+          ),
+        ),
+        (
+          Icons.bubble_chart_outlined,
+          l10n.plantCo2Label(
+            _co2RequirementLabel(l10n, plantCare!.co2Requirement),
+          ),
+        ),
+        (
+          Icons.light_mode_outlined,
+          l10n.plantLightingPowerLabel(
+            _formatLightingPower(plantCare!.minimumWattsPerLiter),
+          ),
+        ),
+      ] else
+        (
+          Icons.waves_outlined,
+          l10n.swimmingZoneLabel(_zoneLabel(context, species.swimmingZone)),
+        ),
+    ];
+    return _DarkInfoSection(
+      title: l10n.speciesRequirementsTitle,
+      children: [
+        for (final value in values)
+          _RequirementLine(icon: value.$1, text: value.$2),
+      ],
+    );
+  }
+}
+
+class _PurchaseTips extends StatelessWidget {
+  const _PurchaseTips({required this.species});
+
+  final Species species;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final groupSize = recommendedSpeciesGroupSize(species);
+    final tips = [
+      if (groupSize > 1) l10n.speciesPurchaseTipGroup(groupSize),
+      l10n.speciesPurchaseTipMeasurements,
+      l10n.speciesPurchaseTipQuarantine,
+      if (species.category == SpeciesCategory.plant)
+        l10n.speciesPurchaseTipPlants,
+    ];
+    return _DarkInfoSection(
+      title: l10n.speciesPurchaseTipsTitle,
+      children: [
+        for (final tip in tips)
+          _RequirementLine(icon: Icons.check_circle_outline, text: tip),
+      ],
+    );
+  }
+}
+
+class _DarkInfoSection extends StatelessWidget {
+  const _DarkInfoSection({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF112938),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _RequirementLine extends StatelessWidget {
+  const _RequirementLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 17, color: const Color(0xFF22D3EE)),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 String _co2RequirementLabel(
   AppLocalizations l10n,
@@ -701,9 +986,19 @@ class _SpeciesAddition {
 }
 
 class _SpeciesAdditionDialog extends StatefulWidget {
-  const _SpeciesAdditionDialog({required this.species});
+  const _SpeciesAdditionDialog({
+    required this.species,
+    required this.aquarium,
+    required this.latestParameters,
+    required this.currentStock,
+    required this.stockAvailable,
+  });
 
   final Species species;
+  final AquariumModel aquarium;
+  final WaterParametersModel? latestParameters;
+  final List<StockedSpecies> currentStock;
+  final bool stockAvailable;
 
   @override
   State<_SpeciesAdditionDialog> createState() => _SpeciesAdditionDialogState();
@@ -714,6 +1009,7 @@ class _SpeciesAdditionDialogState extends State<_SpeciesAdditionDialog> {
   int _count = 1;
   String _quantityUnit = 'pieces';
   DateTime _addedAt = DateTime.now();
+  bool _warningsAcknowledged = false;
 
   @override
   void dispose() {
@@ -724,6 +1020,19 @@ class _SpeciesAdditionDialogState extends State<_SpeciesAdditionDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final assessment = evaluateSpeciesCompatibility(
+      species: widget.species,
+      plannedCount: _count,
+      volumeLiters: widget.aquarium.capacityLiters,
+      aquariumType: widget.aquarium.type,
+      ph: widget.latestParameters?.ph,
+      temperature: widget.latestParameters?.temp,
+      gh: widget.latestParameters?.gh,
+      currentStock: widget.currentStock,
+      currentStockAvailable: widget.stockAvailable,
+    );
+    final requiresAcknowledgement =
+        assessment.level != SpeciesCompatibilityLevel.good;
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       scrollable: true,
@@ -752,6 +1061,26 @@ class _SpeciesAdditionDialogState extends State<_SpeciesAdditionDialog> {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          SpeciesCompatibilityCard(
+            assessment: assessment,
+            aquariumName: widget.aquarium.name,
+            compact: true,
+          ),
+          if (requiresAcknowledgement) ...[
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _warningsAcknowledged,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              onChanged: (value) =>
+                  setState(() => _warningsAcknowledged = value ?? false),
+              title: Text(
+                l10n.compatibilityAcknowledgeWarnings,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
           if (widget.species.category == SpeciesCategory.plant) ...[
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
@@ -799,16 +1128,22 @@ class _SpeciesAdditionDialogState extends State<_SpeciesAdditionDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _SpeciesAddition(
-              count: _count,
-              addedAt: _addedAt,
-              notes: _notesController.text.trim(),
-              quantityUnit: _quantityUnit,
-            ),
+          onPressed: requiresAcknowledgement && !_warningsAcknowledged
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  _SpeciesAddition(
+                    count: _count,
+                    addedAt: _addedAt,
+                    notes: _notesController.text.trim(),
+                    quantityUnit: _quantityUnit,
+                  ),
+                ),
+          child: Text(
+            requiresAcknowledgement
+                ? l10n.compatibilityAddWithWarning
+                : l10n.add,
           ),
-          child: Text(l10n.save),
         ),
       ],
     );

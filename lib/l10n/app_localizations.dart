@@ -4118,6 +4118,210 @@ abstract class AppLocalizations {
   /// **'Temperatura akwarium ({value}°C) jest poza zalecanym zakresem {min}-{max}°C.'**
   String compatibilityTemperatureWarning(num value, num min, num max);
 
+  /// No description provided for @compatibilityGoodMatch.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dobre dopasowanie'**
+  String get compatibilityGoodMatch;
+
+  /// No description provided for @compatibilityReviewMatch.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uwaga — do sprawdzenia'**
+  String get compatibilityReviewMatch;
+
+  /// No description provided for @compatibilityConflict.
+  ///
+  /// In pl, this message translates to:
+  /// **'Niezalecane — wykryto konflikt'**
+  String get compatibilityConflict;
+
+  /// No description provided for @compatibilityForAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ocena dla: {name}'**
+  String compatibilityForAquarium(String name);
+
+  /// No description provided for @compatibilityFilterTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dopasowanie do zbiornika'**
+  String get compatibilityFilterTitle;
+
+  /// No description provided for @compatibilityFilterDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ukryj gatunki z konfliktem dla „{name}”. Gatunki wymagające sprawdzenia pozostaną widoczne.'**
+  String compatibilityFilterDescription(String name);
+
+  /// No description provided for @compatibilityFilterNoAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj lub wybierz akwarium, aby włączyć filtr dopasowania.'**
+  String get compatibilityFilterNoAquarium;
+
+  /// No description provided for @compatibilityFilterEnabled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez wykrytych konfliktów'**
+  String get compatibilityFilterEnabled;
+
+  /// No description provided for @compatibilityFilterDisabled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie gatunki'**
+  String get compatibilityFilterDisabled;
+
+  /// No description provided for @compatibilityNoAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj akwarium, aby sprawdzić zgodność gatunku z litrażem, parametrami i obecną obsadą.'**
+  String get compatibilityNoAquarium;
+
+  /// No description provided for @compatibilityMissingVolume.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie podano litrażu netto akwarium. Przed zakupem uzupełnij tę wartość.'**
+  String get compatibilityMissingVolume;
+
+  /// No description provided for @compatibilityMissingParameters.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brakuje pomiarów pH, temperatury lub GH. Ocena jest wstępna.'**
+  String get compatibilityMissingParameters;
+
+  /// No description provided for @compatibilityGhWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'GH akwarium ({value}) jest poza zalecanym zakresem {min}-{max}.'**
+  String compatibilityGhWarning(num value, num min, num max);
+
+  /// No description provided for @compatibilityGroupWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybrano {actual} szt., ale ten gatunek najlepiej trzymać w grupie co najmniej {minimum} sztuk.'**
+  String compatibilityGroupWarning(int actual, int minimum);
+
+  /// No description provided for @compatibilityMarineTankWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Katalog zawiera głównie gatunki słodkowodne. Dla akwarium morskiego potrzebne jest potwierdzenie indywidualnej zgodności.'**
+  String get compatibilityMarineTankWarning;
+
+  /// No description provided for @compatibilityShrimpTankFishWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do zbiornika dla krewetek dodajesz rybę. Sprawdź jej rozmiar, temperament i bezpieczeństwo młodych krewetek.'**
+  String get compatibilityShrimpTankFishWarning;
+
+  /// No description provided for @compatibilityPredatorRisk.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gatunek może polować na delikatną obsadę, m.in. na {other}. Rozdziel obsadę lub wybierz bezpieczniejszego towarzysza.'**
+  String compatibilityPredatorRisk(String other);
+
+  /// No description provided for @compatibilityTemperatureStockWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakres temperatury nie pokrywa się z gatunkiem {other} obecnym w akwarium.'**
+  String compatibilityTemperatureStockWarning(String other);
+
+  /// No description provided for @compatibilityPhStockWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakres pH nie pokrywa się z gatunkiem {other} obecnym w akwarium.'**
+  String compatibilityPhStockWarning(String other);
+
+  /// No description provided for @compatibilityTerritorialRisk.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gatunek {other} może mieć podobne potrzeby terytorialne. Zaplanuj kryjówki i obserwuj zachowanie po wprowadzeniu.'**
+  String compatibilityTerritorialRisk(String other);
+
+  /// No description provided for @compatibilityUnverifiedStock.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gatunek {other} nie został rozpoznany w katalogu. Porównaj jego wymagania ręcznie przed dodaniem.'**
+  String compatibilityUnverifiedStock(String other);
+
+  /// No description provided for @compatibilityStockUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się jeszcze sprawdzić całej aktualnej obsady. Zweryfikuj zachowanie i potrzeby pozostałych gatunków ręcznie.'**
+  String get compatibilityStockUnavailable;
+
+  /// No description provided for @compatibilityAcknowledgeWarnings.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozumiem ostrzeżenia i chcę kontynuować.'**
+  String get compatibilityAcknowledgeWarnings;
+
+  /// No description provided for @compatibilityAddWithWarning.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj mimo ostrzeżenia'**
+  String get compatibilityAddWithWarning;
+
+  /// No description provided for @speciesRequirementsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najważniejsze wymagania'**
+  String get speciesRequirementsTitle;
+
+  /// No description provided for @speciesPurchaseTipsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przed zakupem'**
+  String get speciesPurchaseTipsTitle;
+
+  /// No description provided for @speciesMinimumGroupLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zalecana grupa'**
+  String get speciesMinimumGroupLabel;
+
+  /// No description provided for @speciesMinimumGroupValue.
+  ///
+  /// In pl, this message translates to:
+  /// **'od {count} szt.'**
+  String speciesMinimumGroupValue(int count);
+
+  /// No description provided for @speciesPurchaseTipGroup.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kup gatunek od razu w grupie co najmniej {count} szt. — pojedyncze osobniki mogą być zestresowane.'**
+  String speciesPurchaseTipGroup(int count);
+
+  /// No description provided for @speciesPurchaseTipQuarantine.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaplanuj kwarantannę i obserwację przed połączeniem nowego gatunku z istniejącą obsadą.'**
+  String get speciesPurchaseTipQuarantine;
+
+  /// No description provided for @speciesPurchaseTipMeasurements.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przed zakupem potwierdź aktualną temperaturę, pH i GH oraz stabilność zbiornika.'**
+  String get speciesPurchaseTipMeasurements;
+
+  /// No description provided for @speciesPurchaseTipPlants.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź miejsce, światło, wysokość docelową i sposób sadzenia rośliny.'**
+  String get speciesPurchaseTipPlants;
+
+  /// No description provided for @speciesStockReady.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdzono litraż, parametry i rozpoznaną obsadę.'**
+  String get speciesStockReady;
+
+  /// No description provided for @compatibilityFilterEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak gatunków bez wykrytych konfliktów dla tego wyszukiwania.'**
+  String get compatibilityFilterEmpty;
+
   /// No description provided for @waterAssessmentCritical.
   ///
   /// In pl, this message translates to:

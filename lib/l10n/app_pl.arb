@@ -726,6 +726,51 @@
   ,"@compatibilityPhWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
   ,"compatibilityTemperatureWarning": "Temperatura akwarium ({value}°C) jest poza zalecanym zakresem {min}-{max}°C."
   ,"@compatibilityTemperatureWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
+  ,"compatibilityGoodMatch": "Dobre dopasowanie"
+  ,"compatibilityReviewMatch": "Uwaga — do sprawdzenia"
+  ,"compatibilityConflict": "Niezalecane — wykryto konflikt"
+  ,"compatibilityForAquarium": "Ocena dla: {name}"
+  ,"@compatibilityForAquarium": {"placeholders": {"name": {"type": "String"}}}
+  ,"compatibilityFilterTitle": "Dopasowanie do zbiornika"
+  ,"compatibilityFilterDescription": "Ukryj gatunki z konfliktem dla „{name}”. Gatunki wymagające sprawdzenia pozostaną widoczne."
+  ,"@compatibilityFilterDescription": {"placeholders": {"name": {"type": "String"}}}
+  ,"compatibilityFilterNoAquarium": "Dodaj lub wybierz akwarium, aby włączyć filtr dopasowania."
+  ,"compatibilityFilterEnabled": "Bez wykrytych konfliktów"
+  ,"compatibilityFilterDisabled": "Wszystkie gatunki"
+  ,"compatibilityNoAquarium": "Dodaj akwarium, aby sprawdzić zgodność gatunku z litrażem, parametrami i obecną obsadą."
+  ,"compatibilityMissingVolume": "Nie podano litrażu netto akwarium. Przed zakupem uzupełnij tę wartość."
+  ,"compatibilityMissingParameters": "Brakuje pomiarów pH, temperatury lub GH. Ocena jest wstępna."
+  ,"compatibilityGhWarning": "GH akwarium ({value}) jest poza zalecanym zakresem {min}-{max}."
+  ,"@compatibilityGhWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
+  ,"compatibilityGroupWarning": "Wybrano {actual} szt., ale ten gatunek najlepiej trzymać w grupie co najmniej {minimum} sztuk."
+  ,"@compatibilityGroupWarning": {"placeholders": {"actual": {"type": "int"}, "minimum": {"type": "int"}}}
+  ,"compatibilityMarineTankWarning": "Katalog zawiera głównie gatunki słodkowodne. Dla akwarium morskiego potrzebne jest potwierdzenie indywidualnej zgodności."
+  ,"compatibilityShrimpTankFishWarning": "Do zbiornika dla krewetek dodajesz rybę. Sprawdź jej rozmiar, temperament i bezpieczeństwo młodych krewetek."
+  ,"compatibilityPredatorRisk": "Gatunek może polować na delikatną obsadę, m.in. na {other}. Rozdziel obsadę lub wybierz bezpieczniejszego towarzysza."
+  ,"@compatibilityPredatorRisk": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityTemperatureStockWarning": "Zakres temperatury nie pokrywa się z gatunkiem {other} obecnym w akwarium."
+  ,"@compatibilityTemperatureStockWarning": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityPhStockWarning": "Zakres pH nie pokrywa się z gatunkiem {other} obecnym w akwarium."
+  ,"@compatibilityPhStockWarning": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityTerritorialRisk": "Gatunek {other} może mieć podobne potrzeby terytorialne. Zaplanuj kryjówki i obserwuj zachowanie po wprowadzeniu."
+  ,"@compatibilityTerritorialRisk": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityUnverifiedStock": "Gatunek {other} nie został rozpoznany w katalogu. Porównaj jego wymagania ręcznie przed dodaniem."
+  ,"@compatibilityUnverifiedStock": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityStockUnavailable": "Nie udało się jeszcze sprawdzić całej aktualnej obsady. Zweryfikuj zachowanie i potrzeby pozostałych gatunków ręcznie."
+  ,"compatibilityAcknowledgeWarnings": "Rozumiem ostrzeżenia i chcę kontynuować."
+  ,"compatibilityAddWithWarning": "Dodaj mimo ostrzeżenia"
+  ,"speciesRequirementsTitle": "Najważniejsze wymagania"
+  ,"speciesPurchaseTipsTitle": "Przed zakupem"
+  ,"speciesMinimumGroupLabel": "Zalecana grupa"
+  ,"speciesMinimumGroupValue": "od {count} szt."
+  ,"@speciesMinimumGroupValue": {"placeholders": {"count": {"type": "int"}}}
+  ,"speciesPurchaseTipGroup": "Kup gatunek od razu w grupie co najmniej {count} szt. — pojedyncze osobniki mogą być zestresowane."
+  ,"@speciesPurchaseTipGroup": {"placeholders": {"count": {"type": "int"}}}
+  ,"speciesPurchaseTipQuarantine": "Zaplanuj kwarantannę i obserwację przed połączeniem nowego gatunku z istniejącą obsadą."
+  ,"speciesPurchaseTipMeasurements": "Przed zakupem potwierdź aktualną temperaturę, pH i GH oraz stabilność zbiornika."
+  ,"speciesPurchaseTipPlants": "Sprawdź miejsce, światło, wysokość docelową i sposób sadzenia rośliny."
+  ,"speciesStockReady": "Sprawdzono litraż, parametry i rozpoznaną obsadę."
+  ,"compatibilityFilterEmpty": "Brak gatunków bez wykrytych konfliktów dla tego wyszukiwania."
   ,"waterAssessmentCritical": "Krytyczny"
   ,"waterAssessmentWarning": "Uwaga"
   ,"waterAssessmentOutsideOptimum": "Poza optimum"

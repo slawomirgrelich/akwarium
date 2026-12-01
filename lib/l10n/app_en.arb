@@ -726,6 +726,51 @@
   ,"@compatibilityPhWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
   ,"compatibilityTemperatureWarning": "Aquarium temperature ({value}°C) is outside the recommended range {min}-{max}°C."
   ,"@compatibilityTemperatureWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
+  ,"compatibilityGoodMatch": "Good match"
+  ,"compatibilityReviewMatch": "Caution — review recommended"
+  ,"compatibilityConflict": "Not recommended — conflict detected"
+  ,"compatibilityForAquarium": "Assessment for: {name}"
+  ,"@compatibilityForAquarium": {"placeholders": {"name": {"type": "String"}}}
+  ,"compatibilityFilterTitle": "Match to aquarium"
+  ,"compatibilityFilterDescription": "Hide species with conflicts for “{name}”. Species requiring review remain visible."
+  ,"@compatibilityFilterDescription": {"placeholders": {"name": {"type": "String"}}}
+  ,"compatibilityFilterNoAquarium": "Add or select an aquarium to enable the compatibility filter."
+  ,"compatibilityFilterEnabled": "No detected conflicts"
+  ,"compatibilityFilterDisabled": "All species"
+  ,"compatibilityNoAquarium": "Add an aquarium to check this species against volume, parameters, and current stock."
+  ,"compatibilityMissingVolume": "The aquarium net volume is missing. Complete it before purchase."
+  ,"compatibilityMissingParameters": "pH, temperature, or GH readings are missing. This is a preliminary assessment."
+  ,"compatibilityGhWarning": "Aquarium GH ({value}) is outside the recommended range {min}-{max}."
+  ,"@compatibilityGhWarning": {"placeholders": {"value": {"type": "num"}, "min": {"type": "num"}, "max": {"type": "num"}}}
+  ,"compatibilityGroupWarning": "You selected {actual} specimens, but this species is best kept in a group of at least {minimum}."
+  ,"@compatibilityGroupWarning": {"placeholders": {"actual": {"type": "int"}, "minimum": {"type": "int"}}}
+  ,"compatibilityMarineTankWarning": "The catalog primarily contains freshwater species. Marine aquariums require an individual compatibility confirmation."
+  ,"compatibilityShrimpTankFishWarning": "You are adding a fish to a shrimp tank. Check its size, temperament, and risk to juvenile shrimp."
+  ,"compatibilityPredatorRisk": "This species may prey on delicate stock, including {other}. Separate the stock or choose a safer companion."
+  ,"@compatibilityPredatorRisk": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityTemperatureStockWarning": "Its temperature range does not overlap with {other}, which is already in the aquarium."
+  ,"@compatibilityTemperatureStockWarning": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityPhStockWarning": "Its pH range does not overlap with {other}, which is already in the aquarium."
+  ,"@compatibilityPhStockWarning": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityTerritorialRisk": "{other} may require similar territory. Add hiding places and observe behavior after introduction."
+  ,"@compatibilityTerritorialRisk": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityUnverifiedStock": "{other} was not recognized in the catalog. Compare its requirements manually before adding."
+  ,"@compatibilityUnverifiedStock": {"placeholders": {"other": {"type": "String"}}}
+  ,"compatibilityStockUnavailable": "The full current stock has not yet been checked. Verify the needs and behavior of other species manually."
+  ,"compatibilityAcknowledgeWarnings": "I understand the warnings and want to continue."
+  ,"compatibilityAddWithWarning": "Add despite warning"
+  ,"speciesRequirementsTitle": "Key requirements"
+  ,"speciesPurchaseTipsTitle": "Before buying"
+  ,"speciesMinimumGroupLabel": "Recommended group"
+  ,"speciesMinimumGroupValue": "at least {count}"
+  ,"@speciesMinimumGroupValue": {"placeholders": {"count": {"type": "int"}}}
+  ,"speciesPurchaseTipGroup": "Buy a group of at least {count} specimens — isolated individuals can become stressed."
+  ,"@speciesPurchaseTipGroup": {"placeholders": {"count": {"type": "int"}}}
+  ,"speciesPurchaseTipQuarantine": "Plan quarantine and observation before introducing a new species to the existing stock."
+  ,"speciesPurchaseTipMeasurements": "Confirm the current temperature, pH, GH, and aquarium stability before buying."
+  ,"speciesPurchaseTipPlants": "Check the plant's position, lighting, mature height, and planting method."
+  ,"speciesStockReady": "Volume, parameters, and recognized stock were checked."
+  ,"compatibilityFilterEmpty": "No species without detected conflicts match this search."
   ,"waterAssessmentCritical": "Critical"
   ,"waterAssessmentWarning": "Warning"
   ,"waterAssessmentOutsideOptimum": "Outside optimum"
