@@ -15,15 +15,12 @@ Uint8List _pngImage() =>
 
 void main() {
   test(
-    'falls back when a Gemini model is unavailable without saving a user key',
+    'uses the supported Gemini model without saving a user key',
     () async {
       SharedPreferences.setMockInitialValues({});
       final requestedModels = <String>[];
       final client = MockClient((request) async {
         requestedModels.add(request.url.path);
-        if (request.url.path.contains('gemini-3.8-flash')) {
-          return http.Response('{}', 404);
-        }
         return http.Response.bytes(
           utf8.encode(
             jsonEncode({
@@ -59,8 +56,8 @@ void main() {
       ).analyze(_jpegImage(), 'image/jpeg');
       final preferences = await SharedPreferences.getInstance();
 
-      expect(requestedModels, hasLength(2));
-      expect(requestedModels.last, contains('gemini-2.5-flash'));
+      expect(requestedModels, hasLength(1));
+      expect(requestedModels.single, contains('gemini-3.8-flash'));
       expect(result.polishName, 'Neon Innesa');
       expect(preferences.getString('gemini_api_key'), isNull);
       client.close();
@@ -70,20 +67,17 @@ void main() {
         : false,
   );
 
-  test('Gemini key validation falls back from unavailable models', () async {
+  test('Gemini key validation uses the supported model', () async {
     final requestedModels = <String>[];
     final client = MockClient((request) async {
       requestedModels.add(request.url.path);
-      return http.Response(
-        '{}',
-        request.url.path.contains('gemini-3.8-flash') ? 404 : 200,
-      );
+      return http.Response('{}', 200);
     });
 
     await AiScannerService(client: client).testApiKey('manual-test-key');
 
-    expect(requestedModels, hasLength(2));
-    expect(requestedModels.last, contains('gemini-2.5-flash'));
+    expect(requestedModels, hasLength(1));
+    expect(requestedModels.single, contains('gemini-3.8-flash'));
     client.close();
   });
 
@@ -152,6 +146,35 @@ void main() {
     expect(payload?['mode'], 'diagnosis');
     expect(payload?['imageBase64'], isNotEmpty);
     service.close();
+  });
+
+  test('classifies backend configuration and provider errors precisely', () {
+    expect(
+      AiScannerService.failureForFunctionsError('failed-precondition', const {
+        'secret': 'GEMINI_API_KEY',
+      }),
+      AiDiagnosisFailure.backendConfiguration,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('invalid-argument', const {
+        'providerStatus': 400,
+      }),
+      AiDiagnosisFailure.requestFailed,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('invalid-argument', const {
+        'detectedMimeType': 'image/png',
+      }),
+      AiDiagnosisFailure.invalidImage,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('unavailable', null),
+      AiDiagnosisFailure.network,
+    );
+    expect(
+      AiScannerService.failureForFunctionsError('deadline-exceeded', null),
+      AiDiagnosisFailure.timeout,
+    );
   });
 
   test(

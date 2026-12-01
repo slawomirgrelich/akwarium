@@ -21,7 +21,7 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
 ]);
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const GEMINI_MODEL =
-  process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
 const MAX_IMAGE_BASE64_LENGTH = 8_000_000;
 const MAX_IMAGE_BYTES = 6_000_000;
 const SUPPORTED_IMAGE_MIME_TYPES = new Set([
@@ -237,6 +237,7 @@ export const onAuthUserCreated = auth.user().onCreate(async (user) => {
 });
 
 export const analyzeAquariumImage = onCall({
+  region: 'us-central1',
   secrets: [geminiApiKey],
   timeoutSeconds: 90,
   memory: '512MiB',
@@ -347,9 +348,15 @@ export const analyzeAquariumImage = onCall({
     throw new HttpsError(
       response.status === 429
         ? 'resource-exhausted'
-        : response.status === 400 || response.status === 404
+        : response.status === 404
           ? 'failed-precondition'
-          : 'internal',
+          : response.status === 400
+            ? 'invalid-argument'
+            : response.status === 401 || response.status === 403
+              ? 'failed-precondition'
+              : response.status >= 500
+                ? 'unavailable'
+                : 'internal',
       `Gemini request failed with status ${response.status}.`,
       {
         model: GEMINI_MODEL,

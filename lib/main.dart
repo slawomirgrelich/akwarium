@@ -2003,12 +2003,15 @@ class _AiScannerPageState extends State<AiScannerPage> {
     final state = isPro ? _state : _AiScannerState.locked;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aiScannerTitle)),
-      body: _PageContainer(
-        child: AnimatedSwitcher(
+      body: SafeArea(
+        minimum: const EdgeInsets.only(top: 8),
+        child: _PageContainer(
+          child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
           child: state == _AiScannerState.locked
               ? _buildLocked(context, l10n)
               : _buildScanner(context, l10n, state),
+          ),
         ),
       ),
     );

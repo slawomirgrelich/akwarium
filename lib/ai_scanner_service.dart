@@ -184,7 +184,8 @@ class AiScannerService {
                ));
 
   static const defaultApiKey = String.fromEnvironment('GEMINI_API_KEY');
-  static const _models = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+  static const _models = ['gemini-3.8-flash'];
+  static const functionsRegion = 'us-central1';
   final http.Client _client;
   final String? apiKeyOverride;
   final bool useMock;
@@ -222,7 +223,7 @@ class AiScannerService {
           debugPrint('analyzeAquariumImage failed: $details');
         }
         throw AiDiagnosisException(
-          _failureForFunctionsCode(error.code),
+          failureForFunctionsError(error.code, error.details),
           debugDetails: details,
         );
       } on Object catch (error, stackTrace) {
@@ -472,23 +473,33 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
 
   static FirebaseFunctions? _tryFunctions() {
     try {
-      return FirebaseFunctions.instance;
+      return FirebaseFunctions.instanceFor(region: functionsRegion);
     } on Object {
       return null;
     }
   }
 
-  static AiDiagnosisFailure _failureForFunctionsCode(String code) =>
-      switch (code) {
-        'permission-denied' => AiDiagnosisFailure.proRequired,
-        'unauthenticated' => AiDiagnosisFailure.authenticationRequired,
-        'failed-precondition' => AiDiagnosisFailure.backendConfiguration,
-        'resource-exhausted' => AiDiagnosisFailure.overloaded,
-        'invalid-argument' => AiDiagnosisFailure.invalidImage,
-        'deadline-exceeded' => AiDiagnosisFailure.timeout,
-        'unavailable' => AiDiagnosisFailure.network,
-        _ => AiDiagnosisFailure.requestFailed,
-      };
+  static AiDiagnosisFailure failureForFunctionsError(
+    String code,
+    Object? details,
+  ) {
+    final detailMap = details is Map ? details : const <Object?, Object?>{};
+    final providerStatus = detailMap['providerStatus'];
+    if (code == 'invalid-argument' && providerStatus is num) {
+      return AiDiagnosisFailure.requestFailed;
+    }
+    return switch (code) {
+      'permission-denied' => AiDiagnosisFailure.proRequired,
+      'unauthenticated' => AiDiagnosisFailure.authenticationRequired,
+      'failed-precondition' => AiDiagnosisFailure.backendConfiguration,
+      'resource-exhausted' => AiDiagnosisFailure.overloaded,
+      'invalid-argument' => AiDiagnosisFailure.invalidImage,
+      'internal' => AiDiagnosisFailure.requestFailed,
+      'deadline-exceeded' => AiDiagnosisFailure.timeout,
+      'unavailable' => AiDiagnosisFailure.network,
+      _ => AiDiagnosisFailure.requestFailed,
+    };
+  }
 
   static String _messageForFunctionsCode(String code, String? message) =>
       switch (code) {
