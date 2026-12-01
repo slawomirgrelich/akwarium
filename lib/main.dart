@@ -25,6 +25,7 @@ import 'aquarium_calculators_service.dart';
 import 'aquarium_management_screen.dart';
 import 'screens/admin_dashboard_screen.dart';
 import 'local_reminder_service.dart';
+import 'models/aquarium_reminder.dart';
 import 'models/aquarium_model.dart' as models;
 import 'models/aquarium_firestore_model.dart' show AquariumModel;
 import 'models/water_standards.dart';
@@ -48,6 +49,8 @@ import 'screens/species_atlas_screen.dart';
 import 'services/auth_service.dart';
 import 'services/admin_service.dart';
 import 'services/firestore_service.dart';
+import 'services/ai_diagnostic_case_service.dart';
+import 'services/database_service.dart';
 import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
 import 'services/pro_access_service.dart';
@@ -2597,6 +2600,11 @@ class _AiScannerPageState extends State<AiScannerPage> {
                     ? _DiagnosisResultCard(
                         key: const ValueKey('result'),
                         result: _result!,
+                        imageBytes: _imageBytes!,
+                        onSave: () => _saveDiagnosis(
+                          result: _result!,
+                          imageBytes: _imageBytes!,
+                        ),
                       )
                     : const SizedBox.shrink(key: ValueKey('idle')),
               ),
@@ -2772,6 +2780,104 @@ class _AiScannerPageState extends State<AiScannerPage> {
     }
   }
 
+  Future<void> _saveDiagnosis({
+    required AiDiagnosisResult result,
+    required Uint8List imageBytes,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final user = safeFirebaseCurrentUser('SaveAiDiagnosis');
+    if (user == null) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.aiCaseLoginRequired)),
+      );
+      return;
+    }
+    final provider = context.read<models.AquariumProvider?>();
+    final aquariums =
+        provider?.aquariums
+            .where((item) => !item.isArchived)
+            .toList(growable: false) ??
+        const <models.AquariumProfile>[];
+    if (aquariums.isEmpty) {
+      context.showAppSnackBar(SnackBar(content: Text(l10n.aiCaseNoAquarium)));
+      return;
+    }
+    final options = await showDialog<_AiCaseSaveOptions>(
+      context: context,
+      builder: (_) => _AiCaseSaveDialog(
+        aquariums: aquariums,
+        activeAquariumId: provider?.activeAquariumId ?? '',
+      ),
+    );
+    if (options == null || !mounted) return;
+
+    final selectedAquarium = aquariums.firstWhere(
+      (item) => item.id == options.aquariumId,
+      orElse: () => aquariums.first,
+    );
+    final nextCheckAt = options.scheduleReminder
+        ? DateTime.now().add(Duration(days: options.reminderDays))
+        : null;
+    setState(() => _state = _AiScannerState.loading);
+    try {
+      final saveResult = await AiDiagnosticCaseService().saveScan(
+        aquariumId: selectedAquarium.id,
+        result: result,
+        imageBytes: imageBytes,
+        mimeType: _mimeType ?? 'image/jpeg',
+        nextCheckAt: nextCheckAt,
+      );
+      var reminderSaved = !options.scheduleReminder;
+      if (options.scheduleReminder && nextCheckAt != null) {
+        try {
+          final reminder = await DatabaseService().addReminder(
+            user.uid,
+            selectedAquarium.id,
+            AquariumReminder(
+              id: '',
+              tankId: selectedAquarium.id,
+              title: l10n.aiCaseReminderTitle(result.problemName),
+              taskType: ReminderTaskType.custom,
+              dueDate: nextCheckAt,
+            ),
+          );
+          await LocalReminderService.instance.schedule(
+            ScheduledReminder(
+              id: reminder.notificationId(),
+              title: reminder.title,
+              body: l10n.aiCaseReminderBody(selectedAquarium.name),
+              date: reminder.dueDate,
+            ),
+          );
+          reminderSaved = true;
+        } on Object catch (error, stackTrace) {
+          debugPrint('AI case reminder could not be scheduled: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        }
+      }
+      if (!mounted) return;
+      setState(() => _state = _AiScannerState.success);
+      context.showAppSnackBar(
+        SnackBar(
+          content: Text(
+            !reminderSaved
+                ? l10n.aiCaseSavedReminderPending
+                : saveResult.photoStored
+                ? l10n.aiCaseSaved
+                : l10n.aiCaseSavedPhotoPending,
+          ),
+        ),
+      );
+    } on Object catch (error, stackTrace) {
+      debugPrint('AI case save failed: $error\n$stackTrace');
+      if (!mounted) return;
+      setState(() => _state = _AiScannerState.success);
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.aiCaseSaveFailed('$error'))),
+      );
+    }
+  }
+
   String _failureMessage(AppLocalizations l10n, AiDiagnosisException failure) =>
       _localizedAiScannerFailure(l10n, failure.failure);
 }
@@ -2906,9 +3012,16 @@ class _ScannerErrorCard extends StatelessWidget {
 }
 
 class _DiagnosisResultCard extends StatelessWidget {
-  const _DiagnosisResultCard({required this.result, super.key});
+  const _DiagnosisResultCard({
+    required this.result,
+    required this.imageBytes,
+    required this.onSave,
+    super.key,
+  });
 
   final AiDiagnosisResult result;
+  final Uint8List imageBytes;
+  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -2926,6 +3039,14 @@ class _DiagnosisResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 180,
+                child: Image.memory(imageBytes, fit: BoxFit.cover),
+              ),
+            ),
+            const SizedBox(height: 16),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -2985,9 +3106,131 @@ class _DiagnosisResultCard extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onSave,
+              icon: const Icon(Icons.bookmark_add_outlined),
+              label: Text(l10n.aiCaseSaveToAquarium),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AiCaseSaveOptions {
+  const _AiCaseSaveOptions({
+    required this.aquariumId,
+    required this.scheduleReminder,
+    required this.reminderDays,
+  });
+
+  final String aquariumId;
+  final bool scheduleReminder;
+  final int reminderDays;
+}
+
+class _AiCaseSaveDialog extends StatefulWidget {
+  const _AiCaseSaveDialog({
+    required this.aquariums,
+    required this.activeAquariumId,
+  });
+
+  final List<models.AquariumProfile> aquariums;
+  final String activeAquariumId;
+
+  @override
+  State<_AiCaseSaveDialog> createState() => _AiCaseSaveDialogState();
+}
+
+class _AiCaseSaveDialogState extends State<_AiCaseSaveDialog> {
+  late String _aquariumId;
+  bool _scheduleReminder = true;
+  int _reminderDays = 7;
+
+  @override
+  void initState() {
+    super.initState();
+    _aquariumId = widget.aquariums.any(
+          (item) => item.id == widget.activeAquariumId,
+        )
+        ? widget.activeAquariumId
+        : widget.aquariums.first.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.aiCaseSaveToAquarium),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _aquariumId,
+            decoration: InputDecoration(labelText: l10n.chooseAquarium),
+            items: widget.aquariums
+                .map(
+                  (aquarium) => DropdownMenuItem(
+                    value: aquarium.id,
+                    child: Text(aquarium.name),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => _aquariumId = value);
+            },
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: _scheduleReminder,
+            onChanged: (value) => setState(() => _scheduleReminder = value),
+            title: Text(l10n.aiCaseScheduleControl),
+            subtitle: Text(l10n.aiCaseScheduleControlHint),
+          ),
+          if (_scheduleReminder) ...[
+            const SizedBox(height: 4),
+            DropdownButtonFormField<int>(
+              initialValue: _reminderDays,
+              decoration: InputDecoration(
+                labelText: l10n.aiCaseReminderAfter,
+              ),
+              items: [1, 3, 7, 14, 30]
+                  .map(
+                    (days) => DropdownMenuItem(
+                      value: days,
+                      child: Text(l10n.aiCaseReminderDays(days)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _reminderDays = value);
+              },
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(
+            context,
+            _AiCaseSaveOptions(
+              aquariumId: _aquariumId,
+              scheduleReminder: _scheduleReminder,
+              reminderDays: _reminderDays,
+            ),
+          ),
+          icon: const Icon(Icons.bookmark_added_outlined),
+          label: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

@@ -7687,6 +7687,180 @@ abstract class AppLocalizations {
   /// **'Wskazówki AI to wstępna ocena, nie diagnoza weterynaryjna. Przed leczeniem potwierdź objawy i parametry wody.'**
   String get scannerCareNotice;
 
+  /// No description provided for @aiCaseSaveToAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz przypadek AI do akwarium'**
+  String get aiCaseSaveToAquarium;
+
+  /// No description provided for @aiCaseLoginRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaloguj się, aby zapisać przypadek diagnostyczny.'**
+  String get aiCaseLoginRequired;
+
+  /// No description provided for @aiCaseNoAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najpierw dodaj akwarium. Przypadek AI musi być przypisany do konkretnego zbiornika.'**
+  String get aiCaseNoAquarium;
+
+  /// No description provided for @aiCaseScheduleControl.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaplanuj kontrolę'**
+  String get aiCaseScheduleControl;
+
+  /// No description provided for @aiCaseScheduleControlHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienie pojawi się także w harmonogramie akwarium.'**
+  String get aiCaseScheduleControlHint;
+
+  /// No description provided for @aiCaseReminderAfter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Termin kontroli'**
+  String get aiCaseReminderAfter;
+
+  /// No description provided for @aiCaseReminderDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'za {days} dni'**
+  String aiCaseReminderDays(int days);
+
+  /// No description provided for @aiCaseReminderTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kontrola po analizie AI: {problem}'**
+  String aiCaseReminderTitle(String problem);
+
+  /// No description provided for @aiCaseReminderBody.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównaj obecny stan z wcześniejszym skanem akwarium „{name}”.'**
+  String aiCaseReminderBody(String name);
+
+  /// No description provided for @aiCaseSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypadek AI i zdjęcie zostały zapisane w akwarium.'**
+  String get aiCaseSaved;
+
+  /// No description provided for @aiCaseSavedPhotoPending.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypadek AI został zapisany. Zdjęcie nie wysłało się jeszcze — sprawdź połączenie.'**
+  String get aiCaseSavedPhotoPending;
+
+  /// No description provided for @aiCaseSavedReminderPending.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypadek zapisano, ale nie udało się dodać przypomnienia. Możesz utworzyć je później w harmonogramie.'**
+  String get aiCaseSavedReminderPending;
+
+  /// No description provided for @aiCaseSaveFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać przypadku AI: {error}'**
+  String aiCaseSaveFailed(String error);
+
+  /// No description provided for @aiCaseHistoryTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Historia kontroli AI'**
+  String get aiCaseHistoryTitle;
+
+  /// No description provided for @aiCaseHistoryEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zapisanych przypadków AI dla tego akwarium.'**
+  String get aiCaseHistoryEmpty;
+
+  /// No description provided for @aiCaseHistoryLoadError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wczytać historii AI. Sprawdź połączenie i spróbuj ponownie.'**
+  String get aiCaseHistoryLoadError;
+
+  /// No description provided for @aiCaseStatusLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Status przypadku'**
+  String get aiCaseStatusLabel;
+
+  /// No description provided for @aiCaseStatusObserving.
+  ///
+  /// In pl, this message translates to:
+  /// **'W trakcie obserwacji'**
+  String get aiCaseStatusObserving;
+
+  /// No description provided for @aiCaseStatusImproving.
+  ///
+  /// In pl, this message translates to:
+  /// **'Poprawa'**
+  String get aiCaseStatusImproving;
+
+  /// No description provided for @aiCaseStatusResolved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozwiązane'**
+  String get aiCaseStatusResolved;
+
+  /// No description provided for @aiCaseNextCheck.
+  ///
+  /// In pl, this message translates to:
+  /// **'Planowana kontrola: {date}'**
+  String aiCaseNextCheck(String date);
+
+  /// No description provided for @aiCaseAddFollowUp.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj kontrolę'**
+  String get aiCaseAddFollowUp;
+
+  /// No description provided for @aiCaseFollowUpNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka kontrolna'**
+  String get aiCaseFollowUpNote;
+
+  /// No description provided for @aiCaseFollowUps.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kolejne kontrole'**
+  String get aiCaseFollowUps;
+
+  /// No description provided for @aiCaseFollowUpSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kontrola została zapisana.'**
+  String get aiCaseFollowUpSaved;
+
+  /// No description provided for @aiCaseFollowUpPhotoPending.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatkę zapisano, ale zdjęcia nie udało się wysłać. Sprawdź połączenie.'**
+  String get aiCaseFollowUpPhotoPending;
+
+  /// No description provided for @aiCaseBefore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pierwszy skan'**
+  String get aiCaseBefore;
+
+  /// No description provided for @aiCaseAfter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnia kontrola'**
+  String get aiCaseAfter;
+
+  /// No description provided for @aiCaseSavedPhoto.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisane zdjęcie'**
+  String get aiCaseSavedPhoto;
+
   /// No description provided for @purchaseNotConfigured.
   ///
   /// In pl, this message translates to:

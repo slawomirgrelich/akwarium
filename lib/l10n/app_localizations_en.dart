@@ -4262,6 +4262,110 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI guidance is an initial assessment, not a veterinary diagnosis. Confirm symptoms and water parameters before treatment.';
 
   @override
+  String get aiCaseSaveToAquarium => 'Save AI case to aquarium';
+
+  @override
+  String get aiCaseLoginRequired => 'Sign in to save a diagnostic case.';
+
+  @override
+  String get aiCaseNoAquarium =>
+      'Add an aquarium first. The AI case must be assigned to a specific tank.';
+
+  @override
+  String get aiCaseScheduleControl => 'Schedule a follow-up';
+
+  @override
+  String get aiCaseScheduleControlHint =>
+      'The reminder will also appear in the aquarium schedule.';
+
+  @override
+  String get aiCaseReminderAfter => 'Follow-up date';
+
+  @override
+  String aiCaseReminderDays(int days) {
+    return 'in $days days';
+  }
+
+  @override
+  String aiCaseReminderTitle(String problem) {
+    return 'AI analysis follow-up: $problem';
+  }
+
+  @override
+  String aiCaseReminderBody(String name) {
+    return 'Compare the current state with the earlier scan of aquarium “$name”.';
+  }
+
+  @override
+  String get aiCaseSaved => 'The AI case and photo were saved to the aquarium.';
+
+  @override
+  String get aiCaseSavedPhotoPending =>
+      'The AI case was saved. The photo has not uploaded yet — check your connection.';
+
+  @override
+  String get aiCaseSavedReminderPending =>
+      'The case was saved, but the reminder could not be added. Create it later in the schedule.';
+
+  @override
+  String aiCaseSaveFailed(String error) {
+    return 'Could not save the AI case: $error';
+  }
+
+  @override
+  String get aiCaseHistoryTitle => 'AI follow-up history';
+
+  @override
+  String get aiCaseHistoryEmpty =>
+      'No AI cases have been saved for this aquarium.';
+
+  @override
+  String get aiCaseHistoryLoadError =>
+      'Could not load AI history. Check your connection and try again.';
+
+  @override
+  String get aiCaseStatusLabel => 'Case status';
+
+  @override
+  String get aiCaseStatusObserving => 'Under observation';
+
+  @override
+  String get aiCaseStatusImproving => 'Improving';
+
+  @override
+  String get aiCaseStatusResolved => 'Resolved';
+
+  @override
+  String aiCaseNextCheck(String date) {
+    return 'Planned follow-up: $date';
+  }
+
+  @override
+  String get aiCaseAddFollowUp => 'Add follow-up';
+
+  @override
+  String get aiCaseFollowUpNote => 'Follow-up note';
+
+  @override
+  String get aiCaseFollowUps => 'Follow-up checks';
+
+  @override
+  String get aiCaseFollowUpSaved => 'The follow-up was saved.';
+
+  @override
+  String get aiCaseFollowUpPhotoPending =>
+      'The note was saved, but the photo could not upload. Check your connection.';
+
+  @override
+  String get aiCaseBefore => 'Initial scan';
+
+  @override
+  String get aiCaseAfter => 'Latest follow-up';
+
+  @override
+  String get aiCaseSavedPhoto => 'Saved photo';
+
+  @override
   String get purchaseNotConfigured => 'Plan unavailable';
 
   @override

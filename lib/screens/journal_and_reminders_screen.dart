@@ -19,8 +19,10 @@ import '../services/review_prompt_service.dart';
 import '../utils/recurrence_interval.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
+import '../widgets/ai_diagnostic_cases_section.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
+
 import '../utils/firebase_runtime.dart';
 
 String _journalTypeLabel(AppLocalizations l10n, JournalEntryType type) =>
@@ -219,8 +221,8 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         ),
       );
     }
-    final dashboardUserId =
-        safeFirebaseCurrentUser('JournalAndRemindersScreen')?.uid;
+    final dashboardUserId = safeFirebaseCurrentUser('JournalAndRemindersScreen')
+        ?.uid;
     if (dashboardUserId == null || dashboardUserId.isEmpty) {
       return _JournalScaffold(
         body: Center(
@@ -293,8 +295,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                     .toSet();
                 final uniqueJournalReminders = reminders
                     .where(
-                      (reminder) =>
-                          !dashboardReminderIds.contains(reminder.id),
+                      (reminder) => !dashboardReminderIds.contains(reminder.id),
                     )
                     .toList(growable: false);
                 final error =
@@ -335,6 +336,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                             children: [
                               _TimelineTab(
                                 entries: visibleJournal,
+                                aquariumId: aquariumId,
                                 filter: _entryFilter,
                                 showWaterTests: showWaterTests,
                                 onFilterChanged: (value) =>
@@ -934,9 +936,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
         if (isPro) {
           await _scheduleReminder(l10n, updated);
         } else {
-          await LocalReminderService.instance.cancel(
-            updated.notificationId(),
-          );
+          await LocalReminderService.instance.cancel(updated.notificationId());
         }
       } else if (!updated.isCompleted) {
         await _scheduleReminder(l10n, updated);
@@ -1151,6 +1151,7 @@ class _JournalScaffold extends StatelessWidget {
 class _TimelineTab extends StatelessWidget {
   const _TimelineTab({
     required this.entries,
+    required this.aquariumId,
     required this.filter,
     required this.showWaterTests,
     required this.onFilterChanged,
@@ -1159,6 +1160,7 @@ class _TimelineTab extends StatelessWidget {
   });
 
   final List<JournalEntryModel> entries;
+  final String aquariumId;
   final JournalEntryType? filter;
   final bool showWaterTests;
   final ValueChanged<JournalEntryType?> onFilterChanged;
@@ -1174,6 +1176,8 @@ class _TimelineTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
+        AiDiagnosticCasesSection(aquariumId: aquariumId, compact: true),
+        const SizedBox(height: 18),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -1801,9 +1805,11 @@ class _DashboardReminderTile extends StatelessWidget {
 
 bool _isFutureReminderOccurrence(DateTime date) {
   final now = DateTime.now();
-  return DateTime(date.year, date.month, date.day).isAfter(
-    DateTime(now.year, now.month, now.day),
-  );
+  return DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).isAfter(DateTime(now.year, now.month, now.day));
 }
 
 class _JournalEntryFormDialog extends StatefulWidget {

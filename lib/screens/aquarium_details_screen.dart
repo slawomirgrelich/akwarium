@@ -16,6 +16,7 @@ import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
 import '../utils/localized_labels.dart';
 import '../widgets/maintenance_schedule_section.dart';
+import '../widgets/ai_diagnostic_cases_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import 'water_parameters_chart_screen.dart';
 
@@ -496,6 +497,8 @@ class _DetailsContent extends StatelessWidget {
             equipment: aquarium.equipment,
             onEdit: onEditEquipment,
           ),
+          const SizedBox(height: 16),
+          AiDiagnosticCasesSection(aquariumId: aquarium.id),
           const SizedBox(height: 16),
           if (latest == null)
             Card(

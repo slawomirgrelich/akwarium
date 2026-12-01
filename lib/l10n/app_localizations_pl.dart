@@ -4280,6 +4280,112 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wskazówki AI to wstępna ocena, nie diagnoza weterynaryjna. Przed leczeniem potwierdź objawy i parametry wody.';
 
   @override
+  String get aiCaseSaveToAquarium => 'Zapisz przypadek AI do akwarium';
+
+  @override
+  String get aiCaseLoginRequired =>
+      'Zaloguj się, aby zapisać przypadek diagnostyczny.';
+
+  @override
+  String get aiCaseNoAquarium =>
+      'Najpierw dodaj akwarium. Przypadek AI musi być przypisany do konkretnego zbiornika.';
+
+  @override
+  String get aiCaseScheduleControl => 'Zaplanuj kontrolę';
+
+  @override
+  String get aiCaseScheduleControlHint =>
+      'Przypomnienie pojawi się także w harmonogramie akwarium.';
+
+  @override
+  String get aiCaseReminderAfter => 'Termin kontroli';
+
+  @override
+  String aiCaseReminderDays(int days) {
+    return 'za $days dni';
+  }
+
+  @override
+  String aiCaseReminderTitle(String problem) {
+    return 'Kontrola po analizie AI: $problem';
+  }
+
+  @override
+  String aiCaseReminderBody(String name) {
+    return 'Porównaj obecny stan z wcześniejszym skanem akwarium „$name”.';
+  }
+
+  @override
+  String get aiCaseSaved =>
+      'Przypadek AI i zdjęcie zostały zapisane w akwarium.';
+
+  @override
+  String get aiCaseSavedPhotoPending =>
+      'Przypadek AI został zapisany. Zdjęcie nie wysłało się jeszcze — sprawdź połączenie.';
+
+  @override
+  String get aiCaseSavedReminderPending =>
+      'Przypadek zapisano, ale nie udało się dodać przypomnienia. Możesz utworzyć je później w harmonogramie.';
+
+  @override
+  String aiCaseSaveFailed(String error) {
+    return 'Nie udało się zapisać przypadku AI: $error';
+  }
+
+  @override
+  String get aiCaseHistoryTitle => 'Historia kontroli AI';
+
+  @override
+  String get aiCaseHistoryEmpty =>
+      'Brak zapisanych przypadków AI dla tego akwarium.';
+
+  @override
+  String get aiCaseHistoryLoadError =>
+      'Nie udało się wczytać historii AI. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get aiCaseStatusLabel => 'Status przypadku';
+
+  @override
+  String get aiCaseStatusObserving => 'W trakcie obserwacji';
+
+  @override
+  String get aiCaseStatusImproving => 'Poprawa';
+
+  @override
+  String get aiCaseStatusResolved => 'Rozwiązane';
+
+  @override
+  String aiCaseNextCheck(String date) {
+    return 'Planowana kontrola: $date';
+  }
+
+  @override
+  String get aiCaseAddFollowUp => 'Dodaj kontrolę';
+
+  @override
+  String get aiCaseFollowUpNote => 'Notatka kontrolna';
+
+  @override
+  String get aiCaseFollowUps => 'Kolejne kontrole';
+
+  @override
+  String get aiCaseFollowUpSaved => 'Kontrola została zapisana.';
+
+  @override
+  String get aiCaseFollowUpPhotoPending =>
+      'Notatkę zapisano, ale zdjęcia nie udało się wysłać. Sprawdź połączenie.';
+
+  @override
+  String get aiCaseBefore => 'Pierwszy skan';
+
+  @override
+  String get aiCaseAfter => 'Ostatnia kontrola';
+
+  @override
+  String get aiCaseSavedPhoto => 'Zapisane zdjęcie';
+
+  @override
   String get purchaseNotConfigured => 'Plan niedostępny';
 
   @override
