@@ -1524,6 +1524,72 @@ abstract class AppLocalizations {
   /// **'Ostatnia podmiana: {days} dni temu'**
   String dashboardWaterFreshness(int days);
 
+  /// No description provided for @dashboardWaterStatusFresh.
+  ///
+  /// In pl, this message translates to:
+  /// **'Woda świeża'**
+  String get dashboardWaterStatusFresh;
+
+  /// No description provided for @dashboardWaterStatusFreshDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana nie jest teraz potrzebna.'**
+  String get dashboardWaterStatusFreshDescription;
+
+  /// No description provided for @dashboardWaterStatusApproaching.
+  ///
+  /// In pl, this message translates to:
+  /// **'Termin podmiany się zbliża'**
+  String get dashboardWaterStatusApproaching;
+
+  /// No description provided for @dashboardWaterStatusApproachingDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przygotuj kolejną podmianę wody.'**
+  String get dashboardWaterStatusApproachingDescription;
+
+  /// No description provided for @dashboardWaterStatusApproachingTomorrow.
+  ///
+  /// In pl, this message translates to:
+  /// **'Planowana podmiana jutro.'**
+  String get dashboardWaterStatusApproachingTomorrow;
+
+  /// No description provided for @dashboardWaterStatusApproachingDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Planowana podmiana za około {days} dni.'**
+  String dashboardWaterStatusApproachingDays(int days);
+
+  /// No description provided for @dashboardWaterStatusDue.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana wskazana'**
+  String get dashboardWaterStatusDue;
+
+  /// No description provided for @dashboardWaterStatusDueDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Od ostatniej podmiany minęło {days} dni. Zaplanuj ją w najbliższym czasie.'**
+  String dashboardWaterStatusDueDescription(int days);
+
+  /// No description provided for @dashboardWaterStatusMissing.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zapisanej podmiany. Dodaj ostatnią datę lub wykonaj podmianę.'**
+  String get dashboardWaterStatusMissing;
+
+  /// No description provided for @dashboardWaterStatusOverdue.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana zaległa'**
+  String get dashboardWaterStatusOverdue;
+
+  /// No description provided for @dashboardWaterStatusOverdueDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Minęło {days} dni od ostatniej podmiany. Warto sprawdzić parametry i odświeżyć wodę.'**
+  String dashboardWaterStatusOverdueDescription(int days);
+
   /// No description provided for @dashboardWeekTasks.
   ///
   /// In pl, this message translates to:

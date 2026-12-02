@@ -68,6 +68,7 @@ import 'water_parameters_chart.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/firestore_reminders_widget.dart';
+import 'widgets/dashboard_water_change_tile.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -1063,23 +1064,9 @@ class _DashboardConditionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(
-                daysSinceChange != null && daysSinceChange < 7
-                    ? Icons.check_circle_outline
-                    : Icons.schedule,
-                color: const Color(0xFF14B8A6),
-                size: 17,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                daysSinceChange == null
-                    ? l10n.scheduleNextChange
-                    : l10n.dashboardWaterFreshness(daysSinceChange),
-                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-              ),
-            ],
+          DashboardWaterChangeTile(
+            daysSinceChange: daysSinceChange,
+            onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[
             _DashboardParameterStrip(test: latestTest!),

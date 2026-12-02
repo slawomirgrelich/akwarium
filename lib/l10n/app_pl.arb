@@ -254,6 +254,20 @@
   ,"chlorineNonDetectableTarget": "Chlor w wodzie dolanej do akwarium powinien być niewykrywalny."
   ,"dashboardWaterFreshness": "Ostatnia podmiana: {days} dni temu"
   ,"@dashboardWaterFreshness": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusFresh": "Woda świeża"
+  ,"dashboardWaterStatusFreshDescription": "Podmiana nie jest teraz potrzebna."
+  ,"dashboardWaterStatusApproaching": "Termin podmiany się zbliża"
+  ,"dashboardWaterStatusApproachingDescription": "Przygotuj kolejną podmianę wody."
+  ,"dashboardWaterStatusApproachingTomorrow": "Planowana podmiana jutro."
+  ,"dashboardWaterStatusApproachingDays": "Planowana podmiana za około {days} dni."
+  ,"@dashboardWaterStatusApproachingDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusDue": "Podmiana wskazana"
+  ,"dashboardWaterStatusDueDescription": "Od ostatniej podmiany minęło {days} dni. Zaplanuj ją w najbliższym czasie."
+  ,"@dashboardWaterStatusDueDescription": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusMissing": "Brak zapisanej podmiany. Dodaj ostatnią datę lub wykonaj podmianę."
+  ,"dashboardWaterStatusOverdue": "Podmiana zaległa"
+  ,"dashboardWaterStatusOverdueDescription": "Minęło {days} dni od ostatniej podmiany. Warto sprawdzić parametry i odświeżyć wodę."
+  ,"@dashboardWaterStatusOverdueDescription": {"placeholders": {"days": {"type": "int"}}}
   ,"dashboardWeekTasks": "Najbliższe 7 dni"
   ,"quickPreparations": "Preparaty"
   ,"volumeCalculator": "Objętość zbiornika"

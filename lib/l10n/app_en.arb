@@ -254,6 +254,20 @@
   ,"chlorineNonDetectableTarget": "Chlorine in aquarium replacement water should be non-detectable."
   ,"dashboardWaterFreshness": "Last water change: {days} days ago"
   ,"@dashboardWaterFreshness": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusFresh": "Water is fresh"
+  ,"dashboardWaterStatusFreshDescription": "A water change is not needed right now."
+  ,"dashboardWaterStatusApproaching": "Water change approaching"
+  ,"dashboardWaterStatusApproachingDescription": "Prepare the next water change."
+  ,"dashboardWaterStatusApproachingTomorrow": "The next change is due tomorrow."
+  ,"dashboardWaterStatusApproachingDays": "The next change is due in about {days} days."
+  ,"@dashboardWaterStatusApproachingDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusDue": "Water change recommended"
+  ,"dashboardWaterStatusDueDescription": "It has been {days} days since the last change. Plan it soon."
+  ,"@dashboardWaterStatusDueDescription": {"placeholders": {"days": {"type": "int"}}}
+  ,"dashboardWaterStatusMissing": "No water change has been recorded. Add the last date or perform a change."
+  ,"dashboardWaterStatusOverdue": "Water change overdue"
+  ,"dashboardWaterStatusOverdueDescription": "It has been {days} days since the last change. Check the parameters and refresh the water."
+  ,"@dashboardWaterStatusOverdueDescription": {"placeholders": {"days": {"type": "int"}}}
   ,"dashboardWeekTasks": "Next 7 days"
   ,"quickPreparations": "Products"
   ,"volumeCalculator": "Tank volume"

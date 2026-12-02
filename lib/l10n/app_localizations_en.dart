@@ -823,6 +823,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dashboardWaterStatusFresh => 'Water is fresh';
+
+  @override
+  String get dashboardWaterStatusFreshDescription =>
+      'A water change is not needed right now.';
+
+  @override
+  String get dashboardWaterStatusApproaching => 'Water change approaching';
+
+  @override
+  String get dashboardWaterStatusApproachingDescription =>
+      'Prepare the next water change.';
+
+  @override
+  String get dashboardWaterStatusApproachingTomorrow =>
+      'The next change is due tomorrow.';
+
+  @override
+  String dashboardWaterStatusApproachingDays(int days) {
+    return 'The next change is due in about $days days.';
+  }
+
+  @override
+  String get dashboardWaterStatusDue => 'Water change recommended';
+
+  @override
+  String dashboardWaterStatusDueDescription(int days) {
+    return 'It has been $days days since the last change. Plan it soon.';
+  }
+
+  @override
+  String get dashboardWaterStatusMissing =>
+      'No water change has been recorded. Add the last date or perform a change.';
+
+  @override
+  String get dashboardWaterStatusOverdue => 'Water change overdue';
+
+  @override
+  String dashboardWaterStatusOverdueDescription(int days) {
+    return 'It has been $days days since the last change. Check the parameters and refresh the water.';
+  }
+
+  @override
   String get dashboardWeekTasks => 'Next 7 days';
 
   @override

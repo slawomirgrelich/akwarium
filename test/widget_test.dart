@@ -94,6 +94,10 @@ void main() {
 
       expect(find.text('Twój pulpit'), findsOneWidget);
       expect(find.text('Dodaj pierwszy pomiar'), findsOneWidget);
+      expect(
+        find.byKey(const Key('dashboardWaterChangeTile')),
+        findsOneWidget,
+      );
       expect(find.text('Szybkie akcje'), findsOneWidget);
       expect(find.text('Pomiar'), findsOneWidget);
       expect(find.text('Podmiana'), findsOneWidget);
@@ -109,6 +113,11 @@ void main() {
       expect(find.byType(BottomNavigationBar), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.scrollUntilVisible(
+        find.text('Preparaty'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Preparaty'));
       await tester.pumpAndSettle();
       expect(find.text('Nawożenie'), findsOneWidget);

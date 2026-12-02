@@ -824,6 +824,49 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get dashboardWaterStatusFresh => 'Woda świeża';
+
+  @override
+  String get dashboardWaterStatusFreshDescription =>
+      'Podmiana nie jest teraz potrzebna.';
+
+  @override
+  String get dashboardWaterStatusApproaching => 'Termin podmiany się zbliża';
+
+  @override
+  String get dashboardWaterStatusApproachingDescription =>
+      'Przygotuj kolejną podmianę wody.';
+
+  @override
+  String get dashboardWaterStatusApproachingTomorrow =>
+      'Planowana podmiana jutro.';
+
+  @override
+  String dashboardWaterStatusApproachingDays(int days) {
+    return 'Planowana podmiana za około $days dni.';
+  }
+
+  @override
+  String get dashboardWaterStatusDue => 'Podmiana wskazana';
+
+  @override
+  String dashboardWaterStatusDueDescription(int days) {
+    return 'Od ostatniej podmiany minęło $days dni. Zaplanuj ją w najbliższym czasie.';
+  }
+
+  @override
+  String get dashboardWaterStatusMissing =>
+      'Brak zapisanej podmiany. Dodaj ostatnią datę lub wykonaj podmianę.';
+
+  @override
+  String get dashboardWaterStatusOverdue => 'Podmiana zaległa';
+
+  @override
+  String dashboardWaterStatusOverdueDescription(int days) {
+    return 'Minęło $days dni od ostatniej podmiany. Warto sprawdzić parametry i odświeżyć wodę.';
+  }
+
+  @override
   String get dashboardWeekTasks => 'Najbliższe 7 dni';
 
   @override
