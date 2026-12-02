@@ -74,10 +74,7 @@ class _WaterChangeSimulatorScreenState
                       size: 40,
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      l10n.addAquariumToStart,
-                      textAlign: TextAlign.center,
-                    ),
+                    Text(l10n.addAquariumToStart, textAlign: TextAlign.center),
                   ],
                 ),
               )
@@ -148,9 +145,8 @@ class _WaterChangeSimulatorScreenState
                   children: [
                     Text(
                       l10n.waterChangeNo3Preview,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -160,10 +156,9 @@ class _WaterChangeSimulatorScreenState
                           child: TextField(
                             key: const Key('waterChangeCurrentNo3'),
                             controller: _currentNo3,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.waterChangeCurrentNo3,
                               suffixText: 'mg/l',
@@ -177,10 +172,9 @@ class _WaterChangeSimulatorScreenState
                           child: TextField(
                             key: const Key('waterChangeReplacementNo3'),
                             controller: _replacementNo3,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: InputDecoration(
                               labelText: l10n.waterChangeReplacementNo3,
                               suffixText: 'mg/l',
@@ -222,9 +216,7 @@ class _WaterChangeSimulatorScreenState
                         ),
                       )
                     : const Icon(Icons.check_circle_outline),
-                label: Text(
-                  _saving ? l10n.saving : l10n.waterChangeSaveAction,
-                ),
+                label: Text(_saving ? l10n.saving : l10n.waterChangeSaveAction),
               ),
             ],
           ],
@@ -291,7 +283,7 @@ class _WaterChangeSimulatorScreenState
       );
       if (!mounted) return;
       context.showAppSnackBar(
-        SnackBar(content: Text(l10n.waterChangeSaved)),
+        SnackBar(content: Text(l10n.waterChangeSavedLocal)),
       );
     } on Object catch (error) {
       if (mounted) {
@@ -413,16 +405,15 @@ class _No3Preview extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _No3Value(
-              label: l10n.waterChangeBefore,
-              value: before,
-            ),
+            child: _No3Value(label: l10n.waterChangeBefore, value: before),
           ),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 12),
             child: Icon(Icons.arrow_forward, color: Color(0xFF22D3EE)),
           ),
-          Expanded(child: _No3Value(label: l10n.waterChangeAfter, value: after)),
+          Expanded(
+            child: _No3Value(label: l10n.waterChangeAfter, value: after),
+          ),
         ],
       ),
     );
@@ -468,8 +459,9 @@ class _GuidanceCard extends StatelessWidget {
       WaterChangeGuidance.zeroChange => Colors.amber.shade600,
       WaterChangeGuidance.large => Colors.orange.shade700,
       WaterChangeGuidance.missingVolume ||
-      WaterChangeGuidance.missingMeasurement =>
-        Theme.of(context).colorScheme.error,
+      WaterChangeGuidance.missingMeasurement => Theme.of(
+        context,
+      ).colorScheme.error,
     };
     final text = switch (result.guidance) {
       WaterChangeGuidance.missingVolume =>
@@ -506,6 +498,5 @@ double? _parse(String value) {
   return double.tryParse(trimmed);
 }
 
-String _format(double value) => value.toStringAsFixed(
-  value == value.roundToDouble() ? 0 : 1,
-);
+String _format(double value) =>
+    value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1);

@@ -560,7 +560,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String _authErrorMessage(AuthException error) {
     final l10n = AppLocalizations.of(context)!;
-    final localized = switch (error.code) {
+    final localized = localizedAuthErrorMessage(l10n, error);
+    debugPrint(
+      'Authentication failed: code=${error.diagnosticCode ?? error.code}, '
+      'stage=${error.diagnosticStage ?? 'unknown'}.',
+    );
+    return localized;
+  }
+}
+
+String localizedAuthErrorMessage(AppLocalizations l10n, AuthException error) {
+  return switch (error.code) {
       'google-sign-in-configuration' =>
         '${l10n.googleSignInConfigurationError}\n${l10n.googleConfigurationHint}',
       'google-sign-in-unsupported' => l10n.googleSignInUnsupported,
@@ -574,21 +584,6 @@ class _LoginScreenState extends State<LoginScreen> {
       'network-request-failed' => l10n.networkError,
       _ => l10n.authError,
     };
-    final code = error.diagnosticCode ?? error.code;
-    final details = error.diagnosticMessage?.trim();
-    final stage = error.diagnosticStage ?? 'unknown';
-    final stackTrace = error.diagnosticStackTrace;
-    if (code == null &&
-        (details == null || details.isEmpty) &&
-        stackTrace == null) {
-      return localized;
-    }
-    return '$localized'
-        '\nstage: $stage'
-        '\ncode: ${code ?? 'unknown'}'
-        '${details == null || details.isEmpty ? '' : '\nmessage: $details'}'
-        '${stackTrace == null ? '' : '\nstackTrace:\n$stackTrace'}';
-  }
 }
 
 class _GoogleSignInDiagnosticPanel extends StatelessWidget {

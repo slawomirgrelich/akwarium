@@ -312,6 +312,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Podmiana została zapisana w historii akwarium.';
 
   @override
+  String get waterChangeSavedLocal =>
+      'Podmiana dodana. Historia jest synchronizowana z kontem po przywróceniu połączenia.';
+
+  @override
   String waterChangeSaveFailed(String error) {
     return 'Nie udało się zapisać podmiany: $error';
   }
@@ -1469,6 +1473,17 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pełne parametry KH, GH i Fe, wykresy trendów, dokładne analizy, diagnozy oraz wszystkie narzędzia.';
 
   @override
+  String get beginnerModeGuidance =>
+      'Pokazujemy podstawy krok po kroku, krótszą listę parametrów i podpowiedzi przy pierwszej konfiguracji.';
+
+  @override
+  String get advancedModeGuidance =>
+      'Pełny zakres parametrów, w tym chlor, szczegółowe dane, kalkulatory i szersze wskazówki diagnostyczne.';
+
+  @override
+  String get experienceModeIncludes => 'Ten tryb obejmuje';
+
+  @override
   String get modeOnboardingTitle => 'Jak chcesz korzystać z aplikacji?';
 
   @override
@@ -1936,7 +1951,28 @@ class AppLocalizationsPl extends AppLocalizations {
   String get monthlyPlan => 'Miesięczny';
 
   @override
+  String get monthlyPlanDescription =>
+      'Opłata co miesiąc. Możesz anulować w sklepie.';
+
+  @override
   String get yearlyPlan => 'Roczny';
+
+  @override
+  String get yearlyPlanDescription =>
+      'Jedna opłata roczna z niższym kosztem miesiąca.';
+
+  @override
+  String get lifetimePlan => 'Na zawsze';
+
+  @override
+  String get lifetimePlanDescription =>
+      'Jednorazowy zakup bez odnawiania subskrypcji.';
+
+  @override
+  String get lifetimeBadge => 'Jednorazowo';
+
+  @override
+  String get buyLifetime => 'Kup na zawsze';
 
   @override
   String get mostPopularBadge => 'Najpopularniejszy';

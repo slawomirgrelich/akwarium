@@ -19,6 +19,7 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
   'akwarysta_pro_monthly',
   'akwarysta_pro_yearly',
 ]);
+const PLAY_LIFETIME_PRODUCT_ID = 'akwarysta_pro_lifetime';
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const GEMINI_MODEL =
   process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
@@ -713,8 +714,9 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
     typeof request.data?.purchaseToken === 'string'
       ? request.data.purchaseToken.trim()
       : '';
-  if (!PLAY_SUBSCRIPTION_IDS.has(productId)) {
-    throw new HttpsError('invalid-argument', 'Unknown subscription product.');
+  const isLifetime = productId === PLAY_LIFETIME_PRODUCT_ID;
+  if (!isLifetime && !PLAY_SUBSCRIPTION_IDS.has(productId)) {
+    throw new HttpsError('invalid-argument', 'Unknown PRO product.');
   }
   if (!purchaseToken || purchaseToken.length > 4096) {
     throw new HttpsError('invalid-argument', 'A valid purchaseToken is required.');
@@ -727,6 +729,112 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
     version: 'v3',
     auth: authClient,
   });
+
+  if (isLifetime) {
+    let lifetimePurchase;
+    try {
+      const response = await publisher.purchases.products.get({
+        packageName: PLAY_PACKAGE_NAME,
+        productId,
+        token: purchaseToken,
+      });
+      lifetimePurchase = response.data;
+    } catch (error) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Google Play could not verify the lifetime purchase.',
+        error,
+      );
+    }
+
+    if (lifetimePurchase.purchaseState !== 0) {
+      throw new HttpsError(
+        'failed-precondition',
+        'The lifetime purchase is not completed.',
+      );
+    }
+    const externalAccountId =
+      lifetimePurchase.obfuscatedExternalAccountId;
+    if (externalAccountId != null && externalAccountId !== uid) {
+      throw new HttpsError(
+        'permission-denied',
+        'The purchase is not linked to the current application account.',
+      );
+    }
+    if (lifetimePurchase.acknowledgementState !== 1) {
+      try {
+        await publisher.purchases.products.acknowledge({
+          packageName: PLAY_PACKAGE_NAME,
+          productId,
+          token: purchaseToken,
+          requestBody: {
+            developerPayload: JSON.stringify({ uid }),
+          },
+        });
+      } catch (error) {
+        throw new HttpsError(
+          'failed-precondition',
+          'The lifetime purchase could not be acknowledged.',
+          error,
+        );
+      }
+    }
+    const orderId =
+      typeof lifetimePurchase.orderId === 'string'
+        ? lifetimePurchase.orderId
+        : '';
+    if (!orderId) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Google Play did not return an orderId.',
+      );
+    }
+    const tokenHash = purchaseTokenHash(purchaseToken);
+    const userRef = db.collection('users').doc(uid);
+    const purchaseRef = db.collection('play_purchases').doc(tokenHash);
+    const purchaseTimeMillis = Number(lifetimePurchase.purchaseTimeMillis);
+    const purchasedAt = Number.isFinite(purchaseTimeMillis)
+      ? Timestamp.fromMillis(purchaseTimeMillis)
+      : FieldValue.serverTimestamp();
+
+    await db.runTransaction(async (transaction) => {
+      const purchase = await transaction.get(purchaseRef);
+      if (purchase.exists && purchase.get('uid') !== uid) {
+        throw new HttpsError(
+          'already-exists',
+          'The purchase token is already linked to another account.',
+        );
+      }
+      transaction.set(purchaseRef, {
+        uid,
+        productId,
+        packageName: PLAY_PACKAGE_NAME,
+        orderId,
+        verifiedAt:
+          purchase.get('verifiedAt') ?? FieldValue.serverTimestamp(),
+        lastVerifiedAt: FieldValue.serverTimestamp(),
+        purchasedAt,
+        status: 'active',
+        plan: 'lifetime',
+        purchaseType: 'one_time',
+      }, { merge: true });
+      transaction.set(userRef, {
+        isPro: true,
+        subscriptionStatus: 'active',
+        subscriptionPlan: 'lifetime',
+        basePlanId: FieldValue.delete(),
+        proUntil: FieldValue.delete(),
+        proExpiryDate: FieldValue.delete(),
+        purchasedAt,
+        lastVerifiedAt: FieldValue.serverTimestamp(),
+        purchaseToken,
+        orderId,
+        playProductId: productId,
+        purchaseVerifiedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+    });
+    return { active: true, lifetime: true };
+  }
 
   let subscription;
   try {

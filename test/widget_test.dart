@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:akwarium/main.dart';
+import 'package:akwarium/main.dart' hide WaterTest;
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_model.dart';
 import 'package:akwarium/services/experience_mode_controller.dart';
@@ -19,8 +19,85 @@ import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/screens/journal_and_reminders_screen.dart';
 import 'package:akwarium/services/theme_controller.dart';
 import 'package:akwarium/services/locale_controller.dart';
+import 'package:akwarium/widgets/experience_mode_banner.dart';
+import 'package:akwarium/screens/login_screen.dart';
+import 'package:akwarium/services/auth_service.dart';
 
 void main() {
+  test('existing email registration error is human-readable', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('locale', 'pl');
+    final delegate = await AppLocalizations.delegate.load(const Locale('pl'));
+    final message = localizedAuthErrorMessage(
+      delegate,
+      const AuthException(
+        'technical',
+        code: 'email-already-in-use',
+        diagnosticStage: 'unknown',
+        diagnosticCode: 'email-already-in-use',
+      ),
+    );
+
+    expect(message, 'Konto z tym adresem e-mail już istnieje.');
+    expect(message, isNot(contains('stage:')));
+    expect(message, isNot(contains('code:')));
+  });
+
+  testWidgets('dashboard recent parameters are wrapped in a premium frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: DashboardParameterStrip(
+            test: WaterTest(
+              id: 'measurement',
+              date: DateTime(2026, 12, 1),
+              ph: 7,
+              no3: 12,
+              temp: 25,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.byKey(const Key('dashboardRecentParametersFrame')),
+      findsOneWidget,
+    );
+    expect(find.text('Ostatnie parametry'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('advanced mode explanation includes chlorine and tools', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: ExperienceModeController(preferences: preferences),
+        child: const MaterialApp(
+          locale: Locale('pl'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ExperienceModeOnboardingCard(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.textContaining('Pełny zakres parametrów, w tym chlor'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('pokazuje ekran logowania bez aktywnej sesji', (
     WidgetTester tester,
   ) async {
@@ -94,10 +171,7 @@ void main() {
 
       expect(find.text('Twój pulpit'), findsOneWidget);
       expect(find.text('Dodaj pierwszy pomiar'), findsOneWidget);
-      expect(
-        find.byKey(const Key('dashboardWaterChangeTile')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('dashboardWaterChangeTile')), findsOneWidget);
       expect(find.text('Szybkie akcje'), findsOneWidget);
       expect(find.text('Pomiar'), findsOneWidget);
       expect(find.text('Podmiana'), findsOneWidget);
@@ -109,6 +183,10 @@ void main() {
       expect(find.byIcon(Icons.water_drop_outlined), findsWidgets);
       expect(find.text('Uzupełnij podstawową konfigurację'), findsOneWidget);
       expect(find.text('Zacznij krok po kroku'), findsNothing);
+      expect(
+        find.byKey(const Key('dashboardRecentParametersFrame')),
+        findsNothing,
+      );
       expect(find.text('Jesteś w trybie Początkujący'), findsNothing);
       expect(find.byType(BottomNavigationBar), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -11,6 +11,8 @@ import '../services/pro_access_service.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
+enum ProPlanOption { monthly, yearly, lifetime }
+
 class ProBadge extends StatelessWidget {
   const ProBadge({super.key, this.compact = false});
 
@@ -63,21 +65,32 @@ class ProPaywallDialog extends StatefulWidget {
 class _ProPaywallDialogState extends State<ProPaywallDialog> {
   static const _monthlyProductId = 'akwarysta_pro_monthly';
   static const _yearlyProductId = 'akwarysta_pro_yearly';
-  static const _productIds = {_monthlyProductId, _yearlyProductId};
+  static const _lifetimeProductId = 'akwarysta_pro_lifetime';
+  static const _productIds = {
+    _monthlyProductId,
+    _yearlyProductId,
+    _lifetimeProductId,
+  };
+  static const _fallbackMonthlyPrice = '13,99 zł';
+  static const _fallbackYearlyPrice = '98,99 zł';
+  static const _fallbackLifetimePrice = '149,99 zł';
 
   InAppPurchase? _inAppPurchase;
   final Map<String, ProductDetails> _products = {};
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
 
-  bool _yearlyPlanSelected = true;
+  ProPlanOption _selectedPlan = ProPlanOption.yearly;
   bool _loadingProducts = true;
   bool _storeAvailable = false;
   bool _purchasePending = false;
   bool _activating = false;
   _PurchaseMessage? _purchaseMessage;
 
-  String get _selectedProductId =>
-      _yearlyPlanSelected ? _yearlyProductId : _monthlyProductId;
+  String get _selectedProductId => switch (_selectedPlan) {
+    ProPlanOption.monthly => _monthlyProductId,
+    ProPlanOption.yearly => _yearlyProductId,
+    ProPlanOption.lifetime => _lifetimeProductId,
+  };
   ProductDetails? get _selectedProduct => _products[_selectedProductId];
   bool get _canPurchase =>
       !_loadingProducts &&
@@ -218,6 +231,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     final plan = switch (purchase.productID) {
       _monthlyProductId => 'monthly',
       _yearlyProductId => 'yearly',
+      _lifetimeProductId => 'lifetime',
       _ => null,
     };
     if (plan == null) return;
@@ -326,9 +340,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     }
   }
 
-  void _selectPlan(bool yearly) {
+  void _selectPlan(ProPlanOption plan) {
     setState(() {
-      _yearlyPlanSelected = yearly;
+      _selectedPlan = plan;
       if (!_storeAvailable) {
         _purchaseMessage = _PurchaseMessage.storeUnavailable;
       } else if (!_loadingProducts && _selectedProduct == null) {
@@ -363,6 +377,10 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     return PopScope(
       canPop: !_purchasePending && !_activating,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         title: Row(
           children: [
             Expanded(child: Text(widget.headline ?? l10n.unlockProHeadline)),
@@ -409,28 +427,31 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
                 text: l10n.proBenefitFullPhotoHistory,
               ),
               _Benefit(icon: Icons.block, text: l10n.proBenefitNoAds),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               _PlanTile(
                 title: l10n.monthlyPlan,
-                price:
-                    _products[_monthlyProductId]?.price ??
-                    (_loadingProducts
-                        ? l10n.loadingSubscriptionPrices
-                        : l10n.purchaseNotConfigured),
-                selected: !_yearlyPlanSelected,
-                onTap: () => _selectPlan(false),
+                subtitle: l10n.monthlyPlanDescription,
+                price: _displayPriceFor(ProPlanOption.monthly, l10n),
+                selected: _selectedPlan == ProPlanOption.monthly,
+                onTap: () => _selectPlan(ProPlanOption.monthly),
               ),
               const SizedBox(height: 8),
               _PlanTile(
                 title: l10n.yearlyPlan,
-                price:
-                    _products[_yearlyProductId]?.price ??
-                    (_loadingProducts
-                        ? l10n.loadingSubscriptionPrices
-                        : l10n.purchaseNotConfigured),
+                subtitle: l10n.yearlyPlanDescription,
+                price: _displayPriceFor(ProPlanOption.yearly, l10n),
                 badge: l10n.mostPopularBadge,
-                selected: _yearlyPlanSelected,
-                onTap: () => _selectPlan(true),
+                selected: _selectedPlan == ProPlanOption.yearly,
+                onTap: () => _selectPlan(ProPlanOption.yearly),
+              ),
+              const SizedBox(height: 8),
+              _PlanTile(
+                title: l10n.lifetimePlan,
+                subtitle: l10n.lifetimePlanDescription,
+                price: _displayPriceFor(ProPlanOption.lifetime, l10n),
+                badge: l10n.lifetimeBadge,
+                selected: _selectedPlan == ProPlanOption.lifetime,
+                onTap: () => _selectPlan(ProPlanOption.lifetime),
               ),
               if (selectedStatusText != null) ...[
                 const SizedBox(height: 8),
@@ -443,34 +464,62 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: _purchasePending || _activating
-                ? null
-                : () => Navigator.pop(context),
-            child: Text(l10n.maybeLater),
-          ),
-          FilledButton.icon(
-            onPressed: _canPurchase ? _startPurchase : null,
-            icon: _purchasePending || _activating
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.auto_awesome),
-            label: Text(
-              _loadingProducts
-                  ? l10n.loadingSubscriptionPrices
-                  : _purchasePending || _activating
-                  ? l10n.activatingEllipsis
-                  : _selectedProduct == null
-                  ? l10n.purchaseNotConfigured
-                  : l10n.tryPro,
-            ),
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            overflowSpacing: 8,
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: _purchasePending || _activating
+                    ? null
+                    : () => Navigator.pop(context),
+                child: Text(l10n.maybeLater),
+              ),
+              FilledButton.icon(
+                onPressed: _canPurchase ? _startPurchase : null,
+                icon: _purchasePending || _activating
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                label: Text(
+                  _loadingProducts
+                      ? l10n.loadingSubscriptionPrices
+                      : _purchasePending || _activating
+                      ? l10n.activatingEllipsis
+                      : _selectedProduct == null
+                      ? l10n.purchaseNotConfigured
+                      : _selectedPlan == ProPlanOption.lifetime
+                      ? l10n.buyLifetime
+                      : l10n.tryPro,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  String _displayPriceFor(
+    ProPlanOption plan,
+    AppLocalizations l10n,
+  ) {
+    final productId = switch (plan) {
+      ProPlanOption.monthly => _monthlyProductId,
+      ProPlanOption.yearly => _yearlyProductId,
+      ProPlanOption.lifetime => _lifetimeProductId,
+    };
+    final storePrice = _products[productId]?.price;
+    if (storePrice != null) return storePrice;
+    if (_loadingProducts) return l10n.loadingSubscriptionPrices;
+    return switch (plan) {
+      ProPlanOption.monthly => _fallbackMonthlyPrice,
+      ProPlanOption.yearly => _fallbackYearlyPrice,
+      ProPlanOption.lifetime => _fallbackLifetimePrice,
+    };
   }
 }
 
@@ -486,6 +535,7 @@ class _PlanTile extends StatelessWidget {
   const _PlanTile({
     required this.title,
     required this.price,
+    required this.subtitle,
     required this.selected,
     required this.onTap,
     this.badge,
@@ -493,6 +543,7 @@ class _PlanTile extends StatelessWidget {
 
   final String title;
   final String price;
+  final String subtitle;
   final String? badge;
   final bool selected;
   final VoidCallback onTap;
@@ -502,14 +553,18 @@ class _PlanTile extends StatelessWidget {
     final color = selected
         ? Theme.of(context).colorScheme.primary
         : Theme.of(context).colorScheme.outline;
-    return InkWell(
+    return Material(
+      color: color.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           border: Border.all(color: color, width: selected ? 2 : 1),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
@@ -526,12 +581,17 @@ class _PlanTile extends StatelessWidget {
                     title,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   Text(price),
                 ],
               ),
             ),
             if (badge != null)
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 116),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -544,6 +604,9 @@ class _PlanTile extends StatelessWidget {
                   child: Text(
                     badge!,
                     textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -554,6 +617,7 @@ class _PlanTile extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

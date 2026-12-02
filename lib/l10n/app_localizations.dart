@@ -656,6 +656,12 @@ abstract class AppLocalizations {
   /// **'Podmiana została zapisana w historii akwarium.'**
   String get waterChangeSaved;
 
+  /// No description provided for @waterChangeSavedLocal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana dodana. Historia jest synchronizowana z kontem po przywróceniu połączenia.'**
+  String get waterChangeSavedLocal;
+
   /// No description provided for @waterChangeSaveFailed.
   ///
   /// In pl, this message translates to:
@@ -2724,6 +2730,24 @@ abstract class AppLocalizations {
   /// **'Pełne parametry KH, GH i Fe, wykresy trendów, dokładne analizy, diagnozy oraz wszystkie narzędzia.'**
   String get advancedModeDescription;
 
+  /// No description provided for @beginnerModeGuidance.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokazujemy podstawy krok po kroku, krótszą listę parametrów i podpowiedzi przy pierwszej konfiguracji.'**
+  String get beginnerModeGuidance;
+
+  /// No description provided for @advancedModeGuidance.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełny zakres parametrów, w tym chlor, szczegółowe dane, kalkulatory i szersze wskazówki diagnostyczne.'**
+  String get advancedModeGuidance;
+
+  /// No description provided for @experienceModeIncludes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ten tryb obejmuje'**
+  String get experienceModeIncludes;
+
   /// No description provided for @modeOnboardingTitle.
   ///
   /// In pl, this message translates to:
@@ -3546,11 +3570,47 @@ abstract class AppLocalizations {
   /// **'Miesięczny'**
   String get monthlyPlan;
 
+  /// No description provided for @monthlyPlanDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Opłata co miesiąc. Możesz anulować w sklepie.'**
+  String get monthlyPlanDescription;
+
   /// No description provided for @yearlyPlan.
   ///
   /// In pl, this message translates to:
   /// **'Roczny'**
   String get yearlyPlan;
+
+  /// No description provided for @yearlyPlanDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jedna opłata roczna z niższym kosztem miesiąca.'**
+  String get yearlyPlanDescription;
+
+  /// No description provided for @lifetimePlan.
+  ///
+  /// In pl, this message translates to:
+  /// **'Na zawsze'**
+  String get lifetimePlan;
+
+  /// No description provided for @lifetimePlanDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednorazowy zakup bez odnawiania subskrypcji.'**
+  String get lifetimePlanDescription;
+
+  /// No description provided for @lifetimeBadge.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednorazowo'**
+  String get lifetimeBadge;
+
+  /// No description provided for @buyLifetime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kup na zawsze'**
+  String get buyLifetime;
 
   /// No description provided for @mostPopularBadge.
   ///

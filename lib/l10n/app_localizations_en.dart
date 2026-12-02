@@ -313,6 +313,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The water change was saved to the aquarium history.';
 
   @override
+  String get waterChangeSavedLocal =>
+      'Water change added. The history will sync to your account when a connection is available.';
+
+  @override
   String waterChangeSaveFailed(String error) {
     return 'Could not save the water change: $error';
   }
@@ -1462,6 +1466,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'All KH, GH, and Fe parameters, trend charts, detailed analysis, diagnostics, and every tool.';
 
   @override
+  String get beginnerModeGuidance =>
+      'Shows step-by-step basics, a shorter parameter list, and guidance during initial setup.';
+
+  @override
+  String get advancedModeGuidance =>
+      'Includes the full parameter set, including chlorine, detailed data, calculators, and broader diagnostics.';
+
+  @override
+  String get experienceModeIncludes => 'This mode includes';
+
+  @override
   String get modeOnboardingTitle => 'How would you like to use the app?';
 
   @override
@@ -1929,7 +1944,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthlyPlan => 'Monthly';
 
   @override
+  String get monthlyPlanDescription =>
+      'Billed monthly. Cancel from your app store.';
+
+  @override
   String get yearlyPlan => 'Yearly';
+
+  @override
+  String get yearlyPlanDescription =>
+      'One yearly payment with a lower monthly cost.';
+
+  @override
+  String get lifetimePlan => 'Lifetime';
+
+  @override
+  String get lifetimePlanDescription =>
+      'One-time purchase with no subscription renewal.';
+
+  @override
+  String get lifetimeBadge => 'One-time';
+
+  @override
+  String get buyLifetime => 'Buy lifetime';
 
   @override
   String get mostPopularBadge => 'Most popular';

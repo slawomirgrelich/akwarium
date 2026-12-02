@@ -14,6 +14,10 @@ void main() {
     try {
       final proAccess = ProAccessService();
       addTearDown(proAccess.dispose);
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<ProAccessService>.value(
@@ -38,6 +42,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ProPaywallDialog), findsOneWidget);
+      expect(find.text('Miesięczny'), findsOneWidget);
+      expect(find.text('Roczny'), findsWidgets);
+      expect(find.text('Na zawsze'), findsOneWidget);
+      expect(find.text('98,99 zł'), findsOneWidget);
+      expect(
+        find.text('Jednorazowy zakup bez odnawiania subskrypcji.'),
+        findsOneWidget,
+      );
+      expect(find.text('149,99 zł'), findsOneWidget);
       expect(
         find.text('Sklep jest niedostępny. Spróbuj ponownie później.'),
         findsOneWidget,

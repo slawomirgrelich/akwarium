@@ -1069,7 +1069,7 @@ class _DashboardConditionCard extends StatelessWidget {
             onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[
-            _DashboardParameterStrip(test: latestTest!),
+            DashboardParameterStrip(test: latestTest!),
             const SizedBox(height: 12),
           ],
           FilledButton.icon(
@@ -1083,8 +1083,9 @@ class _DashboardConditionCard extends StatelessWidget {
   }
 }
 
-class _DashboardParameterStrip extends StatelessWidget {
-  const _DashboardParameterStrip({required this.test});
+@visibleForTesting
+class DashboardParameterStrip extends StatelessWidget {
+  const DashboardParameterStrip({required this.test, super.key});
 
   final models.WaterTest test;
 
@@ -1100,52 +1101,64 @@ class _DashboardParameterStrip extends StatelessWidget {
       ('°C', test.temp, ''),
     ].where((item) => item.$2 != null).toList(growable: false);
     if (values.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.biotech_outlined,
-              size: 18,
-              color: Color(0xFF22D3EE),
-            ),
-            const SizedBox(width: 7),
-            Text(
-              AppLocalizations.of(context)!.recentParameters,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            for (final value in values)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF112938),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Text(
-                  '${value.$1} '
-                  '${value.$2!.toStringAsFixed(value.$2! < 10 ? 1 : 0)}'
-                  '${value.$3.isEmpty ? '' : ' ${value.$3}'}',
-                  style: const TextStyle(
-                    color: Color(0xFFE2E8F0),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+    return Container(
+      key: const Key('dashboardRecentParametersFrame'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF112938),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.biotech_outlined,
+                size: 18,
+                color: Color(0xFF22D3EE),
               ),
-          ],
-        ),
-      ],
+              const SizedBox(width: 7),
+              Text(
+                AppLocalizations.of(context)!.recentParameters,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final value in values)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B1F2C),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Text(
+                    '${value.$1} '
+                    '${value.$2!.toStringAsFixed(value.$2! < 10 ? 1 : 0)}'
+                    '${value.$3.isEmpty ? '' : ' ${value.$3}'}',
+                    style: const TextStyle(
+                      color: Color(0xFFE2E8F0),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -4367,6 +4380,7 @@ class _ExperienceModeTile extends StatelessWidget {
         subtitle: Text(
           '${isBeginner ? l10n.beginnerMode : l10n.advancedMode} · '
           '${isBeginner ? l10n.beginnerModeDescription : l10n.advancedModeDescription}\n'
+          '${isBeginner ? l10n.beginnerModeGuidance : l10n.advancedModeGuidance}\n'
           '${l10n.modeChangeAnytimeHint}',
         ),
         isThreeLine: true,
@@ -4534,15 +4548,22 @@ class _ExperienceModeOption extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final beginner = title == l10n.beginnerMode;
+    return ListTile(
     contentPadding: EdgeInsets.zero,
     title: Text(title),
-    subtitle: Text(subtitle),
+    subtitle: Text(
+      '$subtitle\n${beginner ? l10n.beginnerModeGuidance : l10n.advancedModeGuidance}',
+    ),
+    isThreeLine: true,
     trailing: selected
         ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
         : const Icon(Icons.circle_outlined),
     onTap: onTap,
   );
+  }
 }
 
 class _ModeOption extends StatelessWidget {

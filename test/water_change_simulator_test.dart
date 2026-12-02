@@ -137,6 +137,12 @@ void main() {
     expect(provider.waterChanges, hasLength(1));
     expect(provider.waterChanges.single.volumeLiters, 60);
     expect(provider.journalEntries.single.type, 'waterChange');
+    expect(
+      find.text(
+        'Podmiana dodana. Historia jest synchronizowana z kontem po przywróceniu połączenia.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows a safe empty state without an aquarium provider', (

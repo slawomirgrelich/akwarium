@@ -97,6 +97,7 @@
   "waterChangeSimulatorNotes": "Water change note",
   "waterChangeSaveAction": "Save water change",
   "waterChangeSaved": "The water change was saved to the aquarium history.",
+  "waterChangeSavedLocal": "Water change added. The history will sync to your account when a connection is available.",
   "waterChangeSaveFailed": "Could not save the water change: {error}",
   "@waterChangeSaveFailed": {"placeholders": {"error": {"type": "String"}}},
   "waterChangeSimulatorSavedNote": "{percent}% water change from simulator",
@@ -461,6 +462,9 @@
   ,"advancedMode": "Advanced"
   ,"beginnerModeDescription": "Essential guidance, a simple water overview, and fewer fields. Full options are one switch away."
   ,"advancedModeDescription": "All KH, GH, and Fe parameters, trend charts, detailed analysis, diagnostics, and every tool."
+  ,"beginnerModeGuidance": "Shows step-by-step basics, a shorter parameter list, and guidance during initial setup."
+  ,"advancedModeGuidance": "Includes the full parameter set, including chlorine, detailed data, calculators, and broader diagnostics."
+  ,"experienceModeIncludes": "This mode includes"
   ,"modeOnboardingTitle": "How would you like to use the app?"
   ,"modeOnboardingDescription": "Choose the view that fits you. This does not limit your data or PRO features — you can change modes with one click."
   ,"modeChangeAnytimeHint": "Change it later in Profile → App experience."
@@ -605,7 +609,13 @@
   ,"invalidNetVolume": "Enter a valid positive amount of water in the tank."
   ,"beginnerNetVolumeHint": "Enter an estimate of the water in the tank. You don't need to calculate gross capacity."
   ,"monthlyPlan": "Monthly"
+  ,"monthlyPlanDescription": "Billed monthly. Cancel from your app store."
   ,"yearlyPlan": "Yearly"
+  ,"yearlyPlanDescription": "One yearly payment with a lower monthly cost."
+  ,"lifetimePlan": "Lifetime"
+  ,"lifetimePlanDescription": "One-time purchase with no subscription renewal."
+  ,"lifetimeBadge": "One-time"
+  ,"buyLifetime": "Buy lifetime"
   ,"mostPopularBadge": "Most popular"
   ,"activatingEllipsis": "Processing…"
   ,"proActivatedMessage": "Your Aquarist PRO subscription is active."

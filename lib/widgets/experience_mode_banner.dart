@@ -111,7 +111,9 @@ class ExperienceModeOnboardingCard extends StatelessWidget {
             _OnboardingOption(
               icon: Icons.school_outlined,
               title: l10n.beginnerMode,
-              description: l10n.beginnerModeDescription,
+              description:
+                  '${l10n.beginnerModeDescription}\n'
+                  '${l10n.beginnerModeGuidance}',
               selected: controller.isBeginner,
               onTap: () => controller.setMode(ExperienceMode.beginner),
             ),
@@ -119,7 +121,9 @@ class ExperienceModeOnboardingCard extends StatelessWidget {
             _OnboardingOption(
               icon: Icons.tune_outlined,
               title: l10n.advancedMode,
-              description: l10n.advancedModeDescription,
+              description:
+                  '${l10n.advancedModeDescription}\n'
+                  '${l10n.advancedModeGuidance}',
               selected: !controller.isBeginner,
               onTap: () => controller.setMode(ExperienceMode.advanced),
             ),
