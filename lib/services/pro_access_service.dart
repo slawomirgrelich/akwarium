@@ -184,13 +184,18 @@ class ProAccessService extends ChangeNotifier {
         });
     final data = result.data;
     if (data is! Map || data['active'] != true) {
-      throw StateError('Google Play nie potwierdził aktywnej subskrypcji.');
+      throw StateError('Google Play nie potwierdził aktywnego zakupu PRO.');
     }
     await _applyStatus(
       uid: currentUser.uid,
       isPro: true,
       preferences: await _getPreferences(),
     );
+    if (productId.trim() == 'akwarysta_pro_lifetime') {
+      _proExpiryTimer?.cancel();
+      _proExpiryTimer = null;
+      _trialExpired = false;
+    }
     await _completeReferralAfterActivation();
   }
 
@@ -239,28 +244,10 @@ class ProAccessService extends ChangeNotifier {
           });
         } else {
           final data = document.data() ?? const <String, dynamic>{};
-          final trialEndsAt = _readTimestamp(data['trialEndsAt']);
-          final subscriptionStatus = data['subscriptionStatus'];
-          proExpiryDate =
-              _readTimestamp(data['proUntil']) ??
-              _readTimestamp(data['proExpiryDate']);
-          final trialActive =
-              trialEndsAt != null &&
-              trialEndsAt.isAfter(DateTime.now().toUtc());
-          final proGrantActive =
-              proExpiryDate == null ||
-              proExpiryDate.isAfter(DateTime.now().toUtc());
-          final explicitlyPro =
-              data['isPro'] == true ||
-              subscriptionStatus == 'active' ||
-              subscriptionStatus == 'pro';
-          isPro =
-              proGrantActive &&
-              (trialActive || (subscriptionStatus != 'trial' && explicitlyPro));
-          expiredTrial =
-              subscriptionStatus == 'trial' &&
-              trialEndsAt != null &&
-              !trialActive;
+          final access = proAccessStateFromUserData(data);
+          proExpiryDate = access.proExpiryDate;
+          isPro = access.isPro;
+          expiredTrial = access.expiredTrial;
         }
       } catch (error) {
         debugPrint('Firestore PRO status sync failed for $uid: $error');
@@ -285,28 +272,10 @@ class ProAccessService extends ChangeNotifier {
       (snapshot) {
         if (_tryGetAuth()?.currentUser?.uid != uid) return;
         final data = snapshot.data() ?? const <String, dynamic>{};
-        final status = data['subscriptionStatus'];
-        final trialEndsAt = _readTimestamp(data['trialEndsAt']);
-        final proExpiryDate =
-            _readTimestamp(data['proUntil']) ??
-            _readTimestamp(data['proExpiryDate']);
-        _scheduleProExpiry(uid, proExpiryDate);
-        final proGrantActive =
-            proExpiryDate == null ||
-            proExpiryDate.isAfter(DateTime.now().toUtc());
-        final trialActive =
-            status == 'trial' &&
-            trialEndsAt != null &&
-            trialEndsAt.isAfter(DateTime.now().toUtc());
-        final isPro =
-            proGrantActive &&
-            (trialActive ||
-                (status != 'trial' &&
-                    (data['isPro'] == true ||
-                        status == 'active' ||
-                        status == 'pro')));
-        _trialExpired =
-            status == 'trial' && trialEndsAt != null && !trialActive;
+        final access = proAccessStateFromUserData(data);
+        _scheduleProExpiry(uid, access.proExpiryDate);
+        final isPro = access.isPro;
+        _trialExpired = access.expiredTrial;
         unawaited(
           _applyStatus(
             uid: uid,
@@ -383,12 +352,6 @@ class ProAccessService extends ChangeNotifier {
     return 'Nie udało się zapisać aktywacji trialu: $error';
   }
 
-  DateTime? _readTimestamp(dynamic value) {
-    if (value is Timestamp) return value.toDate().toUtc();
-    if (value is DateTime) return value.toUtc();
-    return null;
-  }
-
   Future<String> _getDeviceId() async {
     final storedPreferences = await _getPreferences();
     final existing = storedPreferences.getString(_deviceIdKey);
@@ -400,6 +363,43 @@ class ProAccessService extends ChangeNotifier {
     ).join();
     await storedPreferences.setString(_deviceIdKey, deviceId);
     return deviceId;
+  }
+
+  static ({bool isPro, DateTime? proExpiryDate, bool expiredTrial})
+  proAccessStateFromUserData(
+    Map<String, dynamic> data, {
+    DateTime? now,
+  }) {
+    final currentTime = (now ?? DateTime.now()).toUtc();
+    final plan = data['subscriptionPlan']?.toString().toLowerCase().trim() ?? '';
+    final isLifetime = plan == 'lifetime' && data['isPro'] == true;
+    if (isLifetime) {
+      return (isPro: true, proExpiryDate: null, expiredTrial: false);
+    }
+
+    DateTime? readDate(Object? value) {
+      if (value is Timestamp) return value.toDate().toUtc();
+      if (value is DateTime) return value.toUtc();
+      return null;
+    }
+
+    final status = data['subscriptionStatus']?.toString().toLowerCase() ?? '';
+    final trialEndsAt = readDate(data['trialEndsAt']);
+    final proExpiryDate =
+        readDate(data['proUntil']) ?? readDate(data['proExpiryDate']);
+    final trialActive =
+        trialEndsAt != null && trialEndsAt.isAfter(currentTime);
+    final proGrantActive =
+        proExpiryDate == null || proExpiryDate.isAfter(currentTime);
+    final explicitlyPro =
+        data['isPro'] == true || status == 'active' || status == 'pro';
+    return (
+      isPro:
+          proGrantActive &&
+          (trialActive || (status != 'trial' && explicitlyPro)),
+      proExpiryDate: proExpiryDate,
+      expiredTrial: status == 'trial' && trialEndsAt != null && !trialActive,
+    );
   }
 
   Future<void> _completeReferralAfterActivation() async {

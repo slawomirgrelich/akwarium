@@ -928,6 +928,7 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
   const purchasedAt = Number.isFinite(startTime)
     ? Timestamp.fromMillis(startTime)
     : null;
+  let activeAfterVerification = isActive;
 
   await db.runTransaction(async (transaction) => {
     const [purchase, user] = await Promise.all([
@@ -948,6 +949,12 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
         ? existingUntil
         : proUntil;
     const isNewOrder = user.get('orderId') !== orderId;
+    const hasLifetimeAccess =
+      user.get('subscriptionPlan') === 'lifetime' &&
+      user.get('isPro') === true;
+    if (hasLifetimeAccess) {
+      activeAfterVerification = true;
+    }
 
     transaction.set(purchaseRef, {
       uid,
@@ -968,26 +975,28 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
       basePlanId,
       expiryTimeMillis,
     }, { merge: true });
-    transaction.set(userRef, {
-      isPro: isActive,
-      subscriptionStatus,
-      subscriptionPlan,
-      basePlanId,
-      proUntil: finalUntil,
-      purchasedAt: isNewOrder
-        ? purchasedAt ?? FieldValue.serverTimestamp()
-        : user.get('purchasedAt') ?? purchasedAt ?? FieldValue.serverTimestamp(),
-      lastVerifiedAt: FieldValue.serverTimestamp(),
-      purchaseToken,
-      orderId,
-      playProductId: productId,
-      purchaseVerifiedAt: FieldValue.serverTimestamp(),
-      proExpiryDate: FieldValue.delete(),
-    }, { merge: true });
+    if (!hasLifetimeAccess) {
+      transaction.set(userRef, {
+        isPro: isActive,
+        subscriptionStatus,
+        subscriptionPlan,
+        basePlanId,
+        proUntil: finalUntil,
+        purchasedAt: isNewOrder
+          ? purchasedAt ?? FieldValue.serverTimestamp()
+          : user.get('purchasedAt') ?? purchasedAt ?? FieldValue.serverTimestamp(),
+        lastVerifiedAt: FieldValue.serverTimestamp(),
+        purchaseToken,
+        orderId,
+        playProductId: productId,
+        purchaseVerifiedAt: FieldValue.serverTimestamp(),
+        proExpiryDate: FieldValue.delete(),
+      }, { merge: true });
+    }
   });
 
   return {
-    active: isActive,
+    active: activeAfterVerification,
     proUntil: new Date(expiryTimeMillis).toISOString(),
     purchasedAt: purchasedAt?.toDate().toISOString() ?? null,
     lastVerifiedAt: new Date().toISOString(),

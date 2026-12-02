@@ -71,9 +71,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     _yearlyProductId,
     _lifetimeProductId,
   };
-  static const _fallbackMonthlyPrice = '13,99 zł';
-  static const _fallbackYearlyPrice = '98,99 zł';
-  static const _fallbackLifetimePrice = '149,99 zł';
+  static const _fallbackMonthlyPrice = '16,99 zł';
+  static const _fallbackYearlyPrice = '149,99 zł';
+  static const _fallbackLifetimePrice = '249,99 zł';
 
   InAppPurchase? _inAppPurchase;
   final Map<String, ProductDetails> _products = {};

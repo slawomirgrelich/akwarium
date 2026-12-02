@@ -45,12 +45,13 @@ void main() {
       expect(find.text('Miesięczny'), findsOneWidget);
       expect(find.text('Roczny'), findsWidgets);
       expect(find.text('Na zawsze'), findsOneWidget);
-      expect(find.text('98,99 zł'), findsOneWidget);
+      expect(find.text('16,99 zł'), findsOneWidget);
+      expect(find.text('149,99 zł'), findsOneWidget);
       expect(
         find.text('Jednorazowy zakup bez odnawiania subskrypcji.'),
         findsOneWidget,
       );
-      expect(find.text('149,99 zł'), findsOneWidget);
+      expect(find.text('249,99 zł'), findsOneWidget);
       expect(
         find.text('Sklep jest niedostępny. Spróbuj ponownie później.'),
         findsOneWidget,
