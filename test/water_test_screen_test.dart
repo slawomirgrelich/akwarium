@@ -7,6 +7,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  testWidgets('advanced mode saves optional chlorine measurement', (
+    tester,
+  ) async {
+    final provider = AquariumProvider(
+      aquariums: [
+        AquariumProfile(
+          id: 'tank-1',
+          name: 'Test aquarium',
+          volumeNetLiters: 40,
+          setupDate: DateTime(2026),
+          type: TankType.freshwater,
+        ),
+      ],
+      activeAquariumId: 'tank-1',
+    );
+    final experience = ExperienceModeController()
+      ..setMode(ExperienceMode.advanced);
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExperienceModeController>.value(
+        value: experience,
+        child: ChangeNotifierProvider.value(
+          value: provider,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: const WaterTestScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Chlorine'),
+      '0.05',
+    );
+    await tester.ensureVisible(find.text('Save measurement'));
+    await tester.tap(find.text('Save measurement'));
+    await tester.pumpAndSettle();
+
+    expect(provider.waterTests.single.chlorine, 0.05);
+  });
+
   testWidgets('saves only entered values without enforcing target ranges', (
     tester,
   ) async {

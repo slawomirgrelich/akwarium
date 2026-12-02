@@ -752,6 +752,84 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fertilizersTab => 'Nawozy';
 
   @override
+  String get biologicalProductsTab => 'Bakterie / preparaty biologiczne';
+
+  @override
+  String get biologicalProductsDescription =>
+      'Dodaj start bakterii, suplement biologiczny lub preparat do filtracji.';
+
+  @override
+  String get biologicalEntryDefaultTitle => 'Uzupełnienie bakterii';
+
+  @override
+  String get biologicalEntryAdded =>
+      'Zapisano preparat biologiczny w dzienniku.';
+
+  @override
+  String get biologicalProductLabel => 'Nazwa preparatu biologicznego';
+
+  @override
+  String get biologicalDoseLabel => 'Dawka';
+
+  @override
+  String get biologicalUnitLabel => 'Jednostka';
+
+  @override
+  String get biologicalProductRequired =>
+      'Podaj nazwę preparatu biologicznego.';
+
+  @override
+  String get waterTreatmentTab => 'Uzdatniacze / kondycjonery wody';
+
+  @override
+  String get waterTreatmentDescription =>
+      'Zapisz uzdatniacz, stabilizator wody lub neutralizator chloru.';
+
+  @override
+  String get waterTreatmentDefaultTitle => 'Uzdatnienie wody';
+
+  @override
+  String get waterTreatmentAdded => 'Zapisano uzdatniacz w dzienniku.';
+
+  @override
+  String get waterTreatmentProductLabel => 'Nazwa uzdatniacza';
+
+  @override
+  String get waterTreatmentProductRequired => 'Podaj nazwę uzdatniacza.';
+
+  @override
+  String get addAnotherPreparation => 'Dodaj kolejny preparat';
+
+  @override
+  String preparationNumber(int number) {
+    return 'Preparat $number';
+  }
+
+  @override
+  String get preparationProductLabel => 'Nazwa preparatu';
+
+  @override
+  String get usedPreparations => 'Użyte preparaty';
+
+  @override
+  String get chlorineParameterLabel => 'Chlor';
+
+  @override
+  String get chlorineNonDetectableTarget =>
+      'Chlor w wodzie dolanej do akwarium powinien być niewykrywalny.';
+
+  @override
+  String dashboardWaterFreshness(int days) {
+    return 'Ostatnia podmiana: $days dni temu';
+  }
+
+  @override
+  String get dashboardWeekTasks => 'Najbliższe 7 dni';
+
+  @override
+  String get quickPreparations => 'Preparaty';
+
+  @override
   String get volumeCalculator => 'Objętość zbiornika';
 
   @override

@@ -751,6 +751,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fertilizersTab => 'Fertilizers';
 
   @override
+  String get biologicalProductsTab => 'Bacteria / biological products';
+
+  @override
+  String get biologicalProductsDescription =>
+      'Log a starter bacteria culture, biological supplement, or filtration aid.';
+
+  @override
+  String get biologicalEntryDefaultTitle => 'Bacteria supplementation';
+
+  @override
+  String get biologicalEntryAdded =>
+      'The biological product was saved to the journal.';
+
+  @override
+  String get biologicalProductLabel => 'Biological product name';
+
+  @override
+  String get biologicalDoseLabel => 'Dose';
+
+  @override
+  String get biologicalUnitLabel => 'Unit';
+
+  @override
+  String get biologicalProductRequired => 'Enter the biological product name.';
+
+  @override
+  String get waterTreatmentTab => 'Conditioners / water treatments';
+
+  @override
+  String get waterTreatmentDescription =>
+      'Log a conditioner, water stabilizer, or chlorine neutralizer.';
+
+  @override
+  String get waterTreatmentDefaultTitle => 'Water treatment';
+
+  @override
+  String get waterTreatmentAdded =>
+      'The water treatment was saved to the journal.';
+
+  @override
+  String get waterTreatmentProductLabel => 'Water treatment name';
+
+  @override
+  String get waterTreatmentProductRequired => 'Enter the water treatment name.';
+
+  @override
+  String get addAnotherPreparation => 'Add another product';
+
+  @override
+  String preparationNumber(int number) {
+    return 'Product $number';
+  }
+
+  @override
+  String get preparationProductLabel => 'Product name';
+
+  @override
+  String get usedPreparations => 'Products used';
+
+  @override
+  String get chlorineParameterLabel => 'Chlorine';
+
+  @override
+  String get chlorineNonDetectableTarget =>
+      'Chlorine in aquarium replacement water should be non-detectable.';
+
+  @override
+  String dashboardWaterFreshness(int days) {
+    return 'Last water change: $days days ago';
+  }
+
+  @override
+  String get dashboardWeekTasks => 'Next 7 days';
+
+  @override
+  String get quickPreparations => 'Products';
+
+  @override
   String get volumeCalculator => 'Tank volume';
 
   @override

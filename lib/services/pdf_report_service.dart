@@ -359,6 +359,7 @@ class PdfReportService {
       'CO2 (mg/L)',
       'NH3/NH4 (mg/L)',
       'TDS (ppm)',
+      'Cl (mg/L)',
       'Fe',
       'Temp.',
     ];
@@ -382,6 +383,7 @@ class PdfReportService {
                 _parameterCell(item.co2, 15, 30),
                 _parameterCell(item.nh3Nh4, 0, 0),
                 _parameterCell(item.tds),
+                _parameterCell(item.chlorine, 0, 0),
                 _parameterCell(item.fe, 0.1, 0.5),
                 _parameterCell(item.temp, 22, 28),
               ],
@@ -433,15 +435,17 @@ class PdfReportService {
               '${entry.percentageWaterChanged!.toStringAsFixed(0)}%',
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
-          if (entry.entryType == JournalEntryType.fertilizing &&
-              entry.fertilizerName?.trim().isNotEmpty == true)
+          if (entry.effectivePreparations.isNotEmpty)
             pw.Text(
-              [
-                '${labels.fertilizer}: ${entry.fertilizerName}',
-                if (entry.fertilizerDose != null)
-                  '${labels.dose}: ${_number(entry.fertilizerDose!)}'
-                      '${entry.fertilizerUnit?.trim().isNotEmpty == true ? ' ${entry.fertilizerUnit}' : ''}',
-              ].join(' · '),
+              entry.effectivePreparations
+                  .map(
+                    (item) => [
+                      item.name,
+                      if (item.dose != null)
+                        '${labels.dose}: ${_number(item.dose!)} ${item.unit}',
+                    ].join(' · '),
+                  )
+                  .join('\n'),
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
             ),
         ],
@@ -519,6 +523,8 @@ class PdfReportService {
         JournalEntryType.medication => labels.medicationEntry,
         JournalEntryType.cleaning => labels.cleaningEntry,
         JournalEntryType.fertilizing => labels.fertilizing,
+        JournalEntryType.biological => labels.biologicalProducts,
+        JournalEntryType.waterTreatment => labels.waterTreatment,
         JournalEntryType.waterTest => labels.waterTestEntry,
       };
 }
@@ -528,12 +534,7 @@ int countMaintenanceOccurrences({
   required DateTime from,
   int months = 12,
 }) {
-  final horizon = nextRecurrenceDate(
-    from,
-    from,
-    months,
-    RecurrenceUnit.months,
-  );
+  final horizon = nextRecurrenceDate(from, from, months, RecurrenceUnit.months);
   return countRecurrencesInRange(
     firstDueDate: task.nextDueDate,
     from: from,
@@ -589,6 +590,7 @@ class AquariumReportData {
       ('CO2', (item) => item.co2),
       ('NH3/NH4', (item) => item.nh3Nh4),
       ('TDS', (item) => item.tds),
+      ('Cl', (item) => item.chlorine),
       ('Temp.', (item) => item.temp),
     ];
     final stats = <ReportParameterStatistic>[];
@@ -682,6 +684,8 @@ class PdfReportLabels {
     required this.activitySummary,
     required this.waterChanges,
     required this.fertilizing,
+    required this.biologicalProducts,
+    required this.waterTreatment,
     required this.otherActivities,
     required this.noActivities,
     required this.waterChanged,
@@ -743,6 +747,8 @@ class PdfReportLabels {
       activitySummary = 'Podsumowanie czynności',
       waterChanges = 'Podmiany wody',
       fertilizing = 'Nawożenie',
+      biologicalProducts = 'Bakterie / preparaty biologiczne',
+      waterTreatment = 'Uzdatniacze / kondycjonery wody',
       otherActivities = 'Pozostałe',
       noActivities = 'Brak wpisów dziennika w wybranym okresie.',
       waterChanged = 'Podmieniono',
@@ -796,6 +802,8 @@ class PdfReportLabels {
       activitySummary = 'Activity summary',
       waterChanges = 'Water changes',
       fertilizing = 'Fertilizing',
+      biologicalProducts = 'Bacteria / biological products',
+      waterTreatment = 'Water conditioners',
       otherActivities = 'Other',
       noActivities = 'No journal entries in the selected period.',
       waterChanged = 'Replaced',
@@ -848,6 +856,8 @@ class PdfReportLabels {
   final String activitySummary;
   final String waterChanges;
   final String fertilizing;
+  final String biologicalProducts;
+  final String waterTreatment;
   final String otherActivities;
   final String noActivities;
   final String waterChanged;

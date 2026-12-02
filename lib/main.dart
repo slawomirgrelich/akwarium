@@ -533,10 +533,7 @@ class _MainShellState extends State<MainShell> {
             child: SizedBox.expand(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
-                child: KeyedSubtree(
-                  key: ValueKey(_currentIndex),
-                  child: page,
-                ),
+                child: KeyedSubtree(key: ValueKey(_currentIndex), child: page),
               ),
             ),
           ),
@@ -703,8 +700,7 @@ class DashboardPage extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const WaterTestScreen()),
                 ),
                 onWaterChange: () => _showWaterChangeDialog(context),
-                onFertilizing: () =>
-                    showFertilizingJournalEntryDialog(context),
+                onFertilizing: () => showPreparationsQuickAction(context),
                 onAiScanner: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(builder: (_) => const AiScannerPage()),
@@ -783,7 +779,8 @@ class _DashboardHeader extends StatelessWidget {
       stream: safeFirebaseUserChanges('DashboardHeader'),
       initialData: safeFirebaseCurrentUser('DashboardHeader'),
       builder: (context, snapshot) {
-        final user = snapshot.data ?? safeFirebaseCurrentUser('DashboardHeader');
+        final user =
+            snapshot.data ?? safeFirebaseCurrentUser('DashboardHeader');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1066,6 +1063,24 @@ class _DashboardConditionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                daysSinceChange != null && daysSinceChange < 7
+                    ? Icons.check_circle_outline
+                    : Icons.schedule,
+                color: const Color(0xFF14B8A6),
+                size: 17,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                daysSinceChange == null
+                    ? l10n.scheduleNextChange
+                    : l10n.dashboardWaterFreshness(daysSinceChange),
+                style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+              ),
+            ],
+          ),
           if (latestTest != null && showWaterTests) ...[
             _DashboardParameterStrip(test: latestTest!),
             const SizedBox(height: 12),
@@ -1094,6 +1109,7 @@ class _DashboardParameterStrip extends StatelessWidget {
       ('NO2', test.no2, 'mg/l'),
       ('KH', test.kh, 'dKH'),
       ('GH', test.gh, 'dGH'),
+      ('Chlor', test.chlorine, 'mg/l'),
       ('°C', test.temp, ''),
     ].where((item) => item.$2 != null).toList(growable: false);
     if (values.isEmpty) return const SizedBox.shrink();
@@ -1121,10 +1137,7 @@ class _DashboardParameterStrip extends StatelessWidget {
           children: [
             for (final value in values)
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 7,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                 decoration: BoxDecoration(
                   color: const Color(0xFF112938),
                   borderRadius: BorderRadius.circular(10),
@@ -1187,8 +1200,8 @@ class _DashboardQuickActions extends StatelessWidget {
         onWaterChange,
       ),
       (
-        const Icon(Icons.eco_outlined, color: Color(0xFF22D3EE), size: 24),
-        l10n.quickFertilizing,
+        const Icon(Icons.science_outlined, color: Color(0xFF22D3EE), size: 24),
+        l10n.quickPreparations,
         onFertilizing,
       ),
       if (showAiScanner)
@@ -1737,9 +1750,7 @@ class ToolsPage extends StatelessWidget {
               buttonLabel: l10n.vacationOpenMode,
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const VacationModeScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const VacationModeScreen()),
               ),
             ),
             if (visibility.isVisible(AppModule.waterTests)) ...[
@@ -3174,9 +3185,8 @@ class _AiCaseSaveDialogState extends State<_AiCaseSaveDialog> {
   @override
   void initState() {
     super.initState();
-    _aquariumId = widget.aquariums.any(
-          (item) => item.id == widget.activeAquariumId,
-        )
+    _aquariumId =
+        widget.aquariums.any((item) => item.id == widget.activeAquariumId)
         ? widget.activeAquariumId
         : widget.aquariums.first.id;
   }
@@ -3217,9 +3227,7 @@ class _AiCaseSaveDialogState extends State<_AiCaseSaveDialog> {
             const SizedBox(height: 4),
             DropdownButtonFormField<int>(
               initialValue: _reminderDays,
-              decoration: InputDecoration(
-                labelText: l10n.aiCaseReminderAfter,
-              ),
+              decoration: InputDecoration(labelText: l10n.aiCaseReminderAfter),
               items: [1, 3, 7, 14, 30]
                   .map(
                     (days) => DropdownMenuItem(
@@ -4052,8 +4060,8 @@ class _AdminPanelTile extends StatelessWidget {
               title: l10n.adminDashboardTitle,
               subtitle: l10n.adminDashboardSubtitle,
               onTap: () async {
-                final currentUserId =
-                    safeFirebaseCurrentUser('AdminPanelTile')?.uid;
+                final currentUserId = safeFirebaseCurrentUser('AdminPanelTile')
+                    ?.uid;
                 final hasAccess =
                     currentUserId == user.id &&
                     await AdminService().isCurrentUserAdmin();

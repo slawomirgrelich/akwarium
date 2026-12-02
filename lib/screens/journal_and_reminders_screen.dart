@@ -10,6 +10,7 @@ import '../aquarium_management_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
+import '../models/journal_preparation.dart';
 import '../services/aquarium_journal_service.dart';
 import '../services/database_service.dart';
 import '../services/firestore_service.dart';
@@ -34,6 +35,8 @@ String _journalTypeLabel(AppLocalizations l10n, JournalEntryType type) =>
       JournalEntryType.medication => l10n.filterMeds,
       JournalEntryType.cleaning => l10n.filterCleaning,
       JournalEntryType.fertilizing => l10n.fertilizersTab,
+      JournalEntryType.biological => l10n.biologicalProductsTab,
+      JournalEntryType.waterTreatment => l10n.waterTreatmentTab,
       JournalEntryType.waterTest => l10n.waterTestTitle,
     };
 
@@ -68,6 +71,8 @@ Future<bool> showFertilizingJournalEntryDialog(
             timestamp: entry.timestamp,
             entryType: switch (entry.type) {
               'fertilizing' => JournalEntryType.fertilizing,
+              'biological' => JournalEntryType.biological,
+              'waterTreatment' => JournalEntryType.waterTreatment,
               'waterTest' => JournalEntryType.waterTest,
               'waterChange' => JournalEntryType.waterChange,
               'filter' => JournalEntryType.filter,
@@ -83,6 +88,10 @@ Future<bool> showFertilizingJournalEntryDialog(
             fertilizerName: entry.fertilizerName,
             fertilizerDose: entry.fertilizerDose,
             fertilizerUnit: entry.fertilizerUnit,
+            biologicalProductName: entry.biologicalProductName,
+            biologicalDose: entry.biologicalDose,
+            biologicalUnit: entry.biologicalUnit,
+            preparations: entry.preparations,
             isLocalOnly: true,
           ),
         );
@@ -131,6 +140,139 @@ Future<bool> showFertilizingJournalEntryDialog(
     if (context.mounted) {
       context.showAppSnackBar(
         SnackBar(content: Text(l10n.fertilizingEntryAdded)),
+      );
+    }
+    return true;
+  } on AquariumJournalServiceException catch (error) {
+    if (context.mounted) {
+      context.showAppSnackBar(SnackBar(content: Text(error.message)));
+    }
+    return false;
+  }
+}
+
+Future<bool> showBiologicalJournalEntryDialog(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  final aquariumId = context.read<AquariumProvider>().resolveAquariumId();
+  if (aquariumId.isEmpty) {
+    context.showAppSnackBar(SnackBar(content: Text(l10n.addAquariumToStart)));
+    return false;
+  }
+  final entry = await showDialog<JournalEntryModel>(
+    context: context,
+    builder: (_) => _JournalEntryFormDialog(
+      initial: JournalEntryModel(
+        id: '',
+        aquariumId: aquariumId,
+        timestamp: DateTime.now(),
+        entryType: JournalEntryType.biological,
+        title: l10n.biologicalEntryDefaultTitle,
+        notes: '',
+      ),
+    ),
+  );
+  if (entry == null || !context.mounted) return false;
+  try {
+    await AquariumJournalService().addJournalEntry(
+      entry.copyWith(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        aquariumId: aquariumId,
+      ),
+    );
+    unawaited(ReviewPromptService.instance.recordPositiveAction());
+    if (context.mounted) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.biologicalEntryAdded)),
+      );
+    }
+    return true;
+  } on AquariumJournalServiceException catch (error) {
+    if (context.mounted) {
+      context.showAppSnackBar(SnackBar(content: Text(error.message)));
+    }
+    return false;
+  }
+}
+
+Future<void> showPreparationsQuickAction(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  final action = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.eco_outlined, color: Color(0xFF14B8A6)),
+            title: Text(l10n.quickFertilizing),
+            subtitle: Text(l10n.quickFertilizingSubtitle),
+            onTap: () => Navigator.pop(sheetContext, 'fertilizing'),
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.biotech_outlined,
+              color: Color(0xFF22D3EE),
+            ),
+            title: Text(l10n.biologicalProductsTab),
+            subtitle: Text(l10n.biologicalProductsDescription),
+            onTap: () => Navigator.pop(sheetContext, 'biological'),
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.water_drop_outlined,
+              color: Color(0xFF00E5FF),
+            ),
+            title: Text(l10n.waterTreatmentTab),
+            subtitle: Text(l10n.waterTreatmentDescription),
+            onTap: () => Navigator.pop(sheetContext, 'waterTreatment'),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (!context.mounted) return;
+  if (action == 'fertilizing') {
+    await showFertilizingJournalEntryDialog(context);
+  } else if (action == 'biological') {
+    await showBiologicalJournalEntryDialog(context);
+  } else if (action == 'waterTreatment') {
+    await showWaterTreatmentJournalEntryDialog(context);
+  }
+}
+
+Future<bool> showWaterTreatmentJournalEntryDialog(BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  final aquariumId = context.read<AquariumProvider>().resolveAquariumId();
+  if (aquariumId.isEmpty) {
+    context.showAppSnackBar(SnackBar(content: Text(l10n.addAquariumToStart)));
+    return false;
+  }
+  final entry = await showDialog<JournalEntryModel>(
+    context: context,
+    builder: (_) => _JournalEntryFormDialog(
+      initial: JournalEntryModel(
+        id: '',
+        aquariumId: aquariumId,
+        timestamp: DateTime.now(),
+        entryType: JournalEntryType.waterTreatment,
+        title: l10n.waterTreatmentDefaultTitle,
+        notes: '',
+      ),
+    ),
+  );
+  if (entry == null || !context.mounted) return false;
+  try {
+    await AquariumJournalService().addJournalEntry(
+      entry.copyWith(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        aquariumId: aquariumId,
+      ),
+    );
+    if (context.mounted) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.waterTreatmentAdded)),
       );
     }
     return true;
@@ -273,177 +415,185 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                 return StreamBuilder<List<MaintenanceTaskModel>>(
                   stream: _maintenanceTasksFor(aquariumId),
                   builder: (context, maintenanceSnapshot) {
-                if (journalSnapshot.connectionState ==
-                        ConnectionState.waiting &&
-                    reminderSnapshot.connectionState ==
-                        ConnectionState.waiting &&
-                    dashboardReminderSnapshot.connectionState ==
-                        ConnectionState.waiting &&
-                    maintenanceSnapshot.connectionState ==
-                        ConnectionState.waiting &&
-                    !journalSnapshot.hasData &&
-                    !reminderSnapshot.hasData &&
-                    !dashboardReminderSnapshot.hasData &&
-                    !maintenanceSnapshot.hasData) {
-                  return const _JournalScaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
-                }
+                    if (journalSnapshot.connectionState ==
+                            ConnectionState.waiting &&
+                        reminderSnapshot.connectionState ==
+                            ConnectionState.waiting &&
+                        dashboardReminderSnapshot.connectionState ==
+                            ConnectionState.waiting &&
+                        maintenanceSnapshot.connectionState ==
+                            ConnectionState.waiting &&
+                        !journalSnapshot.hasData &&
+                        !reminderSnapshot.hasData &&
+                        !dashboardReminderSnapshot.hasData &&
+                        !maintenanceSnapshot.hasData) {
+                      return const _JournalScaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      );
+                    }
 
-                final journal = _mergeJournalEntries(
-                  journalSnapshot.data ?? const <JournalEntryModel>[],
-                  provider.journalEntries,
-                );
-                final visibleJournal = showWaterTests
-                    ? journal
-                    : journal
-                          .where(
-                            (entry) =>
-                                entry.entryType != JournalEntryType.waterTest,
-                          )
-                          .toList(growable: false);
-                _migrateJournalWaterChanges(
-                  provider,
-                  aquariumId,
-                  journalSnapshot.data ?? const <JournalEntryModel>[],
-                );
-                final reminders =
-                    reminderSnapshot.data ?? const <ReminderModel>[];
-                final dashboardReminders =
-                    dashboardReminderSnapshot.data ??
-                    const <AquariumReminder>[];
-                final maintenanceTasks =
-                    maintenanceSnapshot.data ??
-                    const <MaintenanceTaskModel>[];
-                if (maintenanceSnapshot.hasData) {
-                  unawaited(
-                    _maintenanceReminderScheduler.syncTasks(
-                      maintenanceTasks,
-                      notificationBody:
-                          AppLocalizations.of(context)!
+                    final journal = _mergeJournalEntries(
+                      journalSnapshot.data ?? const <JournalEntryModel>[],
+                      provider.journalEntries,
+                    );
+                    final visibleJournal = showWaterTests
+                        ? journal
+                        : journal
+                              .where(
+                                (entry) =>
+                                    entry.entryType !=
+                                    JournalEntryType.waterTest,
+                              )
+                              .toList(growable: false);
+                    _migrateJournalWaterChanges(
+                      provider,
+                      aquariumId,
+                      journalSnapshot.data ?? const <JournalEntryModel>[],
+                    );
+                    final reminders =
+                        reminderSnapshot.data ?? const <ReminderModel>[];
+                    final dashboardReminders =
+                        dashboardReminderSnapshot.data ??
+                        const <AquariumReminder>[];
+                    final maintenanceTasks =
+                        maintenanceSnapshot.data ??
+                        const <MaintenanceTaskModel>[];
+                    if (maintenanceSnapshot.hasData) {
+                      unawaited(
+                        _maintenanceReminderScheduler.syncTasks(
+                          maintenanceTasks,
+                          notificationBody: AppLocalizations.of(context)!
                               .scheduledAquariumTaskNotification,
-                    ),
-                  );
-                }
-                final dashboardReminderIds = dashboardReminders
-                    .map((reminder) => reminder.id)
-                    .toSet();
-                final uniqueJournalReminders = reminders
-                    .where(
-                      (reminder) => !dashboardReminderIds.contains(reminder.id),
-                    )
-                    .toList(growable: false);
-                final error =
-                    journalSnapshot.error ??
-                    reminderSnapshot.error ??
-                    dashboardReminderSnapshot.error ??
-                    maintenanceSnapshot.error;
-                if (error != null &&
-                    visibleJournal.isEmpty &&
-                    reminders.isEmpty &&
-                    dashboardReminders.isEmpty &&
-                    maintenanceTasks.isEmpty) {
-                  return _JournalScaffold(
-                    body: _JournalError(message: _messageFor(context, error)),
-                  );
-                }
+                        ),
+                      );
+                    }
+                    final dashboardReminderIds = dashboardReminders
+                        .map((reminder) => reminder.id)
+                        .toSet();
+                    final uniqueJournalReminders = reminders
+                        .where(
+                          (reminder) =>
+                              !dashboardReminderIds.contains(reminder.id),
+                        )
+                        .toList(growable: false);
+                    final error =
+                        journalSnapshot.error ??
+                        reminderSnapshot.error ??
+                        dashboardReminderSnapshot.error ??
+                        maintenanceSnapshot.error;
+                    if (error != null &&
+                        visibleJournal.isEmpty &&
+                        reminders.isEmpty &&
+                        dashboardReminders.isEmpty &&
+                        maintenanceTasks.isEmpty) {
+                      return _JournalScaffold(
+                        body: _JournalError(
+                          message: _messageFor(context, error),
+                        ),
+                      );
+                    }
 
-                return _JournalScaffold(
-                  onAdd: () => _openEntryForm(context, aquariumId),
-                  body: DefaultTabController(
-                    length: 2,
-                    child: Column(
-                      children: [
-                        if (_journalMutationPending)
-                          const LinearProgressIndicator(minHeight: 2),
-                        TabBar(
-                          tabs: [
-                            Tab(
-                              icon: Icon(Icons.timeline),
-                              text: l10n.tabTimeline,
+                    return _JournalScaffold(
+                      onAdd: () => _openEntryForm(context, aquariumId),
+                      body: DefaultTabController(
+                        length: 2,
+                        child: Column(
+                          children: [
+                            if (_journalMutationPending)
+                              const LinearProgressIndicator(minHeight: 2),
+                            TabBar(
+                              tabs: [
+                                Tab(
+                                  icon: Icon(Icons.timeline),
+                                  text: l10n.tabTimeline,
+                                ),
+                                Tab(
+                                  icon: Icon(Icons.calendar_month),
+                                  text: l10n.tabCalendar,
+                                ),
+                              ],
                             ),
-                            Tab(
-                              icon: Icon(Icons.calendar_month),
-                              text: l10n.tabCalendar,
+                            Expanded(
+                              child: TabBarView(
+                                children: [
+                                  _TimelineTab(
+                                    entries: visibleJournal,
+                                    aquariumId: aquariumId,
+                                    filter: _entryFilter,
+                                    showWaterTests: showWaterTests,
+                                    onFilterChanged: (value) =>
+                                        setState(() => _entryFilter = value),
+                                    onDelete: (entry) =>
+                                        _deleteJournalEntry(context, entry),
+                                    onOpen: (entry) => _openJournalEntryDetails(
+                                      context,
+                                      entry,
+                                    ),
+                                  ),
+                                  _CalendarTab(
+                                    entries: visibleJournal,
+                                    reminders: uniqueJournalReminders,
+                                    dashboardReminders: dashboardReminders,
+                                    maintenanceTasks: maintenanceTasks,
+                                    selectedDay: _selectedDay,
+                                    focusedDay: _focusedDay,
+                                    onDaySelected: (selected, focused) =>
+                                        setState(() {
+                                          _selectedDay = selected;
+                                          _focusedDay = focused;
+                                        }),
+                                    onAdd: () => _openReminderForm(
+                                      context,
+                                      aquariumId,
+                                      uniqueJournalReminders,
+                                    ),
+                                    onComplete: (reminder) =>
+                                        _completeReminder(context, reminder),
+                                    onDelete: (reminder) =>
+                                        _deleteReminder(context, reminder),
+                                    onEdit: (reminder) =>
+                                        _editReminder(context, reminder),
+                                    onCompleteDashboardReminder: (reminder) =>
+                                        _completeDashboardReminder(
+                                          context,
+                                          dashboardUserId,
+                                          aquariumId,
+                                          reminder,
+                                        ),
+                                    onCompleteMaintenanceTask: (task) =>
+                                        _completeMaintenanceTask(context, task),
+                                    onEditDashboardReminder: (reminder) =>
+                                        _editDashboardReminder(
+                                          context,
+                                          dashboardUserId,
+                                          aquariumId,
+                                          reminder,
+                                        ),
+                                    onDeleteDashboardReminder: (reminder) =>
+                                        _deleteDashboardReminder(
+                                          context,
+                                          dashboardUserId,
+                                          aquariumId,
+                                          reminder,
+                                        ),
+                                    isProUser: context
+                                        .watch<ProAccessService>()
+                                        .isProUser,
+                                    onOpenEntry: (entry) =>
+                                        _openJournalEntryDetails(
+                                          context,
+                                          entry,
+                                        ),
+                                    onDeleteEntry: (entry) =>
+                                        _deleteJournalEntry(context, entry),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                        Expanded(
-                          child: TabBarView(
-                            children: [
-                              _TimelineTab(
-                                entries: visibleJournal,
-                                aquariumId: aquariumId,
-                                filter: _entryFilter,
-                                showWaterTests: showWaterTests,
-                                onFilterChanged: (value) =>
-                                    setState(() => _entryFilter = value),
-                                onDelete: (entry) =>
-                                    _deleteJournalEntry(context, entry),
-                                onOpen: (entry) =>
-                                    _openJournalEntryDetails(context, entry),
-                              ),
-                              _CalendarTab(
-                                entries: visibleJournal,
-                                reminders: uniqueJournalReminders,
-                                dashboardReminders: dashboardReminders,
-                                maintenanceTasks: maintenanceTasks,
-                                selectedDay: _selectedDay,
-                                focusedDay: _focusedDay,
-                                onDaySelected: (selected, focused) =>
-                                    setState(() {
-                                      _selectedDay = selected;
-                                      _focusedDay = focused;
-                                    }),
-                                onAdd: () => _openReminderForm(
-                                  context,
-                                  aquariumId,
-                                  uniqueJournalReminders,
-                                ),
-                                onComplete: (reminder) =>
-                                    _completeReminder(context, reminder),
-                                onDelete: (reminder) =>
-                                    _deleteReminder(context, reminder),
-                                onEdit: (reminder) =>
-                                    _editReminder(context, reminder),
-                                onCompleteDashboardReminder: (reminder) =>
-                                    _completeDashboardReminder(
-                                      context,
-                                      dashboardUserId,
-                                      aquariumId,
-                                      reminder,
-                                    ),
-                                onCompleteMaintenanceTask: (task) =>
-                                      _completeMaintenanceTask(context, task),
-                                onEditDashboardReminder: (reminder) =>
-                                    _editDashboardReminder(
-                                      context,
-                                      dashboardUserId,
-                                      aquariumId,
-                                      reminder,
-                                    ),
-                                onDeleteDashboardReminder: (reminder) =>
-                                    _deleteDashboardReminder(
-                                      context,
-                                      dashboardUserId,
-                                      aquariumId,
-                                      reminder,
-                                    ),
-                                isProUser: context
-                                    .watch<ProAccessService>()
-                                    .isProUser,
-                                onOpenEntry: (entry) =>
-                                    _openJournalEntryDetails(context, entry),
-                                onDeleteEntry: (entry) =>
-                                    _deleteJournalEntry(context, entry),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
+                      ),
+                    );
                   },
                 );
               },
@@ -474,6 +624,8 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
             'trimming' => JournalEntryType.trimming,
             'medication' => JournalEntryType.medication,
             'fertilizing' => JournalEntryType.fertilizing,
+            'biological' => JournalEntryType.biological,
+            'waterTreatment' => JournalEntryType.waterTreatment,
             'waterTest' => JournalEntryType.waterTest,
             _ => JournalEntryType.cleaning,
           },
@@ -579,6 +731,10 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       fertilizerName: entry.fertilizerName,
       fertilizerDose: entry.fertilizerDose,
       fertilizerUnit: entry.fertilizerUnit,
+      biologicalProductName: entry.biologicalProductName,
+      biologicalDose: entry.biologicalDose,
+      biologicalUnit: entry.biologicalUnit,
+      preparations: entry.preparations,
     );
     try {
       if (entry.entryType == JournalEntryType.waterChange) {
@@ -687,6 +843,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
             fertilizerName: edited.fertilizerName,
             fertilizerDose: edited.fertilizerDose,
             fertilizerUnit: edited.fertilizerUnit,
+            biologicalProductName: edited.biologicalProductName,
+            biologicalDose: edited.biologicalDose,
+            biologicalUnit: edited.biologicalUnit,
           ),
         );
       } else {
@@ -1297,6 +1456,7 @@ class JournalTimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final preparations = entry.effectivePreparations;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -1313,7 +1473,17 @@ class JournalTimelineCard extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         subtitle: Text(
-          '${_journalTypeLabel(l10n, entry.entryType)} · ${_formatDate(entry.timestamp)}\n${entry.notes}',
+          [
+            '${_journalTypeLabel(l10n, entry.entryType)} · ${_formatDate(entry.timestamp)}',
+            if (preparations.isNotEmpty)
+              preparations
+                  .map(
+                    (item) =>
+                        '${item.name}${item.dose == null ? '' : ' · ${_formatDose(item.dose!)} ${item.unit}'}',
+                  )
+                  .join('  •  '),
+            if (entry.notes.trim().isNotEmpty) entry.notes.trim(),
+          ].join('\n'),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
         ),
@@ -1387,6 +1557,21 @@ class _JournalEntryDetails extends StatelessWidget {
               label: l10n.waterReplaced,
               value: '${percentage.toStringAsFixed(0)}%',
             ),
+          ],
+          if (entry.effectivePreparations.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              l10n.usedPreparations,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final preparation in entry.effectivePreparations)
+              _DetailValue(
+                label: preparation.name,
+                value: preparation.dose == null
+                    ? preparation.unit
+                    : '${_formatDose(preparation.dose!)} ${preparation.unit}',
+              ),
           ],
           if (entry.attachedWaterParameters?.isNotEmpty == true) ...[
             const SizedBox(height: 18),
@@ -1634,13 +1819,15 @@ class _CalendarTab extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ...upcoming.take(5).map(reminderTile),
-          ...maintenanceTasks.take(5).map(
-            (task) => _CalendarMaintenanceTile(
-              task: task,
-              occurrenceDate: task.nextDueDate,
-              onComplete: () => onCompleteMaintenanceTask(task),
-            ),
-          ),
+          ...maintenanceTasks
+              .take(5)
+              .map(
+                (task) => _CalendarMaintenanceTile(
+                  task: task,
+                  occurrenceDate: task.nextDueDate,
+                  onComplete: () => onCompleteMaintenanceTask(task),
+                ),
+              ),
         ],
       ],
     );
@@ -1686,6 +1873,12 @@ List<_CalendarReminderItem> _calendarRemindersOnDay(
 ) {
   final items = <_CalendarReminderItem>[];
   for (final reminder in reminders) {
+    if (!calendarReminderOccurrenceVisible(
+      isCompleted: reminder.isCompleted,
+      occurrenceExists: true,
+    )) {
+      continue;
+    }
     final occurrence = reminder.isRecurring
         ? recurrenceOccurrenceOnDay(
             firstDueDate: reminder.nextDueDate,
@@ -1707,6 +1900,12 @@ List<_CalendarReminderItem> _calendarRemindersOnDay(
   }
 
   for (final reminder in dashboardReminders) {
+    if (!calendarReminderOccurrenceVisible(
+      isCompleted: reminder.isCompleted,
+      occurrenceExists: true,
+    )) {
+      continue;
+    }
     final repeatCount = reminder.repeatCount;
     final occurrence = repeatCount != null
         ? recurrenceOccurrenceOnDay(
@@ -1730,6 +1929,11 @@ List<_CalendarReminderItem> _calendarRemindersOnDay(
   return items..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 }
 
+bool calendarReminderOccurrenceVisible({
+  required bool isCompleted,
+  required bool occurrenceExists,
+}) => !isCompleted && occurrenceExists;
+
 class _CalendarMaintenanceItem {
   const _CalendarMaintenanceItem(this.task, this.dueDate);
 
@@ -1748,7 +1952,8 @@ List<_CalendarMaintenanceItem> _calendarMaintenanceOnDay(
       items.add(_CalendarMaintenanceItem(task, occurrence));
     }
   }
-  return items..sort((first, second) => first.dueDate.compareTo(second.dueDate));
+  return items
+    ..sort((first, second) => first.dueDate.compareTo(second.dueDate));
 }
 
 class _CalendarMaintenanceTile extends StatelessWidget {
@@ -1960,6 +2165,101 @@ class _JournalEntryFormDialog extends StatefulWidget {
       _JournalEntryFormDialogState();
 }
 
+class _PreparationDraft {
+  _PreparationDraft({String name = '', String dose = '', String unit = 'ml'})
+    : name = TextEditingController(text: name),
+      dose = TextEditingController(text: dose),
+      unit = TextEditingController(text: unit);
+
+  final TextEditingController name;
+  final TextEditingController dose;
+  final TextEditingController unit;
+
+  void dispose() {
+    name.dispose();
+    dose.dispose();
+    unit.dispose();
+  }
+}
+
+class _AdditionalPreparationField extends StatelessWidget {
+  const _AdditionalPreparationField({
+    required this.draft,
+    required this.index,
+    required this.onRemove,
+    super.key,
+  });
+
+  final _PreparationDraft draft;
+  final int index;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF112938),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.preparationNumber(index),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.deleteAction,
+                onPressed: onRemove,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+            ],
+          ),
+          TextField(
+            controller: draft.name,
+            decoration: InputDecoration(
+              labelText: l10n.preparationProductLabel,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: draft.dose,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: l10n.fertilizerDoseLabel,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 110,
+                child: TextField(
+                  controller: draft.unit,
+                  decoration: InputDecoration(
+                    labelText: l10n.fertilizerUnitLabel,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
   final _title = TextEditingController();
   final _notes = TextEditingController();
@@ -1967,6 +2267,10 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
   final _fertilizerName = TextEditingController();
   final _fertilizerDose = TextEditingController();
   final _fertilizerUnit = TextEditingController(text: 'ml');
+  final _biologicalName = TextEditingController();
+  final _biologicalDose = TextEditingController();
+  final _biologicalUnit = TextEditingController(text: 'ml');
+  final List<_PreparationDraft> _additionalPreparations = [];
   String? _fertilizerError;
   JournalEntryType _type = JournalEntryType.waterChange;
   bool _waterChangeAsPercent = true;
@@ -1984,6 +2288,37 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
       _type = initial.entryType;
       _fertilizerName.text = initial.fertilizerName ?? '';
       _fertilizerDose.text = initial.fertilizerDose?.toString() ?? '';
+      _biologicalName.text = initial.biologicalProductName ?? '';
+      _biologicalDose.text = initial.biologicalDose?.toString() ?? '';
+      final effectivePreparations = initial.effectivePreparations;
+      if (effectivePreparations.isNotEmpty) {
+        final first = effectivePreparations.first;
+        if (initial.entryType == JournalEntryType.fertilizing) {
+          if (_fertilizerName.text.isEmpty) _fertilizerName.text = first.name;
+          if (_fertilizerDose.text.isEmpty && first.dose != null) {
+            _fertilizerDose.text = first.dose.toString();
+          }
+          if (initial.fertilizerUnit == null) _fertilizerUnit.text = first.unit;
+        } else {
+          if (_biologicalName.text.isEmpty) _biologicalName.text = first.name;
+          if (_biologicalDose.text.isEmpty && first.dose != null) {
+            _biologicalDose.text = first.dose.toString();
+          }
+          if (initial.biologicalUnit == null) _biologicalUnit.text = first.unit;
+        }
+      }
+      if (initial.biologicalUnit?.trim().isNotEmpty == true) {
+        _biologicalUnit.text = initial.biologicalUnit!;
+      }
+      for (final preparation in effectivePreparations.skip(1)) {
+        _additionalPreparations.add(
+          _PreparationDraft(
+            name: preparation.name,
+            dose: preparation.dose?.toString() ?? '',
+            unit: preparation.unit,
+          ),
+        );
+      }
       if (initial.fertilizerUnit?.trim().isNotEmpty == true) {
         _fertilizerUnit.text = initial.fertilizerUnit!;
       }
@@ -2001,6 +2336,12 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
     _fertilizerName.dispose();
     _fertilizerDose.dispose();
     _fertilizerUnit.dispose();
+    _biologicalName.dispose();
+    _biologicalDose.dispose();
+    _biologicalUnit.dispose();
+    for (final draft in _additionalPreparations) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
@@ -2081,6 +2422,106 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
                 ],
               ),
             ],
+            if (_type == JournalEntryType.biological) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _biologicalName,
+                onChanged: (_) => setState(() => _fertilizerError = null),
+                decoration: InputDecoration(
+                  labelText: l10n.biologicalProductLabel,
+                  errorText: _fertilizerError,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _biologicalDose,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.biologicalDoseLabel,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _biologicalUnit,
+                      decoration: InputDecoration(
+                        labelText: l10n.biologicalUnitLabel,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (_type == JournalEntryType.waterTreatment) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _biologicalName,
+                onChanged: (_) => setState(() => _fertilizerError = null),
+                decoration: InputDecoration(
+                  labelText: l10n.waterTreatmentProductLabel,
+                  errorText: _fertilizerError,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _biologicalDose,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.biologicalDoseLabel,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 120,
+                    child: TextField(
+                      controller: _biologicalUnit,
+                      decoration: InputDecoration(
+                        labelText: l10n.biologicalUnitLabel,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (_type == JournalEntryType.fertilizing ||
+                _type == JournalEntryType.biological ||
+                _type == JournalEntryType.waterTreatment) ...[
+              for (
+                var index = 0;
+                index < _additionalPreparations.length;
+                index++
+              )
+                _AdditionalPreparationField(
+                  key: ValueKey(_additionalPreparations[index]),
+                  draft: _additionalPreparations[index],
+                  index: index + 2,
+                  onRemove: () => setState(() {
+                    final removed = _additionalPreparations.removeAt(index);
+                    removed.dispose();
+                  }),
+                ),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: () => setState(
+                  () => _additionalPreparations.add(_PreparationDraft()),
+                ),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addAnotherPreparation),
+              ),
+            ],
             if (_type == JournalEntryType.waterChange) ...[
               const SizedBox(height: 10),
               SegmentedButton<bool>(
@@ -2142,6 +2583,24 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
       );
       return;
     }
+    if (_type == JournalEntryType.biological &&
+        _biologicalName.text.trim().isEmpty) {
+      setState(
+        () =>
+            _fertilizerError = AppLocalizations.of(context)!
+                .biologicalProductRequired,
+      );
+      return;
+    }
+    if (_type == JournalEntryType.waterTreatment &&
+        _biologicalName.text.trim().isEmpty) {
+      setState(
+        () =>
+            _fertilizerError = AppLocalizations.of(context)!
+                .waterTreatmentProductRequired,
+      );
+      return;
+    }
     double? percentageWaterChanged;
     if (_type == JournalEntryType.waterChange) {
       final l10n = AppLocalizations.of(context)!;
@@ -2163,6 +2622,7 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
           ? amount
           : amount / aquarium.volumeNetLiters * 100;
     }
+    final preparations = _buildPreparations();
     Navigator.pop(
       context,
       JournalEntryModel(
@@ -2189,9 +2649,61 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
                 _fertilizerUnit.text.trim().isNotEmpty
             ? _fertilizerUnit.text.trim()
             : null,
+        biologicalProductName:
+            _type == JournalEntryType.biological &&
+                _biologicalName.text.trim().isNotEmpty
+            ? _biologicalName.text.trim()
+            : null,
+        biologicalDose: _type == JournalEntryType.biological
+            ? double.tryParse(_biologicalDose.text.trim().replaceAll(',', '.'))
+            : null,
+        biologicalUnit:
+            _type == JournalEntryType.biological &&
+                _biologicalUnit.text.trim().isNotEmpty
+            ? _biologicalUnit.text.trim()
+            : null,
+        preparations: preparations,
         isLocalOnly: widget.initial?.isLocalOnly ?? false,
       ),
     );
+  }
+
+  List<JournalPreparation> _buildPreparations() {
+    final isPreparation =
+        _type == JournalEntryType.fertilizing ||
+        _type == JournalEntryType.biological ||
+        _type == JournalEntryType.waterTreatment;
+    if (!isPreparation) return const [];
+    final first = switch (_type) {
+      JournalEntryType.fertilizing => JournalPreparation(
+        name: _fertilizerName.text.trim(),
+        dose: double.tryParse(_fertilizerDose.text.trim().replaceAll(',', '.')),
+        unit: _fertilizerUnit.text.trim().isEmpty
+            ? 'ml'
+            : _fertilizerUnit.text.trim(),
+      ),
+      _ => JournalPreparation(
+        name: _biologicalName.text.trim(),
+        dose: double.tryParse(_biologicalDose.text.trim().replaceAll(',', '.')),
+        unit: _biologicalUnit.text.trim().isEmpty
+            ? 'ml'
+            : _biologicalUnit.text.trim(),
+      ),
+    };
+    return [
+      first,
+      ..._additionalPreparations
+          .where((item) => item.name.text.trim().isNotEmpty)
+          .map(
+            (item) => JournalPreparation(
+              name: item.name.text.trim(),
+              dose: double.tryParse(item.dose.text.trim().replaceAll(',', '.')),
+              unit: item.unit.text.trim().isEmpty
+                  ? 'ml'
+                  : item.unit.text.trim(),
+            ),
+          ),
+    ];
   }
 
   Future<void> _pickTimestamp() async {
@@ -2562,6 +3074,10 @@ IconData _iconFor(JournalEntryType type) {
       return Icons.cleaning_services_outlined;
     case JournalEntryType.fertilizing:
       return Icons.eco_outlined;
+    case JournalEntryType.biological:
+      return Icons.biotech_outlined;
+    case JournalEntryType.waterTreatment:
+      return Icons.water_drop_outlined;
     case JournalEntryType.waterTest:
       return Icons.science_outlined;
   }
@@ -2572,6 +3088,13 @@ String _formatDate(DateTime date) {
   final month = date.month.toString().padLeft(2, '0');
   return '$day.$month.${date.year}';
 }
+
+String _formatDose(double value) => value == value.roundToDouble()
+    ? value.toStringAsFixed(0)
+    : value
+          .toStringAsFixed(2)
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r'\.$'), '');
 
 String _formatTime(DateTime date) =>
     '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';

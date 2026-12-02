@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../utils/recurrence_interval.dart';
 import '../utils/reminder_notifications.dart';
 import 'firestore_sync_status.dart';
+import '../models/journal_preparation.dart';
 
 enum JournalEntryType {
   waterChange,
@@ -12,6 +13,8 @@ enum JournalEntryType {
   medication,
   cleaning,
   fertilizing,
+  biological,
+  waterTreatment,
   waterTest,
 }
 
@@ -30,6 +33,10 @@ extension JournalEntryTypeLabel on JournalEntryType {
         return 'Czyszczenie';
       case JournalEntryType.fertilizing:
         return 'Nawozy';
+      case JournalEntryType.biological:
+        return 'Bakterie / preparaty biologiczne';
+      case JournalEntryType.waterTreatment:
+        return 'Uzdatniacze / kondycjonery wody';
       case JournalEntryType.waterTest:
         return 'Test wody';
     }
@@ -51,7 +58,11 @@ class JournalEntryModel {
     this.fertilizerName,
     this.fertilizerDose,
     this.fertilizerUnit,
+    this.biologicalProductName,
+    this.biologicalDose,
+    this.biologicalUnit,
     this.isLocalOnly = false,
+    this.preparations = const [],
   });
 
   final String id;
@@ -67,7 +78,34 @@ class JournalEntryModel {
   final String? fertilizerName;
   final double? fertilizerDose;
   final String? fertilizerUnit;
+  final String? biologicalProductName;
+  final double? biologicalDose;
+  final String? biologicalUnit;
   final bool isLocalOnly;
+  final List<JournalPreparation> preparations;
+
+  List<JournalPreparation> get effectivePreparations {
+    if (preparations.isNotEmpty) return preparations;
+    if (biologicalProductName?.trim().isNotEmpty == true) {
+      return [
+        JournalPreparation(
+          name: biologicalProductName!,
+          dose: biologicalDose,
+          unit: biologicalUnit ?? 'ml',
+        ),
+      ];
+    }
+    if (fertilizerName?.trim().isNotEmpty == true) {
+      return [
+        JournalPreparation(
+          name: fertilizerName!,
+          dose: fertilizerDose,
+          unit: fertilizerUnit ?? 'ml',
+        ),
+      ];
+    }
+    return const [];
+  }
 
   JournalEntryModel copyWith({
     String? id,
@@ -83,7 +121,11 @@ class JournalEntryModel {
     String? fertilizerName,
     double? fertilizerDose,
     String? fertilizerUnit,
+    String? biologicalProductName,
+    double? biologicalDose,
+    String? biologicalUnit,
     bool? isLocalOnly,
+    List<JournalPreparation>? preparations,
   }) => JournalEntryModel(
     id: id ?? this.id,
     aquariumId: aquariumId ?? this.aquariumId,
@@ -100,7 +142,12 @@ class JournalEntryModel {
     fertilizerName: fertilizerName ?? this.fertilizerName,
     fertilizerDose: fertilizerDose ?? this.fertilizerDose,
     fertilizerUnit: fertilizerUnit ?? this.fertilizerUnit,
+    biologicalProductName:
+        biologicalProductName ?? this.biologicalProductName,
+    biologicalDose: biologicalDose ?? this.biologicalDose,
+    biologicalUnit: biologicalUnit ?? this.biologicalUnit,
     isLocalOnly: isLocalOnly ?? this.isLocalOnly,
+    preparations: preparations ?? this.preparations,
   );
 
   Map<String, dynamic> toMap() => {
@@ -117,14 +164,30 @@ class JournalEntryModel {
     if (fertilizerName != null) 'fertilizerName': fertilizerName,
     if (fertilizerDose != null) 'fertilizerDose': fertilizerDose,
     if (fertilizerUnit != null) 'fertilizerUnit': fertilizerUnit,
+    if (biologicalProductName != null)
+      'biologicalProductName': biologicalProductName,
+    if (biologicalDose != null) 'biologicalDose': biologicalDose,
+    if (biologicalUnit != null) 'biologicalUnit': biologicalUnit,
+    if (preparations.isNotEmpty)
+      'preparations': preparations
+          .map((item) => item.toMap())
+          .toList(growable: false),
   };
 
   factory JournalEntryModel.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
-  ) {
-    final data = snapshot.data() ?? const <String, dynamic>{};
+  ) => JournalEntryModel.fromMap(
+    snapshot.data(),
+    idFallback: snapshot.id,
+  );
+
+  factory JournalEntryModel.fromMap(
+    Map<String, dynamic>? map, {
+    String idFallback = '',
+  }) {
+    final data = map ?? const <String, dynamic>{};
     return JournalEntryModel(
-      id: _string(data['id'], snapshot.id),
+      id: _string(data['id'], idFallback),
       aquariumId: _string(data['aquariumId']),
       timestamp: _date(data['timestamp']) ?? DateTime.now(),
       entryType: _entryType(data['entryType']),
@@ -139,6 +202,16 @@ class JournalEntryModel {
       fertilizerName: data['fertilizerName'] as String?,
       fertilizerDose: _doubleOrNull(data['fertilizerDose']),
       fertilizerUnit: data['fertilizerUnit'] as String?,
+      biologicalProductName: data['biologicalProductName'] as String?,
+      biologicalDose: _doubleOrNull(data['biologicalDose']),
+      biologicalUnit: data['biologicalUnit'] as String?,
+      preparations: (data['preparations'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) =>
+                JournalPreparation.fromMap(Map<String, dynamic>.from(item)),
+          )
+          .toList(growable: false),
     );
   }
 }
@@ -698,6 +771,10 @@ String _journalEntryTypeForTask(String taskType) => switch (taskType) {
   'waterChange' => JournalEntryType.waterChange.name,
   'filterClean' || 'filter' => JournalEntryType.filter.name,
   'fertilizer' || 'fertilizing' => JournalEntryType.fertilizing.name,
+  'bacteria' || 'biological' || 'bio' =>
+    JournalEntryType.biological.name,
+  'conditioner' || 'waterTreatment' || 'water_treatment' =>
+    JournalEntryType.waterTreatment.name,
   'waterTest' => JournalEntryType.waterTest.name,
   _ => JournalEntryType.cleaning.name,
 };

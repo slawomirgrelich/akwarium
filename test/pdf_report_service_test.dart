@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_firestore_model.dart';
+import 'package:akwarium/models/journal_preparation.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/pdf_report_service.dart';
 import 'package:akwarium/utils/recurrence_interval.dart';
@@ -51,13 +52,32 @@ void main() {
             notes: 'Podmieniono wodę',
             percentageWaterChanged: 30,
           ),
+          JournalEntryModel(
+            id: 'entry-biological',
+            aquariumId: aquarium.id,
+            timestamp: DateTime.now(),
+            entryType: JournalEntryType.biological,
+            title: 'Uzupełnienie bakterii',
+            notes: 'Po uruchomieniu filtracji',
+            biologicalProductName: 'Starter bakteryjny',
+            biologicalDose: 10,
+            biologicalUnit: 'ml',
+            preparations: const [
+              JournalPreparation(
+                name: 'Starter bakteryjny',
+                dose: 10,
+                unit: 'ml',
+              ),
+              JournalPreparation(
+                name: 'Neutralizator chloru',
+                dose: 5,
+                unit: 'ml',
+              ),
+            ],
+          ),
         ],
         livestockEntries: const [
-          {
-            'namePl': 'Neon Innesa',
-            'categoryLabel': 'Ryby',
-            'count': 8,
-          },
+          {'namePl': 'Neon Innesa', 'categoryLabel': 'Ryby', 'count': 8},
         ],
         maintenanceTasks: [
           MaintenanceTaskModel(

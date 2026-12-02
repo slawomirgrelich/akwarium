@@ -18,6 +18,7 @@ enum _ChartParameter {
   co2,
   nh3Nh4,
   tds,
+  chlorine,
   temp,
   gh,
   kh,
@@ -674,6 +675,7 @@ class _FirestoreWaterParametersFormScreenState
     'CO2': TextEditingController(),
     'NH3/NH4': TextEditingController(),
     'TDS': TextEditingController(),
+    'Chlor': TextEditingController(),
     'Fe': TextEditingController(),
     'K': TextEditingController(),
     'Mg': TextEditingController(),
@@ -762,6 +764,8 @@ class _FirestoreWaterParametersFormScreenState
                                   ? l10n.co2Label
                                   : entry.key == 'NH3/NH4'
                                   ? l10n.ammoniaParameterLabel
+                                  : entry.key == 'Chlor'
+                                  ? l10n.chlorineParameterLabel
                                   : entry.key,
                               suffixText:
                                   entry.key == 'CO2' ||
@@ -770,6 +774,8 @@ class _FirestoreWaterParametersFormScreenState
                                   ? 'mg/L'
                                   : entry.key == 'TDS'
                                   ? 'ppm'
+                                  : entry.key == 'Chlor'
+                                  ? 'mg/L'
                                   : null,
                             ),
                             validator: (value) {
@@ -852,6 +858,7 @@ class _FirestoreWaterParametersFormScreenState
           co2: _optionalNumber('CO2'),
           nh3Nh4: _optionalNumber('NH3/NH4'),
           tds: _optionalNumber('TDS'),
+          chlorine: _optionalNumber('Chlor'),
           fe: _optionalNumber('Fe'),
           k: _optionalNumber('K'),
           mg: _optionalNumber('Mg'),
@@ -982,6 +989,14 @@ _ChartStandard _standardFor(_ChartParameter parameter, String aquariumType) {
         unit: 'ppm',
         hasUniversalRange: false,
       );
+    case _ChartParameter.chlorine:
+      return const _ChartStandard(
+        min: 0,
+        max: 0,
+        chartMin: 0,
+        chartMax: 1,
+        unit: 'mg/L',
+      );
     case _ChartParameter.temp:
       return marine
           ? const _ChartStandard(
@@ -1081,6 +1096,8 @@ double? _valueFor(WaterParametersModel measurement, _ChartParameter parameter) {
       return measurement.nh3Nh4;
     case _ChartParameter.tds:
       return measurement.tds;
+    case _ChartParameter.chlorine:
+      return measurement.chlorine;
     case _ChartParameter.temp:
       return measurement.temp;
     case _ChartParameter.gh:
@@ -1104,6 +1121,7 @@ String _chartRangeDescription(
   _ChartParameter.no2 => l10n.nitriteNonDetectableTarget,
   _ChartParameter.nh3Nh4 => l10n.ammoniaNonDetectableTarget,
   _ChartParameter.tds => l10n.tdsNoUniversalTarget,
+  _ChartParameter.chlorine => l10n.chlorineNonDetectableTarget,
   _ => l10n.chartOptimalRange(
     _formatNumber(standard.min),
     _formatNumber(standard.max),
@@ -1127,6 +1145,8 @@ String _labelFor(_ChartParameter parameter) {
       return 'NH4 (NH3/NH4)';
     case _ChartParameter.tds:
       return 'TDS';
+    case _ChartParameter.chlorine:
+      return 'Chlor';
     case _ChartParameter.temp:
       return 'Temp.';
     case _ChartParameter.gh:

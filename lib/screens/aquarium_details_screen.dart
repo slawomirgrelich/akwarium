@@ -1128,6 +1128,8 @@ class _LatestParametersCard extends StatelessWidget {
               Text('NH3/NH4 ${value.toStringAsFixed(2)} mg/L'),
             if (latest.tds case final value?)
               Text('TDS ${value.toStringAsFixed(0)} ppm'),
+            if (latest.chlorine case final value?)
+              Text('Chlor ${value.toStringAsFixed(2)} mg/L'),
             Text(_date(latest.timestamp)),
           ],
         ),

@@ -1398,6 +1398,144 @@ abstract class AppLocalizations {
   /// **'Nawozy'**
   String get fertilizersTab;
 
+  /// No description provided for @biologicalProductsTab.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bakterie / preparaty biologiczne'**
+  String get biologicalProductsTab;
+
+  /// No description provided for @biologicalProductsDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj start bakterii, suplement biologiczny lub preparat do filtracji.'**
+  String get biologicalProductsDescription;
+
+  /// No description provided for @biologicalEntryDefaultTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzupełnienie bakterii'**
+  String get biologicalEntryDefaultTitle;
+
+  /// No description provided for @biologicalEntryAdded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano preparat biologiczny w dzienniku.'**
+  String get biologicalEntryAdded;
+
+  /// No description provided for @biologicalProductLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa preparatu biologicznego'**
+  String get biologicalProductLabel;
+
+  /// No description provided for @biologicalDoseLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dawka'**
+  String get biologicalDoseLabel;
+
+  /// No description provided for @biologicalUnitLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednostka'**
+  String get biologicalUnitLabel;
+
+  /// No description provided for @biologicalProductRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj nazwę preparatu biologicznego.'**
+  String get biologicalProductRequired;
+
+  /// No description provided for @waterTreatmentTab.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzdatniacze / kondycjonery wody'**
+  String get waterTreatmentTab;
+
+  /// No description provided for @waterTreatmentDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz uzdatniacz, stabilizator wody lub neutralizator chloru.'**
+  String get waterTreatmentDescription;
+
+  /// No description provided for @waterTreatmentDefaultTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzdatnienie wody'**
+  String get waterTreatmentDefaultTitle;
+
+  /// No description provided for @waterTreatmentAdded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano uzdatniacz w dzienniku.'**
+  String get waterTreatmentAdded;
+
+  /// No description provided for @waterTreatmentProductLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa uzdatniacza'**
+  String get waterTreatmentProductLabel;
+
+  /// No description provided for @waterTreatmentProductRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj nazwę uzdatniacza.'**
+  String get waterTreatmentProductRequired;
+
+  /// No description provided for @addAnotherPreparation.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj kolejny preparat'**
+  String get addAnotherPreparation;
+
+  /// No description provided for @preparationNumber.
+  ///
+  /// In pl, this message translates to:
+  /// **'Preparat {number}'**
+  String preparationNumber(int number);
+
+  /// No description provided for @preparationProductLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa preparatu'**
+  String get preparationProductLabel;
+
+  /// No description provided for @usedPreparations.
+  ///
+  /// In pl, this message translates to:
+  /// **'Użyte preparaty'**
+  String get usedPreparations;
+
+  /// No description provided for @chlorineParameterLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Chlor'**
+  String get chlorineParameterLabel;
+
+  /// No description provided for @chlorineNonDetectableTarget.
+  ///
+  /// In pl, this message translates to:
+  /// **'Chlor w wodzie dolanej do akwarium powinien być niewykrywalny.'**
+  String get chlorineNonDetectableTarget;
+
+  /// No description provided for @dashboardWaterFreshness.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnia podmiana: {days} dni temu'**
+  String dashboardWaterFreshness(int days);
+
+  /// No description provided for @dashboardWeekTasks.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najbliższe 7 dni'**
+  String get dashboardWeekTasks;
+
+  /// No description provided for @quickPreparations.
+  ///
+  /// In pl, this message translates to:
+  /// **'Preparaty'**
+  String get quickPreparations;
+
   /// No description provided for @volumeCalculator.
   ///
   /// In pl, this message translates to:

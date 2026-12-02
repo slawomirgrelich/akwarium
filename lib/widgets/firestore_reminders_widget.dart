@@ -67,11 +67,21 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
         final pendingCount = overdue.length + upcoming.length;
         final openReminders = [...overdue, ...upcoming]
           ..sort((first, second) => first.dueDate.compareTo(second.dueDate));
-        final compactPreview =
-            widget.compact && !_showAllCompactTasks && openReminders.length > 3;
-        final visibleOpenReminders = compactPreview
-            ? openReminders.take(3).toList()
+        final weekEnd = DateTime.now().add(const Duration(days: 7));
+        final compactReminders = widget.compact
+            ? openReminders
+                  .where(
+                    (item) => item.dueDate.isBefore(weekEnd) || item.isOverdue,
+                  )
+                  .toList(growable: false)
             : openReminders;
+        final compactPreview =
+            widget.compact &&
+            !_showAllCompactTasks &&
+            compactReminders.length > 3;
+        final visibleOpenReminders = compactPreview
+            ? compactReminders.take(3).toList()
+            : compactReminders;
         final visibleOverdue = visibleOpenReminders
             .where((item) => item.isOverdue)
             .toList();
@@ -92,7 +102,7 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                     Expanded(
                       child: Text(
                         l10n.upcomingTasks,
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                     ),
                     if (overdue.isNotEmpty)
@@ -105,6 +115,16 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                       ),
                   ],
                 ),
+                if (widget.compact) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.dashboardWeekTasks,
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData)
                   const Padding(
@@ -113,8 +133,28 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                   )
                 else if (snapshot.hasError)
                   Text(l10n.remindersLoadError)
-                else if (pendingCount == 0 && visibleCompleted.isEmpty)
-                  Text(l10n.noScheduledTasks)
+                else if (visibleOpenReminders.isEmpty &&
+                    visibleCompleted.isEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        widget.compact && pendingCount > 0
+                            ? l10n.noUpcomingTasksInHorizon
+                            : l10n.noScheduledTasks,
+                      ),
+                      if (widget.compact &&
+                          pendingCount > 0 &&
+                          widget.onViewAll != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: widget.onViewAll,
+                            child: Text(l10n.dashboardFullSchedule),
+                          ),
+                        ),
+                    ],
+                  )
                 else ...[
                   if (visibleOverdue.isNotEmpty)
                     _ReminderGroup(
@@ -158,10 +198,11 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: widget.onViewAll ??
+                        onPressed:
+                            widget.onViewAll ??
                             () => setState(
-                              () => _showAllCompactTasks =
-                                  !_showAllCompactTasks,
+                              () =>
+                                  _showAllCompactTasks = !_showAllCompactTasks,
                             ),
                         child: Text(
                           widget.onViewAll != null

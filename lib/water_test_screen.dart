@@ -40,6 +40,7 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     'CO2': TextEditingController(),
     'NH3/NH4': TextEditingController(),
     'TDS': TextEditingController(),
+    'Chlor': TextEditingController(),
     'Fe': TextEditingController(),
     'KH': TextEditingController(),
     'GH': TextEditingController(),
@@ -192,6 +193,7 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
       co2: _optionalNumber('CO2'),
       nh3Nh4: _optionalNumber('NH3/NH4'),
       tds: _optionalNumber('TDS'),
+      chlorine: _optionalNumber('Chlor'),
       fe: _optionalNumber('Fe'),
       kh: _optionalNumber('KH'),
       gh: _optionalNumber('GH'),
@@ -216,6 +218,8 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
           ? AppLocalizations.of(context)!.co2Label
           : key == 'NH3/NH4'
           ? AppLocalizations.of(context)!.ammoniaParameterLabel
+          : key == 'Chlor'
+          ? AppLocalizations.of(context)!.chlorineParameterLabel
           : key,
       prefixIcon: const Icon(Icons.science_outlined),
       suffixText: key == 'Temperatura'
@@ -224,6 +228,8 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
           ? 'mg/L'
           : key == 'TDS'
           ? 'ppm'
+          : key == 'Chlor'
+          ? 'mg/L'
           : null,
     );
   }

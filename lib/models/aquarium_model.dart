@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'aquarium_firestore_model.dart' as firestore_models;
 import '../local_reminder_service.dart';
 import '../services/firestore_sync_status.dart';
+import 'journal_preparation.dart';
 
 export 'aquarium_firestore_model.dart';
 
@@ -299,6 +300,7 @@ class WaterTest {
     this.co2,
     this.nh3Nh4,
     this.tds,
+    this.chlorine,
     this.aquariumId = '',
   });
 
@@ -315,6 +317,7 @@ class WaterTest {
   final double? co2;
   final double? nh3Nh4;
   final double? tds;
+  final double? chlorine;
   final String aquariumId;
 
   int get measuredParametersCount => [
@@ -329,6 +332,7 @@ class WaterTest {
     co2,
     nh3Nh4,
     tds,
+    chlorine,
   ].where((value) => value != null).length;
 
   Map<String, dynamic> toMap() => {
@@ -345,6 +349,7 @@ class WaterTest {
     if (co2 != null) 'co2': co2,
     if (nh3Nh4 != null) 'nh3Nh4': nh3Nh4,
     if (tds != null) 'tds': tds,
+    if (chlorine != null) 'chlorine': chlorine,
     'aquariumId': aquariumId,
   };
 
@@ -363,6 +368,7 @@ class WaterTest {
       co2: (map['co2'] as num?)?.toDouble(),
       nh3Nh4: (map['nh3Nh4'] as num?)?.toDouble(),
       tds: (map['tds'] as num?)?.toDouble(),
+      chlorine: (map['chlorine'] as num?)?.toDouble(),
       aquariumId: map['aquariumId'] as String? ?? '',
     );
   }
@@ -380,6 +386,7 @@ String waterTestSummary(WaterTest test) => [
   if (test.co2 != null) 'CO2 ${test.co2} mg/L',
   if (test.nh3Nh4 != null) 'NH3/NH4 ${test.nh3Nh4} mg/L',
   if (test.tds != null) 'TDS ${test.tds} ppm',
+  if (test.chlorine != null) 'Cl ${test.chlorine} mg/l',
 ].join(' · ');
 
 DateTime _readDate(dynamic value) {
@@ -491,7 +498,11 @@ class JournalEntry {
     this.fertilizerName,
     this.fertilizerDose,
     this.fertilizerUnit,
+    this.biologicalProductName,
+    this.biologicalDose,
+    this.biologicalUnit,
     this.aquariumId = '',
+    this.preparations = const [],
   });
 
   final String id;
@@ -506,7 +517,11 @@ class JournalEntry {
   final String? fertilizerName;
   final double? fertilizerDose;
   final String? fertilizerUnit;
+  final String? biologicalProductName;
+  final double? biologicalDose;
+  final String? biologicalUnit;
   final String aquariumId;
+  final List<JournalPreparation> preparations;
 
   String get notes => description;
   DateTime get timestamp => date;
@@ -524,7 +539,15 @@ class JournalEntry {
     if (fertilizerName != null) 'fertilizerName': fertilizerName,
     if (fertilizerDose != null) 'fertilizerDose': fertilizerDose,
     if (fertilizerUnit != null) 'fertilizerUnit': fertilizerUnit,
+    if (biologicalProductName != null)
+      'biologicalProductName': biologicalProductName,
+    if (biologicalDose != null) 'biologicalDose': biologicalDose,
+    if (biologicalUnit != null) 'biologicalUnit': biologicalUnit,
     'aquariumId': aquariumId,
+    if (preparations.isNotEmpty)
+      'preparations': preparations
+          .map((item) => item.toMap())
+          .toList(growable: false),
   };
 
   factory JournalEntry.fromMap(Map<String, dynamic> map) {
@@ -545,7 +568,17 @@ class JournalEntry {
       fertilizerName: map['fertilizerName'] as String?,
       fertilizerDose: (map['fertilizerDose'] as num?)?.toDouble(),
       fertilizerUnit: map['fertilizerUnit'] as String?,
+      biologicalProductName: map['biologicalProductName'] as String?,
+      biologicalDose: (map['biologicalDose'] as num?)?.toDouble(),
+      biologicalUnit: map['biologicalUnit'] as String?,
       aquariumId: map['aquariumId'] as String? ?? '',
+      preparations: (map['preparations'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) =>
+                JournalPreparation.fromMap(Map<String, dynamic>.from(item)),
+          )
+          .toList(growable: false),
     );
   }
 }
@@ -1856,6 +1889,7 @@ class AquariumProvider extends ChangeNotifier {
             if (test.no2 != null) 'no2': test.no2,
             if (test.co2 != null) 'co2': test.co2,
             if (test.nh3Nh4 != null) 'nh3Nh4': test.nh3Nh4,
+            if (test.chlorine != null) 'chlorine': test.chlorine,
             'notes': '',
           },
           SetOptions(merge: true),

@@ -31,6 +31,7 @@ void main() {
               no2: 0.1,
               nh3Nh4: 0.3,
               tds: 185,
+              chlorine: 0.02,
             ),
             _measurement(
               'older',
@@ -39,6 +40,7 @@ void main() {
               no2: 0.05,
               nh3Nh4: 0.2,
               tds: 175,
+              chlorine: 0,
             ),
           ]),
         ),
@@ -101,6 +103,25 @@ void main() {
           .map((spot) => spot.y),
       [175, 185],
     );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Chlor'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LineChart>(find.byType(LineChart))
+          .data
+          .lineBarsData
+          .single
+          .spots
+          .map((spot) => spot.y),
+      [0, 0.02],
+    );
+    expect(
+      find.text(
+        'Chlorine in aquarium replacement water should be non-detectable.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('missing NO2 values show no data instead of throwing', (
@@ -142,9 +163,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final service = _TestFirestoreService();
+    final experience = ExperienceModeController()
+      ..setMode(ExperienceMode.advanced);
     await tester.pumpWidget(
       ChangeNotifierProvider<ExperienceModeController>.value(
-        value: ExperienceModeController(),
+        value: experience,
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -168,12 +191,29 @@ void main() {
       '0.2',
     );
     await tester.enterText(find.widgetWithText(TextFormField, 'TDS'), '185');
-    await tester.tap(find.text('Save measurement'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Chlorine'),
+      '0.05',
+    );
+    final saveButton = find.byType(FilledButton);
+    await tester.scrollUntilVisible(
+      saveButton,
+      500,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
     expect(service.savedMeasurement?.nh3Nh4, 0.2);
     expect(service.savedMeasurement?.no2, 0.05);
     expect(service.savedMeasurement?.tds, 185);
+    expect(service.savedMeasurement?.chlorine, 0.05);
     expect(tester.takeException(), isNull);
   });
 }
@@ -185,6 +225,7 @@ WaterParametersModel _measurement(
   double? no2,
   double? nh3Nh4,
   double? tds,
+  double? chlorine,
 }) => WaterParametersModel(
   id: id,
   aquariumId: 'tank-1',
@@ -193,6 +234,7 @@ WaterParametersModel _measurement(
   no2: no2,
   nh3Nh4: nh3Nh4,
   tds: tds,
+  chlorine: chlorine,
   notes: '',
 );
 

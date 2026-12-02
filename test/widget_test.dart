@@ -97,7 +97,8 @@ void main() {
       expect(find.text('Szybkie akcje'), findsOneWidget);
       expect(find.text('Pomiar'), findsOneWidget);
       expect(find.text('Podmiana'), findsOneWidget);
-      expect(find.text('Nawożenie'), findsOneWidget);
+      expect(find.text('Preparaty'), findsOneWidget);
+      expect(find.text('Nawożenie'), findsNothing);
       expect(find.text('Skaner AI'), findsOneWidget);
       expect(find.byIcon(Icons.biotech_outlined), findsWidgets);
       expect(find.byIcon(Icons.sync), findsWidgets);
@@ -107,6 +108,14 @@ void main() {
       expect(find.text('Jesteś w trybie Początkujący'), findsNothing);
       expect(find.byType(BottomNavigationBar), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Preparaty'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nawożenie'), findsOneWidget);
+      expect(find.text('Bakterie / preparaty biologiczne'), findsOneWidget);
+      expect(find.text('Uzdatniacze / kondycjonery wody'), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(scaffold.backgroundColor, const Color(0xFF04131C));
