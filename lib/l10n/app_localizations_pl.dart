@@ -1244,6 +1244,35 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pomiń niewykonane testy, pozostawiając pola puste. Wpisz co najmniej jeden parametr; pomiar zapisze się z aktualną datą i godziną.';
 
   @override
+  String get waterParameterConfigTitle => 'Parametry pomiarów wody';
+
+  @override
+  String get waterParameterConfigDescription =>
+      'Wybierz, czego używasz. Wyłączone parametry nie będą pojawiać się w formularzu, na Pulpicie ani w ocenie kondycji.';
+
+  @override
+  String get waterParameterConfigDefault =>
+      'Pełny zestaw (ustawienie domyślne)';
+
+  @override
+  String waterParameterConfigCount(int count) {
+    return 'Aktywnych parametrów: $count';
+  }
+
+  @override
+  String get waterPresetBasic => 'Podstawowy';
+
+  @override
+  String get waterPresetFull => 'Pełny';
+
+  @override
+  String get waterPresetNone => 'Bez testów';
+
+  @override
+  String get waterTestsDisabledHint =>
+      'Testy wody są wyłączone dla tego zbiornika. Pulpit pozostaje skupiony na podmianach, zadaniach i preparatach.';
+
+  @override
   String get waterAtLeastOneParameter =>
       'Wpisz co najmniej jeden parametr wody.';
 

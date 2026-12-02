@@ -11,6 +11,7 @@ import '../services/firestore_service.dart';
 import '../services/stocking_compatibility_service.dart';
 import '../utils/localized_labels.dart';
 import '../widgets/confirm_livestock_removal_dialog.dart';
+import '../models/water_parameter_config.dart';
 import 'species_atlas_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -72,6 +73,14 @@ class _StockingBody extends StatelessWidget {
     final latest = provider.waterTests.isEmpty
         ? null
         : provider.waterTests.first;
+    final enabled = aquarium.waterParameterConfig?.enabled;
+    final temperature =
+        enabled == null || enabled.contains(TrackedWaterParameter.temperature)
+        ? latest?.temp
+        : null;
+    final ph = enabled == null || enabled.contains(TrackedWaterParameter.ph)
+        ? latest?.ph
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.aquariumLivestockTitle),
@@ -101,8 +110,8 @@ class _StockingBody extends StatelessWidget {
               .toList();
           final report = StockingCompatibilityService().validate(
             volumeLiters: aquarium.volumeNetLiters,
-            temperature: latest?.temp,
-            pH: latest?.ph,
+            temperature: temperature,
+            pH: ph,
             species: species,
           );
           final unverifiedSpeciesCount = items.length - species.length;

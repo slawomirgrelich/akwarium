@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'water_parameter_config.dart';
 
 class AquariumModel {
   AquariumModel({
@@ -17,6 +18,7 @@ class AquariumModel {
     this.equipment,
     this.isArchived = false,
     this.endDate,
+    this.waterParameterConfig,
   }) : capacityLiters = capacityLiters ?? netVolumeLiters ?? 0,
        setupDate = setupDate ?? establishedAt ?? DateTime(1970),
        createdAt = createdAt ?? DateTime(1970);
@@ -34,6 +36,7 @@ class AquariumModel {
   final AquariumEquipment? equipment;
   final bool isArchived;
   final DateTime? endDate;
+  final WaterParameterConfig? waterParameterConfig;
 
   double get netVolumeLiters => capacityLiters;
   DateTime get establishedAt => setupDate;
@@ -52,6 +55,7 @@ class AquariumModel {
     AquariumEquipment? equipment,
     bool? isArchived,
     DateTime? endDate,
+    WaterParameterConfig? waterParameterConfig,
     bool clearEndDate = false,
   }) {
     return AquariumModel(
@@ -68,6 +72,8 @@ class AquariumModel {
       equipment: equipment ?? this.equipment,
       isArchived: isArchived ?? this.isArchived,
       endDate: clearEndDate ? null : endDate ?? this.endDate,
+      waterParameterConfig:
+          waterParameterConfig ?? this.waterParameterConfig,
     );
   }
 
@@ -85,6 +91,8 @@ class AquariumModel {
       'createdAt': Timestamp.fromDate(createdAt),
       'isArchived': isArchived,
       'endDate': endDate == null ? null : Timestamp.fromDate(endDate!),
+      if (waterParameterConfig != null)
+        'trackedWaterParameters': waterParameterConfig!.toFirestore(),
       if (equipment != null) 'equipment': equipment!.toMap(),
     };
   }
@@ -109,6 +117,9 @@ class AquariumModel {
       createdAt: createdAt,
       isArchived: values['isArchived'] as bool? ?? false,
       endDate: _dateFromValue(values['endDate']),
+      waterParameterConfig: values.containsKey('trackedWaterParameters')
+          ? WaterParameterConfig.fromFirestore(values['trackedWaterParameters'])
+          : null,
       equipment: values['equipment'] is Map
           ? AquariumEquipment.fromMap(
               Map<String, dynamic>.from(values['equipment'] as Map),

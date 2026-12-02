@@ -9,6 +9,7 @@ import '../services/experience_mode_controller.dart';
 import '../utils/localized_labels.dart';
 import '../utils/water_measurement_range.dart';
 import '../widgets/experience_mode_banner.dart';
+import '../models/water_parameter_config.dart';
 
 enum _ChartParameter {
   ph,
@@ -25,6 +26,31 @@ enum _ChartParameter {
   fe,
   k,
   mg,
+}
+
+bool _chartParameterEnabled(
+  Set<TrackedWaterParameter>? enabled,
+  _ChartParameter parameter,
+) {
+  if (enabled == null) return true;
+  return enabled.contains(
+    switch (parameter) {
+      _ChartParameter.ph => TrackedWaterParameter.ph,
+      _ChartParameter.no3 => TrackedWaterParameter.no3,
+      _ChartParameter.no2 => TrackedWaterParameter.no2,
+      _ChartParameter.po4 => TrackedWaterParameter.po4,
+      _ChartParameter.co2 => TrackedWaterParameter.co2,
+      _ChartParameter.nh3Nh4 => TrackedWaterParameter.nh3Nh4,
+      _ChartParameter.tds => TrackedWaterParameter.tds,
+      _ChartParameter.chlorine => TrackedWaterParameter.chlorine,
+      _ChartParameter.temp => TrackedWaterParameter.temperature,
+      _ChartParameter.gh => TrackedWaterParameter.gh,
+      _ChartParameter.kh => TrackedWaterParameter.kh,
+      _ChartParameter.fe => TrackedWaterParameter.fe,
+      _ChartParameter.k => TrackedWaterParameter.k,
+      _ChartParameter.mg => TrackedWaterParameter.mg,
+    },
+  );
 }
 
 class WaterParametersChartScreen extends StatefulWidget {
@@ -88,10 +114,29 @@ class _WaterParametersChartScreenState
             );
           }
 
+          final available = _ChartParameter.values
+              .where(
+                (parameter) => _chartParameterEnabled(
+                  widget.aquarium.waterParameterConfig?.enabled,
+                  parameter,
+                ),
+              )
+              .toList(growable: false);
+          final effectiveSelected = available.contains(_selected)
+              ? _selected
+              : available.firstOrNull ?? _ChartParameter.ph;
+          if (available.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(l10n.waterTestsDisabledHint, textAlign: TextAlign.center),
+              ),
+            );
+          }
           return _ChartContent(
             aquarium: widget.aquarium,
             measurements: measurements,
-            selected: _selected,
+            selected: effectiveSelected,
             range: _range,
             onParameterChanged: (parameter) =>
                 setState(() => _selected = parameter),
@@ -211,7 +256,14 @@ class _ChartContent extends StatelessWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _ChartParameter.values.map((parameter) {
+                  children: _ChartParameter.values
+                      .where(
+                        (parameter) => _chartParameterEnabled(
+                          aquarium.waterParameterConfig?.enabled,
+                          parameter,
+                        ),
+                      )
+                      .map((parameter) {
                     return ChoiceChip(
                       label: Text(_labelFor(parameter)),
                       selected: selected == parameter,
@@ -704,6 +756,9 @@ class _FirestoreWaterParametersFormScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isBeginner = context.watch<ExperienceModeController>().isBeginner;
+    final enabled =
+        widget.aquarium.waterParameterConfig?.enabled ??
+        TrackedWaterParameter.values.toSet();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.chartNewMeasurement)),
       body: SafeArea(
@@ -742,10 +797,21 @@ class _FirestoreWaterParametersFormScreenState
                     Text(_error!, style: TextStyle(color: Colors.red.shade700)),
                     const SizedBox(height: 12),
                   ],
+                  if (enabled.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF112938),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(l10n.waterTestsDisabledHint),
+                    )
+                  else
                   ..._controllers.entries
                       .where(
                         (entry) =>
                             entry.key != 'Notatka' &&
+                            _isEnabledFormKey(entry.key, enabled) &&
                             (!isBeginner ||
                                 _beginnerParameterKeys.contains(entry.key)),
                       )
@@ -794,6 +860,7 @@ class _FirestoreWaterParametersFormScreenState
                           ),
                         ),
                       ),
+                  if (enabled.isNotEmpty)
                   TextField(
                     controller: _controllers['Notatka'],
                     maxLines: 3,
@@ -802,6 +869,7 @@ class _FirestoreWaterParametersFormScreenState
                     ),
                   ),
                   const SizedBox(height: 20),
+                  if (enabled.isNotEmpty)
                   FilledButton.icon(
                     onPressed: _isSaving ? null : _save,
                     icon: _isSaving
@@ -880,6 +948,15 @@ class _FirestoreWaterParametersFormScreenState
   double? _optionalNumber(String key) {
     final value = _controllers[key]!.text.trim().replaceAll(',', '.');
     return value.isEmpty ? null : double.parse(value);
+  }
+
+  bool _isEnabledFormKey(
+    String key,
+    Set<TrackedWaterParameter> enabled,
+  ) {
+    return TrackedWaterParameter.values.any(
+      (parameter) => parameter.formKey == key && enabled.contains(parameter),
+    );
   }
 }
 

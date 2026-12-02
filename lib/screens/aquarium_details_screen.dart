@@ -233,6 +233,7 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
         lengthCm: updated.lengthCm,
         widthCm: updated.widthCm,
         heightCm: updated.heightCm,
+        waterParameterConfig: updated.waterParameterConfig,
       );
     });
   }

@@ -1240,6 +1240,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Leave unmeasured tests blank. Enter at least one value; the measurement is saved with the current date and time.';
 
   @override
+  String get waterParameterConfigTitle => 'Water measurement parameters';
+
+  @override
+  String get waterParameterConfigDescription =>
+      'Choose what you use. Disabled parameters will not appear in forms, on the Dashboard, or in condition assessments.';
+
+  @override
+  String get waterParameterConfigDefault => 'Full set (default)';
+
+  @override
+  String waterParameterConfigCount(int count) {
+    return 'Active parameters: $count';
+  }
+
+  @override
+  String get waterPresetBasic => 'Basic';
+
+  @override
+  String get waterPresetFull => 'Full';
+
+  @override
+  String get waterPresetNone => 'No tests';
+
+  @override
+  String get waterTestsDisabledHint =>
+      'Water tests are disabled for this aquarium. The Dashboard remains focused on changes, tasks, and products.';
+
+  @override
   String get waterAtLeastOneParameter => 'Enter at least one water parameter.';
 
   @override

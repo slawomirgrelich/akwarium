@@ -15,6 +15,7 @@ import 'aquarium_firestore_model.dart' as firestore_models;
 import '../local_reminder_service.dart';
 import '../services/firestore_sync_status.dart';
 import 'journal_preparation.dart';
+import 'water_parameter_config.dart';
 
 export 'aquarium_firestore_model.dart';
 
@@ -130,6 +131,7 @@ class AquariumProfile {
     this.isActive = false,
     this.isArchived = false,
     this.endDate,
+    this.waterParameterConfig,
   });
 
   final String id;
@@ -148,6 +150,10 @@ class AquariumProfile {
   final bool isActive;
   final bool isArchived;
   final DateTime? endDate;
+  final WaterParameterConfig? waterParameterConfig;
+
+  Set<TrackedWaterParameter>? get trackedWaterParameters =>
+      waterParameterConfig?.enabled;
 
   int get ageInDays {
     final now = DateTime.now();
@@ -183,6 +189,8 @@ class AquariumProfile {
     'isActive': isActive,
     'isArchived': isArchived,
     'endDate': endDate?.toIso8601String(),
+    if (waterParameterConfig != null)
+      'trackedWaterParameters': waterParameterConfig!.toFirestore(),
   };
 
   factory AquariumProfile.fromJson(Map<String, dynamic> json) =>
@@ -205,6 +213,9 @@ class AquariumProfile {
         isActive: json['isActive'] as bool? ?? false,
         isArchived: json['isArchived'] as bool? ?? false,
         endDate: DateTime.tryParse(json['endDate'] as String? ?? ''),
+        waterParameterConfig: json.containsKey('trackedWaterParameters')
+            ? WaterParameterConfig.fromFirestore(json['trackedWaterParameters'])
+            : null,
       );
 }
 
@@ -839,6 +850,11 @@ class AquariumProvider extends ChangeNotifier {
     return active.isNotEmpty ? active : _aquariums.firstOrNull?.id.trim() ?? '';
   }
 
+  bool _setEquals<T>(Set<T>? first, Set<T>? second) {
+    if (first == null || second == null) return first == second;
+    return first.length == second.length && first.containsAll(second);
+  }
+
   List<AquariumProfile> get aquariums => List.unmodifiable(_aquariums);
   AquariumProfile? get selectedAquarium {
     for (final aquarium in _aquariums) {
@@ -1101,6 +1117,7 @@ class AquariumProvider extends ChangeNotifier {
             isActive: aquarium.id == _activeAquariumId,
             isArchived: aquarium.isArchived,
             endDate: aquarium.endDate,
+            waterParameterConfig: aquarium.waterParameterConfig,
           ),
         )
         .toList(growable: false);
@@ -1122,6 +1139,10 @@ class AquariumProvider extends ChangeNotifier {
               current.volumeNetLiters != previous.volumeNetLiters ||
               current.setupDate != previous.setupDate ||
               current.type != previous.type ||
+              !_setEquals(
+                current.trackedWaterParameters,
+                previous.trackedWaterParameters,
+              ) ||
               current.lengthCm != previous.lengthCm ||
               current.widthCm != previous.widthCm ||
               current.heightCm != previous.heightCm ||
@@ -1286,6 +1307,7 @@ class AquariumProvider extends ChangeNotifier {
       createdAt: createdAt,
       isArchived: profile.isArchived,
       endDate: profile.endDate,
+      waterParameterConfig: profile.waterParameterConfig,
       equipment: lighting == null || lighting.isEmpty
           ? null
           : firestore_models.AquariumEquipment(

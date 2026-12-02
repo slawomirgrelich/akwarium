@@ -1,5 +1,6 @@
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_model.dart';
+import 'package:akwarium/models/water_parameter_config.dart';
 import 'package:akwarium/services/experience_mode_controller.dart';
 import 'package:akwarium/water_test_screen.dart';
 import 'package:flutter/material.dart';
@@ -50,6 +51,87 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(provider.waterTests.single.chlorine, 0.05);
+  });
+
+  testWidgets('no-tests aquarium shows a disabled-tests empty state', (
+    tester,
+  ) async {
+    final provider = AquariumProvider(
+      aquariums: [
+        AquariumProfile(
+          id: 'tank-1',
+          name: 'Test aquarium',
+          volumeNetLiters: 40,
+          setupDate: DateTime(2026),
+          type: TankType.freshwater,
+          waterParameterConfig: const WaterParameterConfig.none(),
+        ),
+      ],
+      activeAquariumId: 'tank-1',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: ExperienceModeController(),
+        child: ChangeNotifierProvider.value(
+          value: provider,
+          child: const MaterialApp(
+            locale: Locale('pl'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: WaterTestScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.textContaining('Testy wody są wyłączone dla tego zbiornika'),
+      findsOneWidget,
+    );
+    expect(find.byType(TextFormField), findsNothing);
+  });
+
+  testWidgets('custom parameter config hides disabled fields', (tester) async {
+    final provider = AquariumProvider(
+      aquariums: [
+        AquariumProfile(
+          id: 'tank-1',
+          name: 'Test aquarium',
+          volumeNetLiters: 40,
+          setupDate: DateTime(2026),
+          type: TankType.freshwater,
+          waterParameterConfig: const WaterParameterConfig(
+            enabled: {
+              TrackedWaterParameter.ph,
+              TrackedWaterParameter.temperature,
+            },
+          ),
+        ),
+      ],
+      activeAquariumId: 'tank-1',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: ExperienceModeController()
+          ..setMode(ExperienceMode.advanced),
+        child: ChangeNotifierProvider.value(
+          value: provider,
+          child: const MaterialApp(
+            locale: Locale('pl'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: WaterTestScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.widgetWithText(TextFormField, 'pH'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Temperatura'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'NO3'), findsNothing);
+    expect(find.widgetWithText(TextFormField, 'Chlor'), findsNothing);
   });
 
   testWidgets('saves only entered values without enforcing target ranges', (

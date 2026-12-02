@@ -555,6 +555,7 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
             capacityLiters: aquarium.volumeNetLiters,
             setupDate: aquarium.setupDate,
             type: aquarium.type.name,
+            waterParameterConfig: aquarium.waterParameterConfig,
           ),
           isStoredInFirestore: false,
         ),

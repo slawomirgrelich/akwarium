@@ -9,6 +9,7 @@ import '../services/aquarium_diagnostic_service.dart';
 import '../utils/aquarium_diagnostic_localization.dart';
 import '../services/pro_access_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/water_standards.dart';
 
 class KnowledgeBaseScreen extends StatefulWidget {
   const KnowledgeBaseScreen({super.key});
@@ -54,9 +55,14 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
         ),
       );
     }
-    final latestTest = provider.waterTests.isEmpty
+    final enabled = aquarium.waterParameterConfig?.enabled;
+    final latestRaw =
+        provider.waterTests.isEmpty
         ? null
         : provider.waterTests.first;
+    final latestTest = latestRaw == null
+        ? null
+        : waterTestForParameters(latestRaw, enabled);
 
     return Scaffold(
       appBar: AppBar(

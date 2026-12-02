@@ -8,6 +8,7 @@ import 'models/aquarium_model.dart' as models;
 import 'services/experience_mode_controller.dart';
 import 'services/review_prompt_service.dart';
 import 'widgets/experience_mode_banner.dart';
+import 'models/water_parameter_config.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -59,6 +60,11 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isBeginner = context.watch<ExperienceModeController>().isBeginner;
+    final config = context
+        .watch<models.AquariumProvider>()
+        .selectedAquarium
+        ?.waterParameterConfig;
+    final enabled = config?.enabled ?? TrackedWaterParameter.values.toSet();
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.waterTestTitle),
@@ -102,11 +108,18 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
                       const ExperienceModeBanner(compact: true),
                     ],
                     const SizedBox(height: 20),
+                    if (enabled.isEmpty)
+                      _WaterTestsDisabledCard(
+                        l10n: l10n,
+                        onConfigure: () => Navigator.pop(context),
+                      )
+                    else
                     ..._controllers.entries
                         .where(
                           (entry) =>
-                              !isBeginner ||
-                              _beginnerParameterKeys.contains(entry.key),
+                              _parameterForKey(entry.key, enabled) != null &&
+                              (!isBeginner ||
+                                  _beginnerParameterKeys.contains(entry.key)),
                         )
                         .map(
                           (entry) => Padding(
@@ -137,8 +150,9 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
                           ),
                         ),
                     const SizedBox(height: 8),
+                    if (enabled.isNotEmpty)
                     FilledButton.icon(
-                      onPressed: _saveTest,
+                      onPressed: () => _saveTest(enabled),
                       icon: const Icon(Icons.save_outlined),
                       label: Text(l10n.saveMeasurement),
                       style: FilledButton.styleFrom(
@@ -155,11 +169,16 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     );
   }
 
-  void _saveTest() {
+  void _saveTest(Set<TrackedWaterParameter> enabled) {
     final l10n = AppLocalizations.of(context)!;
-    if (_controllers.values.every(
-      (controller) => controller.text.trim().isEmpty,
-    )) {
+    if (_controllers.entries
+        .where(
+          (entry) => TrackedWaterParameter.values.any(
+            (parameter) =>
+                parameter.formKey == entry.key && enabled.contains(parameter),
+          ),
+        )
+        .every((entry) => entry.value.text.trim().isEmpty)) {
       context.showAppSnackBar(
         SnackBar(content: Text(l10n.waterAtLeastOneParameter)),
       );
@@ -233,4 +252,53 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
           : null,
     );
   }
+
+  TrackedWaterParameter? _parameterForKey(
+    String key,
+    Set<TrackedWaterParameter> enabled,
+  ) {
+    for (final parameter in TrackedWaterParameter.values) {
+      if (parameter.formKey == key && enabled.contains(parameter)) {
+        return parameter;
+      }
+    }
+    return null;
+  }
+}
+
+class _WaterTestsDisabledCard extends StatelessWidget {
+  const _WaterTestsDisabledCard({
+    required this.l10n,
+    required this.onConfigure,
+  });
+
+  final AppLocalizations l10n;
+  final VoidCallback onConfigure;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFF112938),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+    ),
+    child: Column(
+      children: [
+        const Icon(
+          Icons.water_drop_outlined,
+          size: 36,
+          color: Color(0xFF22D3EE),
+        ),
+        const SizedBox(height: 10),
+        Text(l10n.waterTestsDisabledHint, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: onConfigure,
+          icon: const Icon(Icons.settings_outlined),
+          label: Text(l10n.editTankDetails),
+        ),
+      ],
+    ),
+  );
 }

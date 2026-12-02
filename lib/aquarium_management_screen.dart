@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/aquarium_firestore_model.dart' as firestore_models;
 import 'models/aquarium_model.dart';
+import 'models/water_parameter_config.dart';
 import 'models/species_models.dart';
 import 'models/community_models.dart';
 import 'l10n/app_localizations.dart';
@@ -21,6 +22,7 @@ import 'services/experience_mode_controller.dart';
 import 'services/pro_access_service.dart';
 import 'widgets/confirm_livestock_removal_dialog.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'widgets/water_parameter_config_dialog.dart';
 import 'widgets/species_autocomplete_field.dart';
 import 'utils/localized_labels.dart';
 import 'utils/species_search.dart';
@@ -316,18 +318,15 @@ class _ManagementContentState extends State<_ManagementContent>
                 .toList(growable: false);
         final query = _search.text.toLowerCase();
         final filtered = inhabitants.where((item) {
-          return matchesSpeciesText(
-            [
-              item.name,
-              item.latinName,
-              item.notes ?? '',
-              item.feedingNotes ?? '',
-              item.behaviorNotes ?? '',
-              item.careNotes ?? '',
-              creatureCategoryLabel(l10n, item.category),
-            ],
-            query,
-          );
+          return matchesSpeciesText([
+            item.name,
+            item.latinName,
+            item.notes ?? '',
+            item.feedingNotes ?? '',
+            item.behaviorNotes ?? '',
+            item.careNotes ?? '',
+            creatureCategoryLabel(l10n, item.category),
+          ], query);
         }).toList();
         final fauna = filtered
             .where((item) => item.category != CreatureCategory.plant)
@@ -778,6 +777,7 @@ class _TankProfileStrip extends StatelessWidget {
         widthCm: aquarium.widthCm,
         heightCm: aquarium.heightCm,
         isArchived: aquarium.isArchived,
+        waterParameterConfig: aquarium.waterParameterConfig,
         endDate: aquarium.endDate,
       );
 }
@@ -1162,9 +1162,8 @@ class _InhabitantList extends StatelessWidget {
               Text(
                 query.isEmpty
                     ? AppLocalizations.of(context)!.noEntriesInCategory
-                    : AppLocalizations.of(
-                        context,
-                      )!.noLivestockSearchResults(query),
+                    : AppLocalizations.of(context)!
+                          .noLivestockSearchResults(query),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -1175,9 +1174,7 @@ class _InhabitantList extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onClear,
                   icon: const Icon(Icons.filter_alt_off),
-                  label: Text(
-                    AppLocalizations.of(context)!.clearSpeciesFilter,
-                  ),
+                  label: Text(AppLocalizations.of(context)!.clearSpeciesFilter),
                 ),
               ],
             ],
@@ -1370,6 +1367,7 @@ class _AddAquariumModalState extends State<AddAquariumModal> {
   late DateTime _setupDate;
   DateTime? _endDate;
   bool _isArchived = false;
+  WaterParameterConfig? _waterParameterConfig;
 
   @override
   void initState() {
@@ -1378,6 +1376,7 @@ class _AddAquariumModalState extends State<AddAquariumModal> {
     _setupDate = initial?.setupDate ?? DateTime.now();
     _endDate = initial?.endDate;
     _isArchived = initial?.isArchived ?? false;
+    _waterParameterConfig = initial?.waterParameterConfig;
     if (initial != null) {
       _name.text = initial.name;
       _net.text = initial.volumeNetLiters.toString();
@@ -1581,6 +1580,31 @@ class _AddAquariumModalState extends State<AddAquariumModal> {
               _endDate = value ? _endDate ?? DateTime.now() : null;
             }),
           ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.science_outlined),
+            title: Text(l10n.waterParameterConfigTitle),
+            subtitle: Text(
+              _waterParameterConfig == null
+                  ? l10n.waterParameterConfigDefault
+                  : _waterParameterConfig!.testsDisabled
+                  ? l10n.waterPresetNone
+                  : l10n.waterParameterConfigCount(
+                      _waterParameterConfig!.enabled.length,
+                    ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final config = await showDialog<WaterParameterConfig>(
+                context: context,
+                builder: (_) =>
+                    WaterParameterConfigDialog(initial: _waterParameterConfig),
+              );
+              if (config != null) {
+                setState(() => _waterParameterConfig = config);
+              }
+            },
+          ),
           if (_isArchived)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -1651,6 +1675,7 @@ class _AddAquariumModalState extends State<AddAquariumModal> {
       isActive: widget.initial?.isActive ?? false,
       isArchived: _isArchived,
       endDate: _isArchived ? _endDate ?? DateTime.now() : null,
+      waterParameterConfig: _waterParameterConfig,
     );
     try {
       if (widget.initial == null) {

@@ -7,6 +7,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:akwarium/models/water_parameter_config.dart';
 
 void main() {
   testWidgets('Firestore history chart plots recorded CO2 values', (
@@ -152,6 +153,37 @@ void main() {
 
     expect(find.byType(LineChart), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chart hides disabled parameter chips', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Test aquarium',
+            type: 'freshwater',
+            waterParameterConfig: const WaterParameterConfig(
+              enabled: {
+                TrackedWaterParameter.ph,
+                TrackedWaterParameter.temperature,
+              },
+            ),
+          ),
+          service: _TestFirestoreService([
+            _measurement('m', DateTime(2026, 1, 2), 20, no2: 0.1),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(ChoiceChip, 'pH'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'NO2'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'CO2'), findsNothing);
   });
 
   testWidgets('Firestore measurement form saves combined ammonia and TDS', (

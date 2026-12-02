@@ -2304,6 +2304,54 @@ abstract class AppLocalizations {
   /// **'Pomiń niewykonane testy, pozostawiając pola puste. Wpisz co najmniej jeden parametr; pomiar zapisze się z aktualną datą i godziną.'**
   String get waterTestInfo;
 
+  /// No description provided for @waterParameterConfigTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Parametry pomiarów wody'**
+  String get waterParameterConfigTitle;
+
+  /// No description provided for @waterParameterConfigDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz, czego używasz. Wyłączone parametry nie będą pojawiać się w formularzu, na Pulpicie ani w ocenie kondycji.'**
+  String get waterParameterConfigDescription;
+
+  /// No description provided for @waterParameterConfigDefault.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełny zestaw (ustawienie domyślne)'**
+  String get waterParameterConfigDefault;
+
+  /// No description provided for @waterParameterConfigCount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywnych parametrów: {count}'**
+  String waterParameterConfigCount(int count);
+
+  /// No description provided for @waterPresetBasic.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podstawowy'**
+  String get waterPresetBasic;
+
+  /// No description provided for @waterPresetFull.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pełny'**
+  String get waterPresetFull;
+
+  /// No description provided for @waterPresetNone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez testów'**
+  String get waterPresetNone;
+
+  /// No description provided for @waterTestsDisabledHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Testy wody są wyłączone dla tego zbiornika. Pulpit pozostaje skupiony na podmianach, zadaniach i preparatach.'**
+  String get waterTestsDisabledHint;
+
   /// No description provided for @waterAtLeastOneParameter.
   ///
   /// In pl, this message translates to:

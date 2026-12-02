@@ -1,8 +1,22 @@
 import 'aquarium_model.dart';
+import 'water_parameter_config.dart';
 
 enum WaterStatus { good, warning, critical }
 
-enum WaterParameter { ph, no3, no2, po4, co2, nh3Nh4, tds, fe, kh, gh, temp }
+enum WaterParameter {
+  ph,
+  no3,
+  no2,
+  po4,
+  co2,
+  nh3Nh4,
+  tds,
+  chlorine,
+  fe,
+  kh,
+  gh,
+  temp,
+}
 
 enum WaterAssessmentMessageKey {
   criticalNo3,
@@ -133,6 +147,15 @@ const waterStandards = <WaterParameter, WaterStandard>{
     chartMin: 0,
     chartMax: 1,
   ),
+  WaterParameter.chlorine: WaterStandard(
+    parameter: WaterParameter.chlorine,
+    label: 'Chlor',
+    unit: 'mg/L',
+    optimalMin: 0,
+    optimalMax: 0,
+    chartMin: 0,
+    chartMax: 1,
+  ),
   WaterParameter.kh: WaterStandard(
     parameter: WaterParameter.kh,
     label: 'KH',
@@ -178,6 +201,8 @@ double? waterValue(WaterTest test, WaterParameter parameter) {
       return test.nh3Nh4;
     case WaterParameter.tds:
       return test.tds;
+    case WaterParameter.chlorine:
+      return test.chlorine;
     case WaterParameter.fe:
       return test.fe;
     case WaterParameter.kh:
@@ -292,9 +317,13 @@ WaterAssessment assessWaterValue(WaterParameter parameter, double value) {
   );
 }
 
-List<WaterAssessment> assessWaterTest(WaterTest test) {
+List<WaterAssessment> assessWaterTest(
+  WaterTest test, {
+  Set<TrackedWaterParameter>? enabled,
+}) {
   return [
     for (final parameter in WaterParameter.values)
+      if (enabled == null || enabled.contains(_trackedFor(parameter)))
       if (waterValue(test, parameter) case final value?)
         assessWaterValue(parameter, value),
   ];
@@ -311,13 +340,21 @@ WaterAssessment? latestWaterAlert(WaterTest? test) {
   return latestWaterAlerts(test).firstOrNull;
 }
 
-List<WaterAssessment> latestWaterAlerts(WaterTest? test) {
+List<WaterAssessment> latestWaterAlerts(
+  WaterTest? test, {
+  Set<TrackedWaterParameter>? enabled,
+}) {
   if (test == null) return const [];
-  final assessments = assessWaterTest(test);
+  if (enabled != null && enabled.isEmpty) return const [];
+  final assessments = assessWaterTest(test, enabled: enabled);
   final alerts = assessments.where((assessment) => !assessment.isGood).toList()
     ..sort((a, b) => b.status.index.compareTo(a.status.index));
   final ratio = redfieldRatio(test);
-  if (ratio != null && (ratio < 10 || ratio > 16)) {
+  if (ratio != null &&
+      (enabled == null ||
+          (enabled.contains(TrackedWaterParameter.no3) &&
+              enabled.contains(TrackedWaterParameter.po4))) &&
+      (ratio < 10 || ratio > 16)) {
     alerts.add(
       const WaterAssessment(
         status: WaterStatus.warning,
@@ -327,3 +364,44 @@ List<WaterAssessment> latestWaterAlerts(WaterTest? test) {
   }
   return alerts;
 }
+
+WaterTest waterTestForParameters(
+  WaterTest test,
+  Set<TrackedWaterParameter>? enabled,
+) {
+  if (enabled == null) return test;
+  bool on(TrackedWaterParameter parameter) => enabled.contains(parameter);
+  return WaterTest(
+    id: test.id,
+    aquariumId: test.aquariumId,
+    date: test.date,
+    ph: on(TrackedWaterParameter.ph) ? test.ph : null,
+    no3: on(TrackedWaterParameter.no3) ? test.no3 : null,
+    no2: on(TrackedWaterParameter.no2) ? test.no2 : null,
+    po4: on(TrackedWaterParameter.po4) ? test.po4 : null,
+    co2: on(TrackedWaterParameter.co2) ? test.co2 : null,
+    nh3Nh4: on(TrackedWaterParameter.nh3Nh4) ? test.nh3Nh4 : null,
+    tds: on(TrackedWaterParameter.tds) ? test.tds : null,
+    chlorine: on(TrackedWaterParameter.chlorine) ? test.chlorine : null,
+    fe: on(TrackedWaterParameter.fe) ? test.fe : null,
+    kh: on(TrackedWaterParameter.kh) ? test.kh : null,
+    gh: on(TrackedWaterParameter.gh) ? test.gh : null,
+    temp: on(TrackedWaterParameter.temperature) ? test.temp : null,
+  );
+}
+
+TrackedWaterParameter _trackedFor(WaterParameter parameter) =>
+    switch (parameter) {
+      WaterParameter.ph => TrackedWaterParameter.ph,
+      WaterParameter.no3 => TrackedWaterParameter.no3,
+      WaterParameter.no2 => TrackedWaterParameter.no2,
+      WaterParameter.po4 => TrackedWaterParameter.po4,
+      WaterParameter.co2 => TrackedWaterParameter.co2,
+      WaterParameter.nh3Nh4 => TrackedWaterParameter.nh3Nh4,
+      WaterParameter.tds => TrackedWaterParameter.tds,
+      WaterParameter.chlorine => TrackedWaterParameter.chlorine,
+      WaterParameter.fe => TrackedWaterParameter.fe,
+      WaterParameter.kh => TrackedWaterParameter.kh,
+      WaterParameter.gh => TrackedWaterParameter.gh,
+      WaterParameter.temp => TrackedWaterParameter.temperature,
+    };

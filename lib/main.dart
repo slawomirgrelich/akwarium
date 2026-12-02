@@ -28,6 +28,7 @@ import 'models/aquarium_reminder.dart';
 import 'models/aquarium_model.dart' as models;
 import 'models/aquarium_firestore_model.dart' show AquariumModel;
 import 'models/water_standards.dart';
+import 'models/water_parameter_config.dart';
 import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
@@ -650,6 +651,10 @@ class DashboardPage extends StatelessWidget {
     final latestTest = provider.waterTests.isEmpty
         ? null
         : provider.waterTests.first;
+    final trackedParameters =
+        activeAquarium.waterParameterConfig?.enabled;
+    final waterTestsEnabled = trackedParameters == null ||
+        trackedParameters.isNotEmpty;
     final latestChange = provider.waterChanges.isEmpty
         ? null
         : provider.waterChanges.first;
@@ -657,7 +662,7 @@ class DashboardPage extends StatelessWidget {
         activeAquarium.lengthCm == null ||
         activeAquarium.widthCm == null ||
         activeAquarium.heightCm == null ||
-        (showWaterTests && latestTest == null);
+        (showWaterTests && waterTestsEnabled && latestTest == null);
     return _PageContainer(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -670,14 +675,17 @@ class DashboardPage extends StatelessWidget {
               aquarium: activeAquarium,
               latestTest: latestTest,
               latestChange: latestChange,
-              showWaterTests: showWaterTests,
+              showWaterTests: showWaterTests && waterTestsEnabled,
               onAddTest: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(builder: (_) => const WaterTestScreen()),
               ),
               onWaterChange: () => _showWaterChangeDialog(context),
               onWaterAlerts: () {
-                final alerts = latestWaterAlerts(latestTest);
+                final alerts = latestWaterAlerts(
+                  latestTest,
+                  enabled: trackedParameters,
+                );
                 if (latestTest != null && alerts.isNotEmpty) {
                   _showWaterAlertsSheet(context, latestTest, alerts);
                 }
@@ -692,7 +700,7 @@ class DashboardPage extends StatelessWidget {
             if (!isArchived) ...[
               const SizedBox(height: 18),
               _DashboardQuickActions(
-                showWaterTests: showWaterTests,
+                showWaterTests: showWaterTests && waterTestsEnabled,
                 showAiScanner: context
                     .watch<ModuleVisibilityController>()
                     .isVisible(AppModule.aiScanner),
@@ -722,7 +730,7 @@ class DashboardPage extends StatelessWidget {
               _DashboardSetupGuide(
                 child: _BeginnerGuideCard(
                   aquariumExists: true,
-                  showWaterTests: showWaterTests,
+                  showWaterTests: showWaterTests && waterTestsEnabled,
                   showSpeciesAtlas: showSpeciesAtlas,
                   onDimensions: () => showDialog<void>(
                     context: context,
@@ -907,8 +915,9 @@ class _DashboardConditionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final enabled = aquarium.waterParameterConfig?.enabled;
     final alerts = showWaterTests
-        ? latestWaterAlerts(latestTest)
+        ? latestWaterAlerts(latestTest, enabled: enabled)
         : const <WaterAssessment>[];
     final daysSinceChange = latestChange == null
         ? null
@@ -1069,7 +1078,10 @@ class _DashboardConditionCard extends StatelessWidget {
             onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[
-            DashboardParameterStrip(test: latestTest!),
+            DashboardParameterStrip(
+              test: latestTest!,
+              enabled: enabled,
+            ),
             const SizedBox(height: 12),
           ],
           FilledButton.icon(
@@ -1085,9 +1097,14 @@ class _DashboardConditionCard extends StatelessWidget {
 
 @visibleForTesting
 class DashboardParameterStrip extends StatelessWidget {
-  const DashboardParameterStrip({required this.test, super.key});
+  const DashboardParameterStrip({
+    required this.test,
+    this.enabled,
+    super.key,
+  });
 
   final models.WaterTest test;
+  final Set<TrackedWaterParameter>? enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -1099,7 +1116,21 @@ class DashboardParameterStrip extends StatelessWidget {
       ('GH', test.gh, 'dGH'),
       ('Chlor', test.chlorine, 'mg/l'),
       ('°C', test.temp, ''),
-    ].where((item) => item.$2 != null).toList(growable: false);
+    ].where((item) {
+      if (item.$2 == null) return false;
+      if (enabled == null) return true;
+      final parameter = switch (item.$1) {
+        'pH' => TrackedWaterParameter.ph,
+        'NO3' => TrackedWaterParameter.no3,
+        'NO2' => TrackedWaterParameter.no2,
+        'KH' => TrackedWaterParameter.kh,
+        'GH' => TrackedWaterParameter.gh,
+        'Chlor' => TrackedWaterParameter.chlorine,
+        '°C' => TrackedWaterParameter.temperature,
+        _ => null,
+      };
+      return parameter != null && enabled!.contains(parameter);
+    }).toList(growable: false);
     if (values.isEmpty) return const SizedBox.shrink();
     return Container(
       key: const Key('dashboardRecentParametersFrame'),

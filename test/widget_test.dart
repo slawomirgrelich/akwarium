@@ -17,6 +17,7 @@ import 'package:akwarium/services/experience_mode_controller.dart';
 import 'package:akwarium/services/module_visibility_controller.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/screens/journal_and_reminders_screen.dart';
+import 'package:akwarium/models/water_parameter_config.dart';
 import 'package:akwarium/services/theme_controller.dart';
 import 'package:akwarium/services/locale_controller.dart';
 import 'package:akwarium/widgets/experience_mode_banner.dart';
@@ -60,7 +61,12 @@ void main() {
               ph: 7,
               no3: 12,
               temp: 25,
+              chlorine: 0.1,
             ),
+            enabled: {
+              TrackedWaterParameter.ph,
+              TrackedWaterParameter.temperature,
+            },
           ),
         ),
       ),
@@ -71,6 +77,69 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Ostatnie parametry'), findsOneWidget);
+    expect(find.textContaining('NO3'), findsNothing);
+    expect(find.textContaining('Chlor'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dashboard stays natural when aquarium has no water tests', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => ThemeController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => LocaleController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => ProAccessService(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                ExperienceModeController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                ModuleVisibilityController(preferences: preferences)..init(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AquariumProvider(
+              aquariums: [
+                AquariumProfile(
+                  id: 'tank-no-tests',
+                  name: 'Akwarium bez testów',
+                  volumeNetLiters: 100,
+                  lengthCm: 80,
+                  widthCm: 35,
+                  heightCm: 40,
+                  setupDate: DateTime(2026, 1, 1),
+                  type: TankType.freshwater,
+                  waterParameterConfig: const WaterParameterConfig.none(),
+                ),
+              ],
+              activeAquariumId: 'tank-no-tests',
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('pl'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MainShell(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dodaj pierwszy pomiar'), findsNothing);
+    expect(find.text('Pomiar'), findsNothing);
+    expect(find.text('Podmiana'), findsWidgets);
+    expect(find.text('Preparaty'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
