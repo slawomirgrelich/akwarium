@@ -1,4 +1,4 @@
-import 'package:akwarium/screens/aquarium_details_screen.dart';
+import 'package:akwarium/widgets/report_range_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -40,26 +40,45 @@ class _WaterParameterConfigDialogState
             children: [
               Text(l10n.waterParameterConfigDescription),
               const SizedBox(height: 14),
-              SegmentedButton<WaterParameterPreset>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: WaterParameterPreset.basic,
-                    label: Text(l10n.waterPresetBasic),
-                  ),
-                  ButtonSegment(
-                    value: WaterParameterPreset.full,
-                    label: Text(l10n.waterPresetFull),
-                  ),
-                  ButtonSegment(
-                    value: WaterParameterPreset.none,
-                    label: Text(l10n.waterPresetNone),
-                  ),
-                ],
-                selected: {?_selectedPreset},
-                onSelectionChanged: (selection) => setState(
-                  () => _config = configForPreset(selection.single),
-                ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final options = [
+                    (
+                      WaterParameterPreset.basic,
+                      l10n.waterPresetBasic,
+                    ),
+                    (WaterParameterPreset.full, l10n.waterPresetFull),
+                    (WaterParameterPreset.none, l10n.waterPresetNone),
+                  ];
+                  final tiles = [
+                    for (final option in options)
+                      _PresetTile(
+                        label: option.$2,
+                        selected: _selectedPreset == option.$1,
+                        onTap: () => setState(
+                          () => _config = configForPreset(option.$1),
+                        ),
+                      ),
+                  ];
+                  if (constraints.maxWidth < 390) {
+                    return Column(
+                      children: [
+                        for (var index = 0; index < tiles.length; index++) ...[
+                          if (index > 0) const SizedBox(height: 8),
+                          tiles[index],
+                        ],
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      for (var index = 0; index < tiles.length; index++) ...[
+                        if (index > 0) const SizedBox(width: 8),
+                        Expanded(child: tiles[index]),
+                      ],
+                    ],
+                  );
+                },
               ),
               if (_config.testsDisabled) ...[
                 const SizedBox(height: 16),
@@ -128,6 +147,59 @@ class _WaterParameterConfigDialogState
       return WaterParameterPreset.basic;
     }
     return null;
+  }
+}
+
+class _PresetTile extends StatelessWidget {
+  const _PresetTile({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: selected
+          ? colors.primary.withValues(alpha: 0.18)
+          : const Color(0xFF112938),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? colors.primary
+                  : Colors.white.withValues(alpha: 0.08),
+              width: selected ? 1.6 : 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: selected ? colors.primary : colors.onSurface,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

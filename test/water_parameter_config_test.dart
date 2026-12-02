@@ -125,4 +125,25 @@ void main() {
 
     expect(saved!.testsDisabled, isTrue);
   });
+
+  testWidgets('basic preset label stays intact on compact width', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 650));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WaterParameterConfigDialog(initial: null),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Podstawowy'), findsOneWidget);
+    expect(find.text('Pełny'), findsOneWidget);
+    expect(find.text('Bez testów'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

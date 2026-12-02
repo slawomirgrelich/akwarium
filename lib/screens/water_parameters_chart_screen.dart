@@ -9,6 +9,7 @@ import '../services/experience_mode_controller.dart';
 import '../utils/localized_labels.dart';
 import '../utils/water_measurement_range.dart';
 import '../widgets/experience_mode_banner.dart';
+import '../widgets/report_range_selector.dart';
 import '../models/water_parameter_config.dart';
 
 enum _ChartParameter {
@@ -73,7 +74,7 @@ class _WaterParametersChartScreenState
   late final FirestoreService _service;
   late final Stream<List<WaterParametersModel>> _parametersStream;
   _ChartParameter _selected = _ChartParameter.ph;
-  WaterMeasurementRange _range = WaterMeasurementRange.all;
+  WaterMeasurementRange _range = WaterMeasurementRange.days30;
 
   @override
   void initState() {
@@ -234,18 +235,13 @@ class _ChartContent extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 20),
-                SegmentedButton<WaterMeasurementRange>(
-                  segments: WaterMeasurementRange.values
-                      .map(
-                        (range) => ButtonSegment(
-                          value: range,
-                          label: Text(_rangeLabel(range, l10n)),
-                        ),
-                      )
-                      .toList(),
-                  selected: {range},
-                  onSelectionChanged: (selection) =>
-                      onRangeChanged(selection.first),
+                ReportRangeSelector(
+                  selectedDays: waterMeasurementRangeDays(range),
+                  onSelected: (days) => onRangeChanged(
+                    WaterMeasurementRange.values.singleWhere(
+                      (item) => waterMeasurementRangeDays(item) == days,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -1236,19 +1232,6 @@ String _labelFor(_ChartParameter parameter) {
       return 'K';
     case _ChartParameter.mg:
       return 'Mg';
-  }
-}
-
-String _rangeLabel(WaterMeasurementRange range, AppLocalizations l10n) {
-  switch (range) {
-    case WaterMeasurementRange.days7:
-      return l10n.chartRange7Days;
-    case WaterMeasurementRange.days30:
-      return l10n.chartRange30Days;
-    case WaterMeasurementRange.days90:
-      return l10n.chartRange90Days;
-    case WaterMeasurementRange.all:
-      return l10n.chartRangeAll;
   }
 }
 

@@ -27,7 +27,7 @@ void main() {
           service: _TestFirestoreService([
             _measurement(
               'newer',
-              DateTime(2026, 1, 2),
+              DateTime.now().subtract(const Duration(hours: 1)),
               25,
               no2: 0.1,
               nh3Nh4: 0.3,
@@ -36,7 +36,7 @@ void main() {
             ),
             _measurement(
               'older',
-              DateTime(2026, 1, 1),
+              DateTime.now().subtract(const Duration(days: 1)),
               20,
               no2: 0.05,
               nh3Nh4: 0.2,
@@ -152,6 +152,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LineChart), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chart uses the same 7 14 30 day ranges as PDF reports', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pl'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Test aquarium',
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            _measurement('m', DateTime.now(), 20),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ostatnie 7 dni'), findsOneWidget);
+    expect(find.text('Ostatnie 14 dni'), findsOneWidget);
+    expect(find.text('Ostatnie 30 dni'), findsOneWidget);
+    expect(find.text('90 dni'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

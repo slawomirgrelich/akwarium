@@ -7,6 +7,7 @@ void main() {
   final measurements = [
     _measurement(now.subtract(const Duration(days: 8))),
     _measurement(now.subtract(const Duration(days: 7))),
+    _measurement(DateTime(now.year, now.month, now.day - 6)),
     _measurement(now.subtract(const Duration(days: 2))),
     _measurement(now),
     _measurement(now.add(const Duration(minutes: 1))),
@@ -19,17 +20,17 @@ void main() {
       now: now,
     );
 
-    expect(filtered, [measurements[1], measurements[2], measurements[3]]);
+    expect(filtered, [measurements[2], measurements[3], measurements[4]]);
   });
 
-  test('all history excludes future measurements', () {
+  test('30-day range excludes future measurements', () {
     final filtered = filterWaterMeasurementsByRange(
       measurements,
-      WaterMeasurementRange.all,
+      WaterMeasurementRange.days30,
       now: now,
     );
 
-    expect(filtered, measurements.take(4));
+    expect(filtered, measurements.take(5));
   });
 }
 
