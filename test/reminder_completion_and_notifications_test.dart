@@ -1,5 +1,6 @@
 import 'package:akwarium/local_reminder_service.dart';
 import 'package:akwarium/models/aquarium_reminder.dart';
+import 'package:akwarium/screens/journal_and_reminders_screen.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/reminder_notification_scheduler.dart';
 import 'package:akwarium/utils/recurrence_interval.dart';
@@ -115,6 +116,74 @@ void main() {
         isProFeature: false,
       ).toMap();
       expect(AquariumReminder.fromMap(oneTimeMap).isRecurring, isFalse);
+    });
+
+    test('legacy false flag does not erase a stored recurrence interval', () {
+      final reminder = AquariumReminder.fromMap({
+        'id': 'legacy-biopad',
+        'tankId': 'tank-1',
+        'title': 'BioPad',
+        'taskType': ReminderTaskType.filterClean.name,
+        'dueDate': DateTime(2026, 11, 30, 10).toIso8601String(),
+        'isRecurring': false,
+        'repeatIntervalDays': 7,
+        'intervalCount': 1,
+        'intervalUnit': RecurrenceUnit.weeks.name,
+      });
+
+      expect(reminder.isRecurring, isTrue);
+      expect(
+        reminder.completed(DateTime(2026, 11, 30, 9)).dueDate,
+        DateTime(2026, 12, 7, 10),
+      );
+    });
+
+    test('completed event carries the next scheduled date for calendar UI', () {
+      final completedAt = DateTime(2026, 11, 30, 9);
+      final reminder = ReminderModel(
+        id: 'weekly',
+        aquariumId: 'tank-1',
+        title: 'Nawozy',
+        intervalDays: 7,
+        intervalCount: 1,
+        intervalUnit: RecurrenceUnit.weeks,
+        nextDueDate: DateTime(2026, 11, 30, 10),
+        isRecurring: true,
+        isCompleted: false,
+        isProFeature: true,
+        taskType: ReminderTaskType.fertilizer.name,
+      ).completed(completedAt);
+      final entry = JournalEntryModel.fromMap({
+        'id': 'completion',
+        'aquariumId': 'tank-1',
+        'timestamp': completedAt.toIso8601String(),
+        'entryType': 'fertilizing',
+        'title': 'Nawozy',
+        'notes': 'Zadanie wykonane',
+        'taskCompleted': true,
+        'scheduledDate': DateTime(2026, 11, 30, 10).toIso8601String(),
+        'nextDueDate': reminder.nextDueDate.toIso8601String(),
+      });
+
+      expect(entry.taskCompleted, isTrue);
+      expect(entry.nextScheduledDate, DateTime(2026, 12, 7, 10));
+    });
+
+    test('calendar hides completed occurrences without hiding active ones', () {
+      expect(
+        calendarReminderOccurrenceVisible(
+          isCompleted: true,
+          occurrenceExists: true,
+        ),
+        isFalse,
+      );
+      expect(
+        calendarReminderOccurrenceVisible(
+          isCompleted: false,
+          occurrenceExists: true,
+        ),
+        isTrue,
+      );
     });
   });
 

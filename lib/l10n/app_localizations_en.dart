@@ -208,6 +208,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateNowAction => 'Update';
 
   @override
+  String get appUpdateDownloading =>
+      'The update is downloading. You can keep using the app.';
+
+  @override
+  String get appUpdateStoreOpened =>
+      'Google Play opened. Continue the update in the store.';
+
+  @override
+  String get appUpdateStartFailed =>
+      'Could not start the update. Check Google Play and try again.';
+
+  @override
   String get helloUser => 'Hello, Slawek! 👋';
 
   @override
@@ -1568,6 +1580,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routineCompleted => 'Completed';
+
+  @override
+  String taskCompletionRecurring(String date) {
+    return 'Completed · next due: $date';
+  }
+
+  @override
+  String get taskCompletedOneTime => 'Task completed.';
+
+  @override
+  String taskCompletedNext(String date) {
+    return 'Task completed. Next due: $date.';
+  }
 
   @override
   String get routineAddAll => 'Add the full plan to Journal and reminders';

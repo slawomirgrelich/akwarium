@@ -20,6 +20,8 @@ typedef UpdateStoreLauncher = Future<bool> Function(Uri uri);
 
 enum AppUpdateSource { play, firestore }
 
+enum AppUpdateStartOutcome { flexibleStarted, storeOpened, failed }
+
 class InstalledAppVersion {
   const InstalledAppVersion({
     required this.versionName,
@@ -331,7 +333,16 @@ class AppUpdateService {
         }
         return;
       }
-      await _startUpdate(candidate);
+      final outcome = await startUpdate(candidate);
+      if (!context.mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final messenger = ScaffoldMessenger.of(context);
+      final message = switch (outcome) {
+        AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
+        AppUpdateStartOutcome.storeOpened => l10n.appUpdateStoreOpened,
+        AppUpdateStartOutcome.failed => l10n.appUpdateStartFailed,
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     } on Object catch (error, stackTrace) {
       debugPrint('App update check failed safely: $error\n$stackTrace');
     }
@@ -518,19 +529,22 @@ class AppUpdateService {
     );
   }
 
-  Future<void> _startUpdate(AppUpdateCandidate candidate) async {
+  Future<AppUpdateStartOutcome> startUpdate(
+    AppUpdateCandidate candidate,
+  ) async {
     final playInfo = candidate.playInfo;
     try {
       if (candidate.forceUpdate && playInfo?.immediateUpdateAllowed == true) {
         final result = await _startImmediateUpdate();
-        if (result == AppUpdateResult.success) return;
+        if (result == AppUpdateResult.success) {
+          return AppUpdateStartOutcome.flexibleStarted;
+        }
       } else if (playInfo?.flexibleUpdateAllowed == true) {
         final result = await _startFlexibleUpdate();
         if (result == AppUpdateResult.success) {
           _listenForFlexibleUpdateCompletion();
-          return;
+          return AppUpdateStartOutcome.flexibleStarted;
         }
-        if (result == AppUpdateResult.userDeniedUpdate) return;
       }
     } on Object catch (error, stackTrace) {
       debugPrint(
@@ -548,7 +562,9 @@ class AppUpdateService {
     final opened = await _launchStore(uri);
     if (!opened) {
       debugPrint('Could not open the Google Play update URL: $uri');
+      return AppUpdateStartOutcome.failed;
     }
+    return AppUpdateStartOutcome.storeOpened;
   }
 
   void _listenForFlexibleUpdateCompletion() {

@@ -232,7 +232,7 @@ class DatabaseService {
         timestamp: performedAt,
         activityType: reminder.taskType.name,
         title: reminder.title,
-        note: 'Przypomnienie wykonane',
+        note: 'Zadanie wykonane',
       ).toFirestore()..addAll({
         'aquariumId': tankId,
         'entryType': switch (reminder.taskType) {
@@ -240,7 +240,11 @@ class DatabaseService {
           ReminderTaskType.fertilizer => 'fertilizing',
           _ => reminder.taskType.name,
         },
-        'notes': 'Przypomnienie wykonane',
+        'notes': 'Zadanie wykonane',
+        'taskCompleted': true,
+        'scheduledDate': Timestamp.fromDate(reminder.dueDate),
+        if (updated.isRecurring)
+          'nextDueDate': Timestamp.fromDate(updated.dueDate),
       }),
     );
     if (reminder.taskType == ReminderTaskType.waterChange) {

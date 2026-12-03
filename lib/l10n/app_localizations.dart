@@ -470,6 +470,24 @@ abstract class AppLocalizations {
   /// **'Aktualizuj'**
   String get updateNowAction;
 
+  /// No description provided for @appUpdateDownloading.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktualizacja jest pobierana. Możesz dalej korzystać z aplikacji.'**
+  String get appUpdateDownloading;
+
+  /// No description provided for @appUpdateStoreOpened.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwarto Google Play. Kontynuuj aktualizację w sklepie.'**
+  String get appUpdateStoreOpened;
+
+  /// No description provided for @appUpdateStartFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.'**
+  String get appUpdateStartFailed;
+
   /// No description provided for @helloUser.
   ///
   /// In pl, this message translates to:
@@ -2903,6 +2921,24 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Wykonane'**
   String get routineCompleted;
+
+  /// No description provided for @taskCompletionRecurring.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykonano · następny termin: {date}'**
+  String taskCompletionRecurring(String date);
+
+  /// No description provided for @taskCompletedOneTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zadanie wykonane.'**
+  String get taskCompletedOneTime;
+
+  /// No description provided for @taskCompletedNext.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zadanie wykonano. Kolejny termin: {date}.'**
+  String taskCompletedNext(String date);
 
   /// No description provided for @routineAddAll.
   ///

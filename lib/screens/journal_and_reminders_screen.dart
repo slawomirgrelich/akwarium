@@ -1475,6 +1475,12 @@ class JournalTimelineCard extends StatelessWidget {
         subtitle: Text(
           [
             '${_journalTypeLabel(l10n, entry.entryType)} · ${_formatDate(entry.timestamp)}',
+            if (entry.taskCompleted)
+              entry.nextScheduledDate == null
+                  ? l10n.taskCompletedOneTime
+                  : l10n.taskCompletionRecurring(
+                      _formatDateTime(entry.nextScheduledDate!),
+                    ),
             if (preparations.isNotEmpty)
               preparations
                   .map(
@@ -1482,7 +1488,8 @@ class JournalTimelineCard extends StatelessWidget {
                         '${item.name}${item.dose == null ? '' : ' · ${_formatDose(item.dose!)} ${item.unit}'}',
                   )
                   .join('  •  '),
-            if (entry.notes.trim().isNotEmpty) entry.notes.trim(),
+            if (entry.notes.trim().isNotEmpty && !entry.taskCompleted)
+              entry.notes.trim(),
           ].join('\n'),
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
@@ -1547,7 +1554,15 @@ class _JournalEntryDetails extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SelectableText(
-            entry.notes.trim().isEmpty ? '-' : entry.notes,
+            entry.taskCompleted
+                ? entry.nextScheduledDate == null
+                    ? l10n.taskCompletedOneTime
+                    : l10n.taskCompletedNext(
+                        _formatDateTime(entry.nextScheduledDate!),
+                      )
+                : entry.notes.trim().isEmpty
+                ? '-'
+                : entry.notes,
             style: Theme.of(context).textTheme.bodyLarge
                 ?.copyWith(height: 1.45),
           ),
@@ -1792,7 +1807,9 @@ class _CalendarTab extends StatelessWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
-        if (selected.isEmpty && selectedEntries.isEmpty)
+        if (selected.isEmpty &&
+            selectedEntries.isEmpty &&
+            selectedMaintenance.isEmpty)
           _JournalEmpty(icon: Icons.event_available, text: l10n.noTasksForDay)
         else ...[
           ...selectedEntries.map(

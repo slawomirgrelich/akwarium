@@ -63,6 +63,9 @@ class JournalEntryModel {
     this.biologicalUnit,
     this.isLocalOnly = false,
     this.preparations = const [],
+    this.taskCompleted = false,
+    this.scheduledDate,
+    this.nextScheduledDate,
   });
 
   final String id;
@@ -83,6 +86,9 @@ class JournalEntryModel {
   final String? biologicalUnit;
   final bool isLocalOnly;
   final List<JournalPreparation> preparations;
+  final bool taskCompleted;
+  final DateTime? scheduledDate;
+  final DateTime? nextScheduledDate;
 
   List<JournalPreparation> get effectivePreparations {
     if (preparations.isNotEmpty) return preparations;
@@ -126,6 +132,9 @@ class JournalEntryModel {
     String? biologicalUnit,
     bool? isLocalOnly,
     List<JournalPreparation>? preparations,
+    bool? taskCompleted,
+    DateTime? scheduledDate,
+    DateTime? nextScheduledDate,
   }) => JournalEntryModel(
     id: id ?? this.id,
     aquariumId: aquariumId ?? this.aquariumId,
@@ -148,6 +157,9 @@ class JournalEntryModel {
     biologicalUnit: biologicalUnit ?? this.biologicalUnit,
     isLocalOnly: isLocalOnly ?? this.isLocalOnly,
     preparations: preparations ?? this.preparations,
+    taskCompleted: taskCompleted ?? this.taskCompleted,
+    scheduledDate: scheduledDate ?? this.scheduledDate,
+    nextScheduledDate: nextScheduledDate ?? this.nextScheduledDate,
   );
 
   Map<String, dynamic> toMap() => {
@@ -172,6 +184,11 @@ class JournalEntryModel {
       'preparations': preparations
           .map((item) => item.toMap())
           .toList(growable: false),
+    if (taskCompleted) 'taskCompleted': true,
+    if (scheduledDate != null)
+      'scheduledDate': Timestamp.fromDate(scheduledDate!),
+    if (nextScheduledDate != null)
+      'nextDueDate': Timestamp.fromDate(nextScheduledDate!),
   };
 
   factory JournalEntryModel.fromFirestore(
@@ -212,6 +229,12 @@ class JournalEntryModel {
                 JournalPreparation.fromMap(Map<String, dynamic>.from(item)),
           )
           .toList(growable: false),
+      taskCompleted:
+          data['taskCompleted'] == true ||
+          _string(data['notes']) == 'Przypomnienie wykonane' ||
+          _string(data['notes']) == 'Zadanie wykonane',
+      scheduledDate: _date(data['scheduledDate']),
+      nextScheduledDate: _date(data['nextDueDate']),
     );
   }
 }
@@ -586,8 +609,11 @@ class AquariumJournalService {
         'timestamp': Timestamp.fromDate(performedAt),
         'entryType': _journalEntryTypeForTask(task.taskType),
         'title': task.title,
-        'notes': 'Zadanie konserwacyjne wykonane',
+        'notes': 'Zadanie wykonane',
         'tags': const ['zadanie'],
+        'taskCompleted': true,
+        'scheduledDate': Timestamp.fromDate(task.nextDueDate),
+        'nextDueDate': Timestamp.fromDate(updated.nextDueDate),
       },
     );
     await batch.commit();
@@ -701,8 +727,12 @@ class AquariumJournalService {
       'timestamp': Timestamp.fromDate(performedAt),
       'entryType': _journalEntryTypeForTask(reminder.taskType),
       'title': reminder.title,
-      'notes': 'Przypomnienie wykonane',
+      'notes': 'Zadanie wykonane',
       'tags': const ['zadanie'],
+      'taskCompleted': true,
+      'scheduledDate': Timestamp.fromDate(reminder.nextDueDate),
+      if (updated.isRecurring)
+        'nextDueDate': Timestamp.fromDate(updated.nextDueDate),
     });
     await batch.commit();
     await FirestoreSyncStatus.recordSuccessfulSync();

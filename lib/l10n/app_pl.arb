@@ -64,6 +64,9 @@
   ,"@appUpdateBuild": {"placeholders": {"build": {"type": "int"}}}
   ,"laterAction": "Później"
   ,"updateNowAction": "Aktualizuj"
+  ,"appUpdateDownloading": "Aktualizacja jest pobierana. Możesz dalej korzystać z aplikacji."
+  ,"appUpdateStoreOpened": "Otwarto Google Play. Kontynuuj aktualizację w sklepie."
+  ,"appUpdateStartFailed": "Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie."
   ,"helloUser": "Cześć, Sławek! 👋"
   ,"noNewNotifications": "Brak nowych powiadomień"
   ,"aquariumStatus": "Status akwarium"
@@ -495,6 +498,11 @@
   ,"routineDayNumber": "Dzień {day}"
   ,"@routineDayNumber": {"placeholders": {"day": {"type": "int"}}}
   ,"routineCompleted": "Wykonane"
+  ,"taskCompletionRecurring": "Wykonano · następny termin: {date}"
+  ,"@taskCompletionRecurring": {"placeholders": {"date": {"type": "String"}}}
+  ,"taskCompletedOneTime": "Zadanie wykonane."
+  ,"taskCompletedNext": "Zadanie wykonano. Kolejny termin: {date}."
+  ,"@taskCompletedNext": {"placeholders": {"date": {"type": "String"}}}
   ,"routineAddAll": "Dodaj cały plan do Dziennika i przypomnień"
   ,"routineAddStepReminder": "Dodaj przypomnienie"
   ,"routineAddStepJournal": "Zapisz w Dzienniku"

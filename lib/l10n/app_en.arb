@@ -64,6 +64,9 @@
   "@appUpdateBuild": {"placeholders": {"build": {"type": "int"}}},
   "laterAction": "Later",
   "updateNowAction": "Update",
+  "appUpdateDownloading": "The update is downloading. You can keep using the app.",
+  "appUpdateStoreOpened": "Google Play opened. Continue the update in the store.",
+  "appUpdateStartFailed": "Could not start the update. Check Google Play and try again.",
   "helloUser": "Hello, Slawek! 👋",
   "noNewNotifications": "No new notifications",
   "aquariumStatus": "Aquarium status",
@@ -495,6 +498,11 @@
   ,"routineDayNumber": "Day {day}"
   ,"@routineDayNumber": {"placeholders": {"day": {"type": "int"}}}
   ,"routineCompleted": "Completed"
+  ,"taskCompletionRecurring": "Completed · next due: {date}"
+  ,"@taskCompletionRecurring": {"placeholders": {"date": {"type": "String"}}}
+  ,"taskCompletedOneTime": "Task completed."
+  ,"taskCompletedNext": "Task completed. Next due: {date}."
+  ,"@taskCompletedNext": {"placeholders": {"date": {"type": "String"}}}
   ,"routineAddAll": "Add the full plan to Journal and reminders"
   ,"routineAddStepReminder": "Add reminder"
   ,"routineAddStepJournal": "Save to Journal"

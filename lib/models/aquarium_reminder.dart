@@ -125,11 +125,13 @@ class AquariumReminder {
     String idFallback = '',
   }) {
     final data = map ?? const <String, dynamic>{};
-    final storedIntervalDays = (data['repeatIntervalDays'] as num?)?.toInt() ??
-        (data['intervalDays'] as num?)?.toInt();
+    final storedRepeatDays =
+        (data['repeatIntervalDays'] as num?)?.toInt();
+    final storedLegacyDays = (data['intervalDays'] as num?)?.toInt();
+    final storedIntervalDays = storedRepeatDays ?? storedLegacyDays;
     final explicitRecurring = data['isRecurring'];
     final isRecurring = explicitRecurring is bool
-        ? explicitRecurring
+        ? explicitRecurring || storedRepeatDays != null
         : storedIntervalDays != null;
     final legacyInterval = recurrenceFromLegacyDays(
       storedIntervalDays ?? 1,

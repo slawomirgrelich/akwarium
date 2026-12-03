@@ -231,6 +231,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test(
+    'explicit update request opens store after Play flow is denied',
+    () async {
+      Uri? opened;
+      final service = AppUpdateService(
+        isSupported: () => true,
+        startFlexibleUpdate: () async => AppUpdateResult.userDeniedUpdate,
+        launchStore: (uri) async {
+          opened = uri;
+          return true;
+        },
+      );
+      final candidate = AppUpdateCandidate(
+        buildNumber: 32,
+        versionName: '1.0.4',
+        changelog: '',
+        forceUpdate: false,
+        source: AppUpdateSource.play,
+        playInfo: _availableUpdate(build: 32),
+      );
+
+      final outcome = await service.startUpdate(candidate);
+
+      expect(outcome, AppUpdateStartOutcome.storeOpened);
+      expect(opened.toString(), contains('play.google.com'));
+    },
+  );
+
   group('ReviewPromptService', () {
     test('requires five actions and three days since first use', () {
       final now = DateTime(2026, 1, 10);

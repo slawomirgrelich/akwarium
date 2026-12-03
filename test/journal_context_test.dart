@@ -70,4 +70,40 @@ void main() {
     await tester.pump();
     expect(opened, 1);
   });
+
+  testWidgets('completed recurring task shows its next date in the timeline', (
+    tester,
+  ) async {
+    final entry = JournalEntryModel(
+      id: 'completion',
+      aquariumId: 'tank',
+      timestamp: DateTime(2026, 11, 30, 10),
+      entryType: JournalEntryType.fertilizing,
+      title: 'Nawozy',
+      notes: 'Przypomnienie wykonane',
+      taskCompleted: true,
+      scheduledDate: DateTime(2026, 11, 30, 10),
+      nextScheduledDate: DateTime(2026, 12, 7, 10),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: JournalTimelineCard(
+            entry: entry,
+            onOpen: () {},
+            onDelete: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Wykonano · następny termin:'), findsOneWidget);
+    expect(find.textContaining('07.12.2026 · 10:00'), findsOneWidget);
+    expect(find.textContaining('Przypomnienie wykonane'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

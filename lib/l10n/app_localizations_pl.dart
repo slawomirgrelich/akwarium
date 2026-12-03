@@ -207,6 +207,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get updateNowAction => 'Aktualizuj';
 
   @override
+  String get appUpdateDownloading =>
+      'Aktualizacja jest pobierana. Możesz dalej korzystać z aplikacji.';
+
+  @override
+  String get appUpdateStoreOpened =>
+      'Otwarto Google Play. Kontynuuj aktualizację w sklepie.';
+
+  @override
+  String get appUpdateStartFailed =>
+      'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.';
+
+  @override
   String get helloUser => 'Cześć, Sławek! 👋';
 
   @override
@@ -1576,6 +1588,19 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get routineCompleted => 'Wykonane';
+
+  @override
+  String taskCompletionRecurring(String date) {
+    return 'Wykonano · następny termin: $date';
+  }
+
+  @override
+  String get taskCompletedOneTime => 'Zadanie wykonane.';
+
+  @override
+  String taskCompletedNext(String date) {
+    return 'Zadanie wykonano. Kolejny termin: $date.';
+  }
 
   @override
   String get routineAddAll => 'Dodaj cały plan do Dziennika i przypomnień';
