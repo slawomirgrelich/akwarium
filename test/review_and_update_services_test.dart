@@ -29,6 +29,106 @@ void main() {
     });
   });
 
+  testWidgets('failed Play and Firestore checks do not start the cooldown', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async => throw StateError('Play unavailable'),
+      loadRemoteConfig: () async => throw StateError('Firestore unavailable'),
+    );
+    AppUpdateCheckResult? result;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                result = await service.checkAndPrompt(
+                  context,
+                  forceCheck: true,
+                  showFeedback: true,
+                );
+              },
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(result?.state, AppUpdateCheckState.failed);
+    expect(result?.play.state, AppUpdateSourceState.failed);
+    expect(result?.firestore.state, AppUpdateSourceState.failed);
+    expect(result?.hasSuccessfulSource, isFalse);
+    expect(preferences.containsKey(AppUpdateService.lastCheckKey), isFalse);
+    expect(
+      find.text('Nie udało się sprawdzić aktualizacji. Spróbuj ponownie.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('manual check bypasses cooldown and reports up to date', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 6, 1);
+    SharedPreferences.setMockInitialValues({
+      AppUpdateService.lastCheckKey: now.millisecondsSinceEpoch,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    var playChecks = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      now: () => now,
+      isSupported: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async {
+        playChecks++;
+        return _availableUpdate(build: 23);
+      },
+      loadRemoteConfig: () async => null,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.checkAndPrompt(
+                context,
+                forceCheck: true,
+                showFeedback: true,
+              ),
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(playChecks, 1);
+    expect(find.text('Masz zainstalowaną najnowszą wersję.'), findsOneWidget);
+  });
+
   group('AppUpdateService version selection', () {
     const installed = InstalledAppVersion(
       versionName: '1.0.2',
@@ -259,6 +359,213 @@ void main() {
     },
   );
 
+  test('store launcher exception is returned as a failed update', () async {
+    final service = AppUpdateService(
+      isSupported: () => true,
+      launchStore: (_) async => throw StateError('store unavailable'),
+    );
+    final candidate = AppUpdateCandidate(
+      buildNumber: 32,
+      versionName: '1.0.4',
+      changelog: '',
+      forceUpdate: false,
+      source: AppUpdateSource.firestore,
+    );
+
+    expect(await service.startUpdate(candidate), AppUpdateStartOutcome.failed);
+  });
+
+  test(
+    'download completion exception is returned as a failed update',
+    () async {
+      final service = AppUpdateService(
+        isSupported: () => true,
+        completeFlexibleUpdate: () async =>
+            throw StateError('completion unavailable'),
+      );
+      final candidate = AppUpdateCandidate(
+        buildNumber: 32,
+        versionName: '1.0.4',
+        changelog: '',
+        forceUpdate: false,
+        source: AppUpdateSource.play,
+        playInfo: _availableUpdate(
+          build: 32,
+          installStatus: InstallStatus.downloaded,
+        ),
+      );
+
+      expect(
+        await service.startUpdate(candidate),
+        AppUpdateStartOutcome.failed,
+      );
+    },
+  );
+
+  testWidgets('forced downloaded update retries its blocked completion', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var completionAttempts = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async =>
+          _availableUpdate(build: 24, installStatus: InstallStatus.downloaded),
+      loadRemoteConfig: () async => const AppUpdateConfig(
+        latestVersionCode: 24,
+        latestVersionName: '1.0.3',
+        forceUpdate: true,
+      ),
+      completeFlexibleUpdate: () async {
+        completionAttempts++;
+        if (completionAttempts == 1) {
+          throw StateError('completion unavailable');
+        }
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.checkAndPrompt(context),
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+
+    await tester.tap(find.text('Spróbuj ponownie'));
+    await tester.pumpAndSettle();
+
+    expect(completionAttempts, 2);
+    expect(find.text('Wymagana aktualizacja'), findsNothing);
+  });
+
+  testWidgets('forced update remains blocking until store opens', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var launchAttempts = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async => _availableUpdate(build: 23),
+      loadRemoteConfig: () async => const AppUpdateConfig(
+        latestVersionCode: 24,
+        latestVersionName: '1.0.3',
+        forceUpdate: true,
+      ),
+      launchStore: (_) async {
+        launchAttempts++;
+        return launchAttempts > 1;
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.checkAndPrompt(context),
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aktualizuj'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+    expect(
+      find.text(
+        'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+
+    await tester.tap(find.text('Spróbuj ponownie'));
+    await tester.pumpAndSettle();
+
+    expect(launchAttempts, 2);
+    expect(find.text('Wymagana aktualizacja'), findsNothing);
+  });
+
+  testWidgets('resume completes a previously downloaded flexible update', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var completions = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      updateStatus: const Stream.empty(),
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async =>
+          _availableUpdate(build: 24, installStatus: InstallStatus.downloaded),
+      loadRemoteConfig: () async => null,
+      startFlexibleUpdate: () async => AppUpdateResult.success,
+      completeFlexibleUpdate: () async => completions++,
+    );
+    final pending = AppUpdateCandidate(
+      buildNumber: 24,
+      versionName: '',
+      changelog: '',
+      forceUpdate: false,
+      source: AppUpdateSource.play,
+      playInfo: _availableUpdate(build: 24),
+    );
+    expect(
+      await service.startUpdate(pending),
+      AppUpdateStartOutcome.flexibleStarted,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.handleAppResumed(context),
+              child: const Text('Resume'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+
+    expect(completions, 1);
+  });
+
   group('ReviewPromptService', () {
     test('requires five actions and three days since first use', () {
       final now = DateTime(2026, 1, 10);
@@ -381,14 +688,17 @@ void main() {
   });
 }
 
-AppUpdateInfo _availableUpdate({required int build}) => AppUpdateInfo(
+AppUpdateInfo _availableUpdate({
+  required int build,
+  InstallStatus installStatus = InstallStatus.pending,
+}) => AppUpdateInfo(
   updateAvailability: UpdateAvailability.updateAvailable,
   immediateUpdateAllowed: false,
   immediateAllowedPreconditions: const [],
   flexibleUpdateAllowed: true,
   flexibleAllowedPreconditions: const [],
   availableVersionCode: build,
-  installStatus: InstallStatus.pending,
+  installStatus: installStatus,
   packageName: AppUpdateService.appPackageName,
   clientVersionStalenessDays: 0,
   updatePriority: 0,

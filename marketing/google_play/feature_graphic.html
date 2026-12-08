@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akwarysta PRO - feature graphic</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    html, body { width: 1024px; height: 500px; }
+    body {
+      background: #0f172a;
+    }
+    .feature {
+      position: relative;
+      width: 1024px;
+      height: 500px;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(6, 24, 31, 0.90) 0%, rgba(6, 24, 31, 0.72) 48%, rgba(6, 24, 31, 0.14) 76%, rgba(6, 24, 31, 0.04) 100%),
+        url("../assets/aquarium_photo.jpg") center 58% / cover no-repeat;
+    }
+    .copy {
+      position: absolute;
+      left: 58px;
+      top: 82px;
+      width: 520px;
+      z-index: 4;
+    }
+    .brand-lockup { margin-bottom: 35px; }
+    .brand-lockup .brand-mark { width: 74px; height: 74px; }
+    .brand-name { font-size: 31px; line-height: 0.92; }
+    h1 {
+      margin: 0;
+      max-width: 520px;
+      font-size: 52px;
+      line-height: 1.02;
+      letter-spacing: -2.7px;
+      font-weight: 900;
+    }
+    h1 span {
+      display: block;
+      color: #67e8f9;
+    }
+    .phone {
+      position: absolute;
+      z-index: 3;
+      right: 82px;
+      top: 35px;
+      width: 304px;
+      height: 500px;
+      border-width: 9px;
+      border-radius: 46px;
+      transform: rotate(1.5deg);
+    }
+    .phone-screen { border-radius: 36px; background: #0f172a; }
+    .screen-header {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 17px 20px 10px;
+      font-size: 17px;
+      font-weight: 850;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 18px 16px 0;
+    }
+    .mini-card {
+      height: 112px;
+      border: 1px solid rgba(103, 232, 249, 0.16);
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.82);
+      padding: 14px;
+    }
+    .mini-card.water { grid-column: 1 / -1; height: 98px; }
+    .mini-label { color: #94a3b8; font-size: 13px; font-weight: 800; }
+    .mini-value { margin-top: 12px; font-size: 25px; font-weight: 900; }
+    .mini-card.water .mini-value { color: #67e8f9; font-size: 23px; }
+  </style>
+</head>
+<body>
+  <main class="feature">
+    <section class="copy">
+      <div class="brand-lockup">
+        <div class="brand-mark">
+          <img class="brand-logo" src="../assets/nowe_logo.png" alt="Ikona Akwarysta PRO">
+        </div>
+        <div class="brand-name">Akwarysta<br>PRO</div>
+      </div>
+      <h1>Zdrowe akwarium <span>w jednym miejscu</span></h1>
+    </section>
+
+    <div class="phone" aria-label="Mockup aplikacji Akwarysta PRO">
+      <div class="phone-screen">
+        <div class="screen-header">
+          <span>Status akwarium</span>
+          <span style="color:#67e8f9">•••</span>
+        </div>
+        <div class="status-grid">
+          <div class="mini-card water">
+            <div class="mini-label">Podmiana wody</div>
+            <div class="mini-value">Podmiana za 2 dni</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">pH</div>
+            <div class="mini-value" style="color:#67e8f9">6.5</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">NO3</div>
+            <div class="mini-value" style="color:#67e8f9">25</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">PO4</div>
+            <div class="mini-value" style="color:#67e8f9">1.0</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">Temperatura</div>
+            <div class="mini-value" style="color:#67e8f9">26°C</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

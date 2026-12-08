@@ -6,7 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'models/aquarium_firestore_model.dart' as firestore_models;
 import 'models/aquarium_model.dart';
 import 'models/water_parameter_config.dart';
 import 'models/species_models.dart';
@@ -17,6 +16,7 @@ import 'screens/species_atlas_screen.dart';
 import 'screens/tank_stocking_screen.dart';
 import 'screens/tank_photo_journal_screen.dart';
 import 'screens/community_screen.dart';
+import 'screens/water_parameters_chart_screen.dart';
 import 'services/firestore_service.dart';
 import 'services/experience_mode_controller.dart';
 import 'services/pro_access_service.dart';
@@ -26,6 +26,7 @@ import 'widgets/water_parameter_config_dialog.dart';
 import 'widgets/species_autocomplete_field.dart';
 import 'utils/localized_labels.dart';
 import 'utils/species_search.dart';
+import 'utils/aquarium_model_conversion.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -585,7 +586,7 @@ class _ManagementTabView extends StatelessWidget {
   }
 }
 
-enum _AquariumCardAction { edit, share, report, delete }
+enum _AquariumCardAction { edit, share, trends, report, delete }
 
 class _TankProfileStrip extends StatelessWidget {
   const _TankProfileStrip({
@@ -690,13 +691,24 @@ class _TankProfileStrip extends StatelessWidget {
         );
       case _AquariumCardAction.share:
         await _shareAquarium(context, aquarium: aquarium, l10n: l10n);
+      case _AquariumCardAction.trends:
+        provider.selectAquarium(aquarium.id);
+        if (!context.mounted) return;
+        Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => WaterParametersChartScreen(
+              aquarium: aquariumModelFromProfile(aquarium),
+            ),
+          ),
+        );
       case _AquariumCardAction.report:
         if (!context.mounted) return;
         Navigator.push<void>(
           context,
           MaterialPageRoute(
             builder: (_) => AquariumDetailsScreen(
-              aquarium: _toFirestoreModel(aquarium),
+              aquarium: aquariumModelFromProfile(aquarium),
               openReportOnLaunch: true,
             ),
           ),
@@ -766,20 +778,6 @@ class _TankProfileStrip extends StatelessWidget {
     }
   }
 
-  firestore_models.AquariumModel _toFirestoreModel(AquariumProfile aquarium) =>
-      firestore_models.AquariumModel(
-        id: aquarium.id,
-        name: aquarium.name,
-        capacityLiters: aquarium.volumeNetLiters,
-        setupDate: aquarium.setupDate,
-        type: aquarium.type.name,
-        lengthCm: aquarium.lengthCm,
-        widthCm: aquarium.widthCm,
-        heightCm: aquarium.heightCm,
-        isArchived: aquarium.isArchived,
-        waterParameterConfig: aquarium.waterParameterConfig,
-        endDate: aquarium.endDate,
-      );
 }
 
 class _AquariumProfileCard extends StatelessWidget {
@@ -902,6 +900,11 @@ class _AquariumProfileCard extends StatelessWidget {
                           value: _AquariumCardAction.share,
                           icon: Icons.ios_share_outlined,
                           label: l10n.shareLink,
+                        ),
+                        _menuItem(
+                          value: _AquariumCardAction.trends,
+                          icon: Icons.show_chart_outlined,
+                          label: l10n.chartTrendsShort,
                         ),
                         _menuItem(
                           value: _AquariumCardAction.report,

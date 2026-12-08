@@ -9,6 +9,7 @@ import 'models/aquarium_model.dart';
 import 'l10n/app_localizations.dart';
 import 'utils/localized_labels.dart';
 import 'utils/recurrence_interval.dart';
+import 'utils/recurrence_format.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -651,11 +652,9 @@ class _AddTaskModalState extends State<AddTaskModal> {
                             .map(
                               (unit) => DropdownMenuItem(
                                 value: unit,
-                                child: Text(switch (unit) {
-                                  RecurrenceUnit.days => l10n.daysUnitShort,
-                                  RecurrenceUnit.weeks => l10n.weeksUnit,
-                                  RecurrenceUnit.months => l10n.monthsUnit,
-                                }),
+                                child: Text(
+                                  formatRecurrenceUnit(l10n, 2, unit),
+                                ),
                               ),
                             )
                             .toList(growable: false),

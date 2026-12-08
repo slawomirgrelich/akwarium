@@ -67,6 +67,12 @@
   "appUpdateDownloading": "The update is downloading. You can keep using the app.",
   "appUpdateStoreOpened": "Google Play opened. Continue the update in the store.",
   "appUpdateStartFailed": "Could not start the update. Check Google Play and try again.",
+  "appUpdateCheckAction": "Check for updates",
+  "appUpdateCheckSubtitle": "Verify that you are using the latest version",
+  "appUpdateLatest": "You already have the latest version.",
+  "appUpdateCheckFailed": "Could not check for updates. Try again.",
+  "appUpdateUnsupported": "In-app updates are available on Android.",
+  "appUpdateCheckInProgress": "An update check is already in progress.",
   "helloUser": "Hello, Slawek! 👋",
   "noNewNotifications": "No new notifications",
   "aquariumStatus": "Aquarium status",
@@ -427,8 +433,18 @@
   ,"exactAlarmPermissionStatus": "Exact alarms"
   ,"deviceTimezone": "Device timezone"
   ,"pendingNotificationsCount": "Scheduled notifications"
+  ,"enableNotifications": "Allow notifications"
+  ,"openSystemNotificationSettings": "System settings"
   ,"enableExactAlarms": "Enable exact alarms"
   ,"sendTestNotification": "Send test"
+  ,"notificationPermissionDenied": "Notification permission is disabled. Enable it in system settings."
+  ,"notificationPermissionGranted": "Notification permission was granted."
+  ,"exactAlarmPermissionDenied": "Exact alarms are still disabled. Notifications may be delayed."
+  ,"notificationTestScheduled": "The test notification was scheduled for a few seconds from now."
+  ,"notificationRemindersRestored": "Restored {count} notifications."
+  ,"@notificationRemindersRestored": {"placeholders": {"count": {"type": "int"}}}
+  ,"notificationRemindersRestoreFailed": "Not all scheduled notifications could be restored."
+  ,"notificationSettingsOpenFailed": "Could not open system settings."
   ,"diagnosticActive": "Enabled"
   ,"diagnosticInactive": "Disabled"
   ,"taskReminders": "Task reminders"
@@ -459,7 +475,7 @@
   ,"taskName": "Task name"
   ,"reminderTaskPreset": "Task type"
   ,"reminderCustomNameRequired": "Enter a name for the custom task."
-  ,"reminderInvalidInterval": "Enter a repeat interval of at least one day."
+  ,"reminderInvalidInterval": "Enter a whole-number repeat interval greater than zero."
   ,"dueDate": "Due date"
   ,"repeatCyclically": "Repeat cyclically"
   ,"autoScheduleNextDate": "Automatically schedule next date"
@@ -767,7 +783,7 @@
   ,"repeatEveryDays": "Repeat every (days)"
   ,"daysProFeature": "days · PRO feature"
   ,"daysUnit": "days"
-  ,"enterPositiveDays": "Enter a number of days greater than zero."
+  ,"enterPositiveDays": "Enter a whole number greater than zero."
   ,"everyDays": "Every {days} days"
   ,"@everyDays": {"placeholders": {"days": {"type": "int"}}}
   ,"reminderTaskWaterChange": "Water change"
@@ -789,6 +805,8 @@
   ,"localNotificationScheduleFailed": "Could not schedule the notification."
   ,"chartHistoryTitle": "Water parameter history"
   ,"chartTrendsTitle": "Water parameter trends"
+  ,"chartTrendsShort": "Charts"
+  ,"chartTrendsDescription": "Review the history and trends of all saved measurements."
   ,"chartAddMeasurement": "Add measurement"
   ,"chartLoadError": "Could not load measurements. Please try again."
   ,"chartSaveError": "Could not save the measurement: {error}"
@@ -1397,6 +1415,12 @@
   ,"daysUnitShort": "days"
   ,"weeksUnit": "weeks"
   ,"monthsUnit": "months"
+  ,"recurrenceDayUnit": "{count, plural, =1{day} other{days}}"
+  ,"@recurrenceDayUnit": {"placeholders": {"count": {"type": "int"}}}
+  ,"recurrenceWeekUnit": "{count, plural, =1{week} other{weeks}}"
+  ,"@recurrenceWeekUnit": {"placeholders": {"count": {"type": "int"}}}
+  ,"recurrenceMonthUnit": "{count, plural, =1{month} other{months}}"
+  ,"@recurrenceMonthUnit": {"placeholders": {"count": {"type": "int"}}}
   ,"intervalUnitLabel": "Unit"
   ,"savedNetCapacityLabel": "Saved net capacity"
   ,"useSavedNetCapacity": "Use saved capacity"

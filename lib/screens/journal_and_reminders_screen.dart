@@ -19,6 +19,7 @@ import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
 import '../services/maintenance_reminder_scheduler.dart';
 import '../utils/recurrence_interval.dart';
+import '../utils/recurrence_format.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/ai_diagnostic_cases_section.dart';
@@ -1077,21 +1078,20 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     }
   }
 
-  Future<void> _scheduleDashboardReminder(
+  Future<NotificationScheduleResult> _scheduleDashboardReminder(
     AquariumReminder reminder,
     AppLocalizations l10n,
-  ) {
-    final now = DateTime.now();
-    return LocalReminderService.instance.schedule(
+  ) async {
+    final result = await LocalReminderService.instance.schedule(
       ScheduledReminder(
         id: reminder.notificationId(),
         title: reminder.title,
         body: l10n.scheduledAquariumTaskNotification,
-        date: reminder.dueDate.isAfter(now)
-            ? reminder.dueDate
-            : now.add(const Duration(minutes: 1)),
+        date: reminder.dueDate,
       ),
     );
+    _showNotificationScheduleResult(result);
+    return result;
   }
 
   Future<void> _openReminderForm(
@@ -1301,23 +1301,38 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     }
   }
 
-  Future<void> _scheduleReminder(
+  Future<NotificationScheduleResult> _scheduleReminder(
     AppLocalizations l10n,
     ReminderModel reminder,
-  ) {
-    return LocalReminderService.instance.schedule(
+  ) async {
+    final result = await LocalReminderService.instance.schedule(
       ScheduledReminder(
         id: reminder.notificationId(),
         title: reminder.title,
         body: reminder.isRecurring
-            ? reminder.repeatCount == 1 &&
-                      reminder.intervalUnit == RecurrenceUnit.days
-                  ? l10n.dailyRecurrence
-                  : '${l10n.repeatEveryLabel} ${reminder.repeatCount} '
-                        '${_intervalUnitLabel(l10n, reminder.intervalUnit)}'
+            ? formatRecurrenceInterval(
+                l10n,
+                reminder.repeatCount,
+                reminder.intervalUnit,
+              )
             : l10n.scheduledAquariumTaskNotification,
         date: reminder.nextDueDate,
       ),
+    );
+    _showNotificationScheduleResult(result);
+    return result;
+  }
+
+  void _showNotificationScheduleResult(NotificationScheduleResult result) {
+    if (!mounted ||
+        result == NotificationScheduleResult.scheduled ||
+        result == NotificationScheduleResult.disabled) {
+      return;
+    }
+    _showMessage(
+      context,
+      AppLocalizations.of(context)!.localNotificationScheduleFailed,
+      error: true,
     );
   }
 
@@ -1993,8 +2008,11 @@ class _CalendarMaintenanceTile extends StatelessWidget {
         leading: const Icon(Icons.filter_alt_outlined),
         title: Text(task.title),
         subtitle: Text(
-          '${l10n.repeatEveryLabel} ${task.repeatCount} '
-          '${_intervalUnitLabel(l10n, task.intervalUnit)}',
+          formatRecurrenceInterval(
+            l10n,
+            task.repeatCount,
+            task.intervalUnit,
+          ),
         ),
         trailing: TextButton(
           onPressed: canComplete ? onComplete : null,
@@ -2060,7 +2078,8 @@ class _ReminderTile extends StatelessWidget {
         ),
         title: Text(reminder.title),
         subtitle: Text(
-          '${_formatDate(reminder.nextDueDate)}${reminder.isRecurring ? ' · ${l10n.repeatEveryLabel} ${reminder.repeatCount} ${_intervalUnitLabel(l10n, reminder.intervalUnit)}' : ''}',
+          '${_formatDate(reminder.nextDueDate)}'
+          '${reminder.isRecurring ? ' · ${formatRecurrenceInterval(l10n, reminder.repeatCount, reminder.intervalUnit)}' : ''}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2128,9 +2147,11 @@ class _DashboardReminderTile extends StatelessWidget {
           '${_formatDate(reminder.dueDate)} · '
           '${repeatCount == null
               ? l10n.oneTime
-              : repeatCount == 1 && reminder.intervalUnit == RecurrenceUnit.days
-              ? l10n.dailyRecurrence
-              : '${l10n.repeatEveryLabel} $repeatCount ${_intervalUnitLabel(l10n, reminder.intervalUnit)}'}',
+              : formatRecurrenceInterval(
+                  l10n,
+                  repeatCount,
+                  reminder.intervalUnit,
+                )}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2906,7 +2927,9 @@ class _ReminderFormDialogState extends State<_ReminderFormDialog> {
                           .map(
                             (unit) => DropdownMenuItem(
                               value: unit,
-                              child: Text(_intervalUnitLabel(l10n, unit)),
+                              child: Text(
+                                formatRecurrenceUnit(l10n, 2, unit),
+                              ),
                             ),
                           )
                           .toList(growable: false),
@@ -3032,13 +3055,6 @@ ReminderTaskType _reminderTaskType(_ReminderTaskPreset preset) =>
     };
 
 enum _ReminderTaskPreset { waterChange, filter, waterTest, fertilizer, custom }
-
-String _intervalUnitLabel(AppLocalizations l10n, RecurrenceUnit unit) =>
-    switch (unit) {
-      RecurrenceUnit.days => l10n.daysUnitShort,
-      RecurrenceUnit.weeks => l10n.weeksUnit,
-      RecurrenceUnit.months => l10n.monthsUnit,
-    };
 
 class _JournalEmpty extends StatelessWidget {
   const _JournalEmpty({required this.icon, required this.text});

@@ -46,11 +46,17 @@ void main() {
       find.widgetWithText(TextFormField, 'Chlorine'),
       '0.05',
     );
+    await tester.enterText(find.widgetWithText(TextFormField, 'K'), '12.5');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Mg'), '8.2');
+    await tester.enterText(find.widgetWithText(TextFormField, 'TDS'), '185');
     await tester.ensureVisible(find.text('Save measurement'));
     await tester.tap(find.text('Save measurement'));
     await tester.pumpAndSettle();
 
     expect(provider.waterTests.single.chlorine, 0.05);
+    expect(provider.waterTests.single.tds, 185);
+    expect(provider.waterTests.single.k, 12.5);
+    expect(provider.waterTests.single.mg, 8.2);
   });
 
   testWidgets('no-tests aquarium shows a disabled-tests empty state', (

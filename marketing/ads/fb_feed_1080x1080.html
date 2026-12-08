@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akwarysta PRO - Facebook feed</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    html, body { width: 1080px; height: 1080px; }
+    body { background: #071a22; }
+    .ad {
+      position: relative;
+      width: 1080px;
+      height: 1080px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(6,24,31,0.78) 0%, rgba(6,24,31,0.08) 44%, rgba(6,24,31,0.82) 100%),
+        url("../assets/aquarium_photo.jpg") center 58% / cover no-repeat;
+    }
+    h1 {
+      position: absolute;
+      z-index: 3;
+      left: 72px;
+      top: 58px;
+      width: 936px;
+      margin: 0;
+      font-size: 86px;
+      line-height: 0.98;
+      letter-spacing: -4.5px;
+      font-weight: 900;
+      text-shadow: 0 8px 26px rgba(0,0,0,0.28);
+    }
+    h1 span { color: #67e8f9; }
+    .result-card {
+      position: absolute;
+      z-index: 4;
+      left: 72px;
+      bottom: 138px;
+      width: 530px;
+      min-height: 206px;
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      align-items: center;
+      gap: 20px;
+      padding: 24px;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 24px;
+      background: rgba(10, 34, 42, 0.72);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(3, 12, 16, 0.24);
+    }
+    .result-mark {
+      width: 76px;
+      height: 76px;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      background: #dff8f2;
+      color: #0d9488;
+      font-size: 38px;
+      font-weight: 900;
+    }
+    .result-card small { color: #cbd5e1; font-size: 17px; font-weight: 800; }
+    .result-card strong { display: block; margin-top: 7px; font-size: 34px; line-height: 1.05; }
+    .footer {
+      position: absolute;
+      z-index: 5;
+      left: 72px;
+      right: 72px;
+      bottom: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-lockup { gap: 12px; }
+    .brand-lockup .brand-mark { width: 62px; height: 62px; }
+    .brand-name { font-size: 19px; }
+    .cta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 58px;
+      padding: 0 18px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      background: rgba(7,26,34,0.74);
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 850;
+    }
+    .play {
+      width: 0;
+      height: 0;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+      border-left: 13px solid #67e8f9;
+    }
+  </style>
+</head>
+<body>
+  <main class="ad">
+    <h1>Znowu glony?<br><span>Sprawdź co to w 5 sekund.</span></h1>
+    <section class="result-card" aria-label="Wynik diagnozy">
+      <div class="result-mark">i</div>
+      <div>
+        <small>Wynik skanera AI</small>
+        <strong>Glony nitkowate</strong>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="brand-lockup">
+        <div class="brand-mark">
+          <img class="brand-logo" src="../assets/nowe_logo.png" alt="Ikona Akwarysta PRO">
+        </div>
+        <div class="brand-name">Akwarysta<br>PRO</div>
+      </div>
+      <div class="cta"><span class="play"></span>Pobierz w Google Play</div>
+    </footer>
+  </main>
+</body>
+</html>

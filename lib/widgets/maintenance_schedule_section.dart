@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../local_reminder_service.dart';
 import '../services/aquarium_journal_service.dart';
 import '../services/maintenance_reminder_scheduler.dart';
 import '../utils/recurrence_interval.dart';
+import '../utils/recurrence_format.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -133,10 +135,17 @@ class _MaintenanceScheduleSectionState
     if (task == null || !mounted) return;
     try {
       final savedTask = await _service.saveMaintenanceTask(task);
-      await _notificationScheduler.scheduleTask(
+      final result = await _notificationScheduler.scheduleTask(
         savedTask,
         notificationBody: l10n.scheduledAquariumTaskNotification,
       );
+      if (mounted &&
+          (result == NotificationScheduleResult.permissionDenied ||
+              result == NotificationScheduleResult.failed)) {
+        context.showAppSnackBar(
+          SnackBar(content: Text(l10n.localNotificationScheduleFailed)),
+        );
+      }
     } on Object catch (error) {
       if (mounted) {
         context.showAppSnackBar(
@@ -160,13 +169,20 @@ class _MaintenanceScheduleSectionState
         task,
         completedAt: performedAt,
       );
-      await _notificationScheduler.scheduleTask(
+      final result = await _notificationScheduler.scheduleTask(
         updated,
         notificationBody: l10n.scheduledAquariumTaskNotification,
       );
       if (mounted) {
         context.showAppSnackBar(
-          SnackBar(content: Text(l10n.maintenanceTaskCompleted(task.title))),
+          SnackBar(
+            content: Text(
+              result == NotificationScheduleResult.permissionDenied ||
+                      result == NotificationScheduleResult.failed
+                  ? l10n.localNotificationScheduleFailed
+                  : l10n.maintenanceTaskCompleted(task.title),
+            ),
+          ),
         );
       }
     } on Object catch (error) {
@@ -367,11 +383,11 @@ class _MaintenanceTaskTile extends StatelessWidget {
         : dueToday
         ? l10n.forToday
         : l10n.taskDueInDays(daysRemaining);
-    final frequency =
-        task.repeatCount == 1 && task.intervalUnit == RecurrenceUnit.days
-        ? l10n.dailyRecurrence
-        : '${l10n.repeatEveryLabel} ${task.repeatCount} '
-              '${_intervalUnitLabel(l10n, task.intervalUnit)}';
+    final frequency = formatRecurrenceInterval(
+      l10n,
+      task.repeatCount,
+      task.intervalUnit,
+    );
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -536,7 +552,9 @@ class _MaintenanceTaskDialogState extends State<_MaintenanceTaskDialog> {
                             .map(
                               (unit) => DropdownMenuItem(
                                 value: unit,
-                                child: Text(_intervalUnitLabel(l10n, unit)),
+                                child: Text(
+                                  formatRecurrenceUnit(l10n, 2, unit),
+                                ),
                               ),
                             )
                             .toList(growable: false),
@@ -643,13 +661,6 @@ String _maintenanceTaskLabel(AppLocalizations l10n, String taskType) =>
       'fertilizing' => l10n.maintenanceTaskFertilizing,
       'quickCheck' => l10n.maintenanceTaskQuickCheck,
       _ => l10n.maintenanceTaskCustom,
-    };
-
-String _intervalUnitLabel(AppLocalizations l10n, RecurrenceUnit unit) =>
-    switch (unit) {
-      RecurrenceUnit.days => l10n.daysUnitShort,
-      RecurrenceUnit.weeks => l10n.weeksUnit,
-      RecurrenceUnit.months => l10n.monthsUnit,
     };
 
 IconData _taskIcon(String taskType) => switch (taskType) {

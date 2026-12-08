@@ -32,6 +32,7 @@ import 'models/water_parameter_config.dart';
 import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
+import 'utils/aquarium_model_conversion.dart';
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/calculators_screen.dart';
@@ -48,6 +49,7 @@ import 'screens/water_change_simulator_screen.dart';
 import 'screens/vacation_mode_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/species_atlas_screen.dart';
+import 'screens/water_parameters_chart_screen.dart';
 import 'services/auth_service.dart';
 import 'services/admin_service.dart';
 import 'services/firestore_service.dart';
@@ -65,7 +67,6 @@ import 'services/module_visibility_controller.dart';
 import 'services/ticket_service.dart';
 import 'services/user_activity_service.dart';
 import 'theme/app_theme.dart';
-import 'water_parameters_chart.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/firestore_reminders_widget.dart';
@@ -89,7 +90,10 @@ Future<void> main() async {
 
   unawaited(
     bootstrap
-        .then((_) => LocalReminderService.instance.initialize())
+        .then((_) async {
+          await LocalReminderService.instance.initialize();
+          await LocalReminderService.instance.reconcile();
+        })
         .timeout(const Duration(seconds: 12))
         .catchError((Object error, StackTrace stackTrace) {
           debugPrint('Background reminder initialization failed: $error');
@@ -500,12 +504,13 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(ReviewPromptService.instance.initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -515,8 +520,21 @@ class _MainShellState extends State<MainShell> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(LocalReminderService.instance.reconcile());
+      unawaited(AppUpdateService.instance.handleAppResumed(context));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final page = switch (_currentIndex) {
       0 => const DashboardPage(),
       1 => const JournalAndRemindersScreen(),
@@ -540,48 +558,152 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color:
-                Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-                const Color(0xFF1E293B),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 8,
-                offset: const Offset(0, -2),
-              ),
+        bottomNavigationBar: _MainBottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: (index) => setState(() => _currentIndex = index),
+        ),
+      ),
+    );
+  }
+}
+
+class _MainBottomNavigationBar extends StatelessWidget {
+  const _MainBottomNavigationBar({
+    required this.currentIndex,
+    required this.onTap,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final destinations = [
+      (
+        icon: Icons.dashboard_outlined,
+        selectedIcon: Icons.dashboard,
+        label: l10n.navDashboard,
+      ),
+      (
+        icon: Icons.menu_book_outlined,
+        selectedIcon: Icons.menu_book,
+        label: l10n.navJournal,
+      ),
+      (
+        icon: Icons.build_outlined,
+        selectedIcon: Icons.build,
+        label: l10n.navTools,
+      ),
+      (
+        icon: Icons.person_outline,
+        selectedIcon: Icons.person,
+        label: l10n.navProfile,
+      ),
+    ];
+    final background =
+        Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
+        const Color(0xFF1E293B);
+
+    return DecoratedBox(
+      key: const Key('mainBottomNavigation'),
+      decoration: BoxDecoration(
+        color: background,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
+          child: Row(
+            children: [
+              for (final (index, destination) in destinations.indexed)
+                Expanded(
+                  child: _MainBottomNavigationItem(
+                    key: Key('mainBottomNavigationItem_$index'),
+                    icon: destination.icon,
+                    selectedIcon: destination.selectedIcon,
+                    label: destination.label,
+                    selected: index == currentIndex,
+                    onTap: () => onTap(index),
+                  ),
+                ),
             ],
           ),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.transparent,
-            selectedItemColor: AppTheme.dark.colorScheme.primary,
-            unselectedItemColor: AppTheme.dark.colorScheme.onSurfaceVariant,
-            onTap: (index) => setState(() => _currentIndex = index),
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.dashboard_outlined),
-                activeIcon: const Icon(Icons.dashboard),
-                label: l10n.navDashboard,
+        ),
+      ),
+    );
+  }
+}
+
+class _MainBottomNavigationItem extends StatelessWidget {
+  const _MainBottomNavigationItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? AppTheme.dark.colorScheme.primary
+        : AppTheme.dark.colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(selected ? selectedIcon : icon, color: color, size: 24),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 18,
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        key: ValueKey('navigationLabel:$label'),
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.menu_book_outlined),
-                activeIcon: const Icon(Icons.menu_book),
-                label: l10n.navJournal,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.build_outlined),
-                activeIcon: const Icon(Icons.build),
-                label: l10n.navTools,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person_outline),
-                activeIcon: const Icon(Icons.person),
-                label: l10n.navProfile,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -651,10 +773,9 @@ class DashboardPage extends StatelessWidget {
     final latestTest = provider.waterTests.isEmpty
         ? null
         : provider.waterTests.first;
-    final trackedParameters =
-        activeAquarium.waterParameterConfig?.enabled;
-    final waterTestsEnabled = trackedParameters == null ||
-        trackedParameters.isNotEmpty;
+    final trackedParameters = activeAquarium.waterParameterConfig?.enabled;
+    final waterTestsEnabled =
+        trackedParameters == null || trackedParameters.isNotEmpty;
     final latestChange = provider.waterChanges.isEmpty
         ? null
         : provider.waterChanges.first;
@@ -707,6 +828,10 @@ class DashboardPage extends StatelessWidget {
                 onTest: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(builder: (_) => const WaterTestScreen()),
+                ),
+                onTrends: () => _openWaterParameterCharts(
+                  context,
+                  aquarium: activeAquarium,
                 ),
                 onWaterChange: () => _showWaterChangeDialog(context),
                 onFertilizing: () => showPreparationsQuickAction(context),
@@ -1078,10 +1203,7 @@ class _DashboardConditionCard extends StatelessWidget {
             onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[
-            DashboardParameterStrip(
-              test: latestTest!,
-              enabled: enabled,
-            ),
+            DashboardParameterStrip(test: latestTest!, enabled: enabled),
             const SizedBox(height: 12),
           ],
           FilledButton.icon(
@@ -1097,40 +1219,39 @@ class _DashboardConditionCard extends StatelessWidget {
 
 @visibleForTesting
 class DashboardParameterStrip extends StatelessWidget {
-  const DashboardParameterStrip({
-    required this.test,
-    this.enabled,
-    super.key,
-  });
+  const DashboardParameterStrip({required this.test, this.enabled, super.key});
 
   final models.WaterTest test;
   final Set<TrackedWaterParameter>? enabled;
 
   @override
   Widget build(BuildContext context) {
-    final values = <(String, double?, String)>[
-      ('pH', test.ph, ''),
-      ('NO3', test.no3, 'mg/l'),
-      ('NO2', test.no2, 'mg/l'),
-      ('KH', test.kh, 'dKH'),
-      ('GH', test.gh, 'dGH'),
-      ('Chlor', test.chlorine, 'mg/l'),
-      ('°C', test.temp, ''),
-    ].where((item) {
-      if (item.$2 == null) return false;
-      if (enabled == null) return true;
-      final parameter = switch (item.$1) {
-        'pH' => TrackedWaterParameter.ph,
-        'NO3' => TrackedWaterParameter.no3,
-        'NO2' => TrackedWaterParameter.no2,
-        'KH' => TrackedWaterParameter.kh,
-        'GH' => TrackedWaterParameter.gh,
-        'Chlor' => TrackedWaterParameter.chlorine,
-        '°C' => TrackedWaterParameter.temperature,
-        _ => null,
-      };
-      return parameter != null && enabled!.contains(parameter);
-    }).toList(growable: false);
+    final values =
+        <(String, double?, String)>[
+              ('pH', test.ph, ''),
+              ('NO3', test.no3, 'mg/l'),
+              ('NO2', test.no2, 'mg/l'),
+              ('KH', test.kh, 'dKH'),
+              ('GH', test.gh, 'dGH'),
+              ('Chlor', test.chlorine, 'mg/l'),
+              ('°C', test.temp, ''),
+            ]
+            .where((item) {
+              if (item.$2 == null) return false;
+              if (enabled == null) return true;
+              final parameter = switch (item.$1) {
+                'pH' => TrackedWaterParameter.ph,
+                'NO3' => TrackedWaterParameter.no3,
+                'NO2' => TrackedWaterParameter.no2,
+                'KH' => TrackedWaterParameter.kh,
+                'GH' => TrackedWaterParameter.gh,
+                'Chlor' => TrackedWaterParameter.chlorine,
+                '°C' => TrackedWaterParameter.temperature,
+                _ => null,
+              };
+              return parameter != null && enabled!.contains(parameter);
+            })
+            .toList(growable: false);
     if (values.isEmpty) return const SizedBox.shrink();
     return Container(
       key: const Key('dashboardRecentParametersFrame'),
@@ -1194,11 +1315,34 @@ class DashboardParameterStrip extends StatelessWidget {
   }
 }
 
+void _openWaterParameterCharts(
+  BuildContext context, {
+  models.AquariumProfile? aquarium,
+}) {
+  final selected =
+      aquarium ?? context.read<models.AquariumProvider>().selectedAquarium;
+  if (selected == null || selected.id.trim().isEmpty) {
+    context.showAppSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.addAquariumToStart)),
+    );
+    return;
+  }
+  Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => WaterParametersChartScreen(
+        aquarium: aquariumModelFromProfile(selected),
+      ),
+    ),
+  );
+}
+
 class _DashboardQuickActions extends StatelessWidget {
   const _DashboardQuickActions({
     required this.showWaterTests,
     required this.showAiScanner,
     required this.onTest,
+    required this.onTrends,
     required this.onWaterChange,
     required this.onFertilizing,
     required this.onAiScanner,
@@ -1207,6 +1351,7 @@ class _DashboardQuickActions extends StatelessWidget {
   final bool showWaterTests;
   final bool showAiScanner;
   final VoidCallback onTest;
+  final VoidCallback onTrends;
   final VoidCallback onWaterChange;
   final VoidCallback onFertilizing;
   final VoidCallback onAiScanner;
@@ -1224,6 +1369,16 @@ class _DashboardQuickActions extends StatelessWidget {
           ),
           l10n.dashboardQuickMeasure,
           onTest,
+        ),
+      if (showWaterTests)
+        (
+          const Icon(
+            Icons.show_chart_outlined,
+            color: Color(0xFF22D3EE),
+            size: 24,
+          ),
+          l10n.chartTrendsShort,
+          onTrends,
         ),
       (
         const _WaterChangeActionIcon(),
@@ -1254,9 +1409,12 @@ class _DashboardQuickActions extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final columns = constraints.maxWidth >= 520 ? 4 : 2;
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            final actionHeight =
+                82.0 + (textScale > 1 ? (textScale - 1) * 30 : 0);
             return GridView.count(
               crossAxisCount: columns,
-              mainAxisExtent: 82,
+              mainAxisExtent: actionHeight,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
               shrinkWrap: true,
@@ -1558,123 +1716,6 @@ class _BeginnerGuideCardState extends State<_BeginnerGuideCard> {
 }
 
 // ===========================
-// DZIENNIK
-// ===========================
-
-class JournalPage extends StatelessWidget {
-  const JournalPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final entries = context
-        .watch<models.AquariumProvider>()
-        .journalEntries
-        .map((entry) => _toJournalItem(entry, l10n))
-        .toList();
-
-    return _PageContainer(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Header(
-              eyebrow: l10n.historyOfTank,
-              title: l10n.journal,
-              subtitle: l10n.journalSubtitle,
-            ),
-            const WaterParametersChart(),
-            const SizedBox(height: 24),
-            _SectionHeader(title: l10n.recentEntries),
-            const SizedBox(height: 14),
-            if (entries.isEmpty)
-              const _EmptyJournalState()
-            else
-              ...entries.map(
-                (entry) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _JournalCard(item: entry),
-                ),
-              ),
-            OutlinedButton.icon(
-              onPressed: () {
-                context.showAppSnackBar(
-                  SnackBar(content: Text(l10n.showOlderEntries)),
-                );
-              },
-              icon: const Icon(Icons.history),
-              label: Text(l10n.showOlderEntries),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  _JournalItem _toJournalItem(
-    models.JournalEntry entry,
-    AppLocalizations l10n,
-  ) {
-    final isWaterChange = entry.type == 'waterChange';
-    return _JournalItem(
-      icon: isWaterChange ? Icons.water_drop_outlined : Icons.science_outlined,
-      color: isWaterChange ? Colors.blue : Colors.teal,
-      title: entry.type == 'waterTest' ? l10n.waterTestTitle : entry.title,
-      description: entry.description,
-      timestamp: entry.date,
-    );
-  }
-}
-
-class _JournalItem {
-  const _JournalItem({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.description,
-    required this.timestamp,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String description;
-  final DateTime timestamp;
-}
-
-class _EmptyJournalState extends StatelessWidget {
-  const _EmptyJournalState();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(
-              Icons.menu_book_outlined,
-              color: Colors.teal.shade700,
-              size: 36,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              l10n.journalEmpty,
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(l10n.addFirstWaterEntry),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ===========================
 // NARZĘDZIA
 // ===========================
 
@@ -1798,6 +1839,15 @@ class ToolsPage extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const WaterTestScreen()),
                   );
                 },
+              ),
+              const SizedBox(height: 12),
+              _ToolCard(
+                icon: Icons.show_chart_outlined,
+                color: Colors.cyan,
+                title: l10n.chartTrendsShort,
+                description: l10n.chartTrendsDescription,
+                buttonLabel: l10n.chartTrendsShort,
+                onTap: () => _openWaterParameterCharts(context),
               ),
             ],
             if (visibility.isVisible(AppModule.speciesAtlas)) ...[
@@ -2905,7 +2955,7 @@ class _AiScannerPageState extends State<AiScannerPage> {
               dueDate: nextCheckAt,
             ),
           );
-          await LocalReminderService.instance.schedule(
+          final scheduleResult = await LocalReminderService.instance.schedule(
             ScheduledReminder(
               id: reminder.notificationId(),
               title: reminder.title,
@@ -2913,7 +2963,8 @@ class _AiScannerPageState extends State<AiScannerPage> {
               date: reminder.dueDate,
             ),
           );
-          reminderSaved = true;
+          reminderSaved =
+              scheduleResult == NotificationScheduleResult.scheduled;
         } on Object catch (error, stackTrace) {
           debugPrint('AI case reminder could not be scheduled: $error');
           debugPrintStack(stackTrace: stackTrace);
@@ -3301,11 +3352,14 @@ class _AiCaseSaveDialogState extends State<_AiCaseSaveDialog> {
 // ===========================
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({this.updateService, super.key});
+
+  final AppUpdateService? updateService;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final updates = updateService ?? AppUpdateService.instance;
     final proService = context.watch<ProAccessService>();
     final theme = Theme.of(context);
     final activeAquarium = context
@@ -3441,6 +3495,19 @@ class ProfilePage extends StatelessWidget {
               _AdminPanelTile(userId: adminCandidate.uid),
             ],
             const SizedBox(height: 24),
+            _SettingsTile(
+              icon: Icons.system_update_alt,
+              title: l10n.appUpdateCheckAction,
+              subtitle: l10n.appUpdateCheckSubtitle,
+              onTap: () => unawaited(
+                updates.checkAndPrompt(
+                  context,
+                  forceCheck: true,
+                  showFeedback: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             const SizedBox(height: 28),
             const AppVersionWidget(),
             const SizedBox(height: 8),
@@ -3963,35 +4030,6 @@ class _WaterDetailLine extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _JournalCard extends StatelessWidget {
-  const _JournalCard({required this.item});
-
-  final _JournalItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: CircleAvatar(
-          backgroundColor: item.color.withAlpha(25),
-          foregroundColor: item.color,
-          child: Icon(item.icon),
-        ),
-        title: Text(
-          item.title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(item.description),
-        trailing: Text(
-          _formatDateTime(item.timestamp),
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-        ),
-      ),
-    );
-  }
 }
 
 class _ToolCard extends StatelessWidget {
@@ -4583,17 +4621,20 @@ class _ExperienceModeOption extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final beginner = title == l10n.beginnerMode;
     return ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(title),
-    subtitle: Text(
-      '$subtitle\n${beginner ? l10n.beginnerModeGuidance : l10n.advancedModeGuidance}',
-    ),
-    isThreeLine: true,
-    trailing: selected
-        ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
-        : const Icon(Icons.circle_outlined),
-    onTap: onTap,
-  );
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(
+        '$subtitle\n${beginner ? l10n.beginnerModeGuidance : l10n.advancedModeGuidance}',
+      ),
+      isThreeLine: true,
+      trailing: selected
+          ? Icon(
+              Icons.check_circle,
+              color: Theme.of(context).colorScheme.primary,
+            )
+          : const Icon(Icons.circle_outlined),
+      onTap: onTap,
+    );
   }
 }
 
@@ -5019,17 +5060,4 @@ class _AquariumPickerSheetState extends State<_AquariumPickerSheet> {
       ),
     );
   }
-}
-
-// ===========================
-// FORMATOWANIE DAT
-// ===========================
-
-String _formatDateTime(DateTime date) {
-  final day = date.day.toString().padLeft(2, '0');
-  final month = date.month.toString().padLeft(2, '0');
-  final hour = date.hour.toString().padLeft(2, '0');
-  final minute = date.minute.toString().padLeft(2, '0');
-
-  return '$day.$month.${date.year}\n$hour:$minute';
 }

@@ -488,6 +488,42 @@ abstract class AppLocalizations {
   /// **'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.'**
   String get appUpdateStartFailed;
 
+  /// No description provided for @appUpdateCheckAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdź aktualizacje'**
+  String get appUpdateCheckAction;
+
+  /// No description provided for @appUpdateCheckSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Weryfikuj dostępność najnowszej wersji'**
+  String get appUpdateCheckSubtitle;
+
+  /// No description provided for @appUpdateLatest.
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz zainstalowaną najnowszą wersję.'**
+  String get appUpdateLatest;
+
+  /// No description provided for @appUpdateCheckFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się sprawdzić aktualizacji. Spróbuj ponownie.'**
+  String get appUpdateCheckFailed;
+
+  /// No description provided for @appUpdateUnsupported.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktualizacje w aplikacji są dostępne na Androidzie.'**
+  String get appUpdateUnsupported;
+
+  /// No description provided for @appUpdateCheckInProgress.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdzanie aktualizacji jest już w toku.'**
+  String get appUpdateCheckInProgress;
+
   /// No description provided for @helloUser.
   ///
   /// In pl, this message translates to:
@@ -2520,6 +2556,18 @@ abstract class AppLocalizations {
   /// **'Zaplanowane powiadomienia'**
   String get pendingNotificationsCount;
 
+  /// No description provided for @enableNotifications.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zezwól na powiadomienia'**
+  String get enableNotifications;
+
+  /// No description provided for @openSystemNotificationSettings.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ustawienia systemowe'**
+  String get openSystemNotificationSettings;
+
   /// No description provided for @enableExactAlarms.
   ///
   /// In pl, this message translates to:
@@ -2531,6 +2579,48 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Wyślij test'**
   String get sendTestNotification;
+
+  /// No description provided for @notificationPermissionDenied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zgody na powiadomienia. Włącz ją w ustawieniach systemu.'**
+  String get notificationPermissionDenied;
+
+  /// No description provided for @notificationPermissionGranted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zezwolenie na powiadomienia zostało przyznane.'**
+  String get notificationPermissionGranted;
+
+  /// No description provided for @exactAlarmPermissionDenied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dokładne alarmy są nadal wyłączone. Powiadomienia mogą pojawić się z opóźnieniem.'**
+  String get exactAlarmPermissionDenied;
+
+  /// No description provided for @notificationTestScheduled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Powiadomienie testowe zostało zaplanowane na kilka sekund.'**
+  String get notificationTestScheduled;
+
+  /// No description provided for @notificationRemindersRestored.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odtworzono {count} powiadomień.'**
+  String notificationRemindersRestored(int count);
+
+  /// No description provided for @notificationRemindersRestoreFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się odtworzyć wszystkich zaplanowanych powiadomień.'**
+  String get notificationRemindersRestoreFailed;
+
+  /// No description provided for @notificationSettingsOpenFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się otworzyć ustawień systemowych.'**
+  String get notificationSettingsOpenFailed;
 
   /// No description provided for @diagnosticActive.
   ///
@@ -2709,7 +2799,7 @@ abstract class AppLocalizations {
   /// No description provided for @reminderInvalidInterval.
   ///
   /// In pl, this message translates to:
-  /// **'Podaj interwał powtarzania wynoszący co najmniej jeden dzień.'**
+  /// **'Podaj całkowity interwał powtarzania większy od zera.'**
   String get reminderInvalidInterval;
 
   /// No description provided for @dueDate.
@@ -4377,7 +4467,7 @@ abstract class AppLocalizations {
   /// No description provided for @enterPositiveDays.
   ///
   /// In pl, this message translates to:
-  /// **'Wpisz liczbę dni większą od zera.'**
+  /// **'Wpisz liczbę całkowitą większą od zera.'**
   String get enterPositiveDays;
 
   /// No description provided for @everyDays.
@@ -4499,6 +4589,18 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Trendy parametrów wody'**
   String get chartTrendsTitle;
+
+  /// No description provided for @chartTrendsShort.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykresy'**
+  String get chartTrendsShort;
+
+  /// No description provided for @chartTrendsDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zobacz historię i trendy wszystkich zapisanych pomiarów.'**
+  String get chartTrendsDescription;
 
   /// No description provided for @chartAddMeasurement.
   ///
@@ -7738,6 +7840,24 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'miesiące'**
   String get monthsUnit;
+
+  /// No description provided for @recurrenceDayUnit.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, =1{dzień} other{dni}}'**
+  String recurrenceDayUnit(int count);
+
+  /// No description provided for @recurrenceWeekUnit.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, =1{tydzień} few{tygodnie} many{tygodni} other{tygodni}}'**
+  String recurrenceWeekUnit(int count);
+
+  /// No description provided for @recurrenceMonthUnit.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count, plural, =1{miesiąc} few{miesiące} many{miesięcy} other{miesięcy}}'**
+  String recurrenceMonthUnit(int count);
 
   /// No description provided for @intervalUnitLabel.
   ///

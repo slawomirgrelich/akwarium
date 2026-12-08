@@ -43,6 +43,8 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     'TDS': TextEditingController(),
     'Chlor': TextEditingController(),
     'Fe': TextEditingController(),
+    'K': TextEditingController(),
+    'Mg': TextEditingController(),
     'KH': TextEditingController(),
     'GH': TextEditingController(),
     'Temperatura': TextEditingController(),
@@ -214,6 +216,8 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
       tds: _optionalNumber('TDS'),
       chlorine: _optionalNumber('Chlor'),
       fe: _optionalNumber('Fe'),
+      k: _optionalNumber('K'),
+      mg: _optionalNumber('Mg'),
       kh: _optionalNumber('KH'),
       gh: _optionalNumber('GH'),
       temp: _optionalNumber('Temperatura'),
@@ -248,6 +252,8 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
           : key == 'TDS'
           ? 'ppm'
           : key == 'Chlor'
+          ? 'mg/L'
+          : key == 'K' || key == 'Mg'
           ? 'mg/L'
           : null,
     );

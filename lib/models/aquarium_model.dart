@@ -305,6 +305,8 @@ class WaterTest {
     this.no2,
     this.po4,
     this.fe,
+    this.k,
+    this.mg,
     this.kh,
     this.gh,
     this.temp,
@@ -322,6 +324,8 @@ class WaterTest {
   final double? no2;
   final double? po4;
   final double? fe;
+  final double? k;
+  final double? mg;
   final double? kh;
   final double? gh;
   final double? temp;
@@ -337,6 +341,8 @@ class WaterTest {
     no2,
     po4,
     fe,
+    k,
+    mg,
     kh,
     gh,
     temp,
@@ -354,6 +360,8 @@ class WaterTest {
     if (no2 != null) 'no2': no2,
     if (po4 != null) 'po4': po4,
     if (fe != null) 'fe': fe,
+    if (k != null) 'k': k,
+    if (mg != null) 'mg': mg,
     if (kh != null) 'kh': kh,
     if (gh != null) 'gh': gh,
     if (temp != null) 'temp': temp,
@@ -373,6 +381,8 @@ class WaterTest {
       no2: (map['no2'] as num?)?.toDouble(),
       po4: (map['po4'] as num?)?.toDouble(),
       fe: (map['fe'] as num?)?.toDouble(),
+      k: (map['k'] as num?)?.toDouble(),
+      mg: (map['mg'] as num?)?.toDouble(),
       kh: (map['kh'] as num?)?.toDouble(),
       gh: (map['gh'] as num?)?.toDouble(),
       temp: (map['temp'] as num?)?.toDouble(),
@@ -391,6 +401,8 @@ String waterTestSummary(WaterTest test) => [
   if (test.no2 != null) 'NO2 ${test.no2} mg/l',
   if (test.po4 != null) 'PO4 ${test.po4} mg/l',
   if (test.fe != null) 'Fe ${test.fe} mg/l',
+  if (test.k != null) 'K ${test.k} mg/l',
+  if (test.mg != null) 'Mg ${test.mg} mg/l',
   if (test.kh != null) 'KH ${test.kh} dKH',
   if (test.gh != null) 'GH ${test.gh} dGH',
   if (test.temp != null) 'Temp ${test.temp}°C',
@@ -1653,16 +1665,13 @@ class AquariumProvider extends ChangeNotifier {
       );
       return;
     }
-    final now = DateTime.now();
     unawaited(
       LocalReminderService.instance.schedule(
         ScheduledReminder(
           id: aquariumTaskNotificationId(task.id),
           title: task.title,
           body: task.description,
-          date: task.nextDueDate.isAfter(now)
-              ? task.nextDueDate
-              : now.add(const Duration(minutes: 1)),
+          date: task.nextDueDate,
         ),
       ),
     );
@@ -1907,10 +1916,13 @@ class AquariumProvider extends ChangeNotifier {
             if (test.no3 != null) 'no3': test.no3,
             if (test.po4 != null) 'po4': test.po4,
             if (test.fe != null) 'fe': test.fe,
+            if (test.k != null) 'k': test.k,
+            if (test.mg != null) 'mg': test.mg,
             if (test.temp != null) 'temp': test.temp,
             if (test.no2 != null) 'no2': test.no2,
             if (test.co2 != null) 'co2': test.co2,
             if (test.nh3Nh4 != null) 'nh3Nh4': test.nh3Nh4,
+            if (test.tds != null) 'tds': test.tds,
             if (test.chlorine != null) 'chlorine': test.chlorine,
             'notes': '',
           },

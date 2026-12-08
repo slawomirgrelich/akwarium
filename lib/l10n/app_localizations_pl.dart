@@ -219,6 +219,27 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.';
 
   @override
+  String get appUpdateCheckAction => 'Sprawdź aktualizacje';
+
+  @override
+  String get appUpdateCheckSubtitle => 'Weryfikuj dostępność najnowszej wersji';
+
+  @override
+  String get appUpdateLatest => 'Masz zainstalowaną najnowszą wersję.';
+
+  @override
+  String get appUpdateCheckFailed =>
+      'Nie udało się sprawdzić aktualizacji. Spróbuj ponownie.';
+
+  @override
+  String get appUpdateUnsupported =>
+      'Aktualizacje w aplikacji są dostępne na Androidzie.';
+
+  @override
+  String get appUpdateCheckInProgress =>
+      'Sprawdzanie aktualizacji jest już w toku.';
+
+  @override
   String get helloUser => 'Cześć, Sławek! 👋';
 
   @override
@@ -1365,10 +1386,45 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pendingNotificationsCount => 'Zaplanowane powiadomienia';
 
   @override
+  String get enableNotifications => 'Zezwól na powiadomienia';
+
+  @override
+  String get openSystemNotificationSettings => 'Ustawienia systemowe';
+
+  @override
   String get enableExactAlarms => 'Włącz dokładne alarmy';
 
   @override
   String get sendTestNotification => 'Wyślij test';
+
+  @override
+  String get notificationPermissionDenied =>
+      'Brak zgody na powiadomienia. Włącz ją w ustawieniach systemu.';
+
+  @override
+  String get notificationPermissionGranted =>
+      'Zezwolenie na powiadomienia zostało przyznane.';
+
+  @override
+  String get exactAlarmPermissionDenied =>
+      'Dokładne alarmy są nadal wyłączone. Powiadomienia mogą pojawić się z opóźnieniem.';
+
+  @override
+  String get notificationTestScheduled =>
+      'Powiadomienie testowe zostało zaplanowane na kilka sekund.';
+
+  @override
+  String notificationRemindersRestored(int count) {
+    return 'Odtworzono $count powiadomień.';
+  }
+
+  @override
+  String get notificationRemindersRestoreFailed =>
+      'Nie udało się odtworzyć wszystkich zaplanowanych powiadomień.';
+
+  @override
+  String get notificationSettingsOpenFailed =>
+      'Nie udało się otworzyć ustawień systemowych.';
 
   @override
   String get diagnosticActive => 'Aktywne';
@@ -1466,7 +1522,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get reminderInvalidInterval =>
-      'Podaj interwał powtarzania wynoszący co najmniej jeden dzień.';
+      'Podaj całkowity interwał powtarzania większy od zera.';
 
   @override
   String get dueDate => 'Termin';
@@ -2424,7 +2480,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get daysUnit => 'dni';
 
   @override
-  String get enterPositiveDays => 'Wpisz liczbę dni większą od zera.';
+  String get enterPositiveDays => 'Wpisz liczbę całkowitą większą od zera.';
 
   @override
   String everyDays(int days) {
@@ -2492,6 +2548,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get chartTrendsTitle => 'Trendy parametrów wody';
+
+  @override
+  String get chartTrendsShort => 'Wykresy';
+
+  @override
+  String get chartTrendsDescription =>
+      'Zobacz historię i trendy wszystkich zapisanych pomiarów.';
 
   @override
   String get chartAddMeasurement => 'Dodaj pomiar';
@@ -4337,6 +4400,43 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get monthsUnit => 'miesiące';
+
+  @override
+  String recurrenceDayUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dni',
+      one: 'dzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurrenceWeekUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tygodni',
+      many: 'tygodni',
+      few: 'tygodnie',
+      one: 'tydzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurrenceMonthUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'miesięcy',
+      many: 'miesięcy',
+      few: 'miesiące',
+      one: 'miesiąc',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get intervalUnitLabel => 'Jednostka';

@@ -4,7 +4,8 @@ import '../models/aquarium_reminder.dart';
 class ReminderNotificationScheduler {
   ReminderNotificationScheduler({
     Future<void> Function(int id)? cancelNotification,
-    Future<void> Function(ScheduledReminder reminder)? scheduleNotification,
+    Future<NotificationScheduleResult> Function(ScheduledReminder reminder)?
+    scheduleNotification,
     Future<bool> Function()? remindersEnabled,
   }) : _cancelNotification =
            cancelNotification ?? LocalReminderService.instance.cancel,
@@ -13,7 +14,8 @@ class ReminderNotificationScheduler {
        _remindersEnabled = remindersEnabled ?? (() async => true);
 
   final Future<void> Function(int id) _cancelNotification;
-  final Future<void> Function(ScheduledReminder reminder) _scheduleNotification;
+  final Future<NotificationScheduleResult> Function(ScheduledReminder reminder)
+  _scheduleNotification;
   final Future<bool> Function() _remindersEnabled;
   final Map<int, DateTime> _trackedNotifications = {};
 
@@ -25,10 +27,19 @@ class ReminderNotificationScheduler {
     final currentTime = now ?? DateTime.now();
     final enabled = await _remindersEnabled();
     final reminderList = reminders.toList(growable: false);
-    final active = reminderList
+    final currentIds = reminderList
+        .map((reminder) => reminder.notificationId())
+        .toSet();
+    for (final id in _trackedNotifications.keys
+        .where((id) => !currentIds.contains(id))
+        .toList(growable: false)) {
+      await _cancelNotification(id);
+      _trackedNotifications.remove(id);
+    }
+
+    final activeCandidates = reminderList
         .where(
           (reminder) =>
-              enabled &&
               reminder.isEnabled &&
               !reminder.isCompleted &&
               reminder.dueDate.isAfter(currentTime),
@@ -36,7 +47,6 @@ class ReminderNotificationScheduler {
         .toList(growable: false);
     for (final reminder in reminderList.where(
       (reminder) =>
-          !enabled ||
           !reminder.isEnabled ||
           reminder.isCompleted ||
           !reminder.dueDate.isAfter(currentTime),
@@ -46,11 +56,26 @@ class ReminderNotificationScheduler {
       _trackedNotifications.remove(id);
     }
 
-    for (final reminder in active) {
+    if (!enabled) {
+      _trackedNotifications.clear();
+      for (final reminder in activeCandidates) {
+        await _scheduleNotification(
+          ScheduledReminder(
+            id: reminder.notificationId(),
+            title: reminder.title,
+            body: notificationBody,
+            date: reminder.dueDate,
+          ),
+        );
+      }
+      return;
+    }
+
+    for (final reminder in activeCandidates) {
       final id = reminder.notificationId();
       if (_trackedNotifications[id] == reminder.dueDate) continue;
       await _cancelNotification(id);
-      await _scheduleNotification(
+      final result = await _scheduleNotification(
         ScheduledReminder(
           id: id,
           title: reminder.title,
@@ -58,7 +83,11 @@ class ReminderNotificationScheduler {
           date: reminder.dueDate,
         ),
       );
-      _trackedNotifications[id] = reminder.dueDate;
+      if (result == NotificationScheduleResult.scheduled) {
+        _trackedNotifications[id] = reminder.dueDate;
+      } else {
+        _trackedNotifications.remove(id);
+      }
     }
   }
 }

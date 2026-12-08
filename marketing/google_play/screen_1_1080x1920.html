@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skaner AI - zrzut sklepu</title>
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    html, body { width: 1080px; height: 1920px; }
+    body {
+      background:
+        radial-gradient(circle at 82% 30%, rgba(45, 212, 191, 0.10), transparent 24%),
+        linear-gradient(160deg, #071a22 0%, #102938 100%);
+    }
+    .page {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      padding: 84px 78px 0;
+    }
+    .tag {
+      color: #67e8f9;
+      font-size: 25px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 924px;
+      margin: 22px 0 0;
+      font-size: 78px;
+      line-height: 1.02;
+      letter-spacing: -4.4px;
+      font-weight: 900;
+    }
+    h1 span { color: #67e8f9; }
+    .phone {
+      width: 790px;
+      height: 1372px;
+      margin: 62px auto 0;
+      border-radius: 82px;
+      border-width: 14px;
+    }
+    .phone-screen { border-radius: 68px; background: #0f172a; }
+    .appbar {
+      height: 98px;
+      display: flex;
+      align-items: center;
+      padding: 24px 42px 12px;
+      color: #f8fafc;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+      font-size: 31px;
+      font-weight: 900;
+    }
+    .photo {
+      position: relative;
+      height: 650px;
+      margin: 34px 34px 24px;
+      overflow: hidden;
+      border-radius: 32px;
+      background:
+        linear-gradient(180deg, rgba(7,26,34,0.05), rgba(7,26,34,0.42)),
+        url("../assets/aquarium_photo.jpg") center 54% / cover no-repeat;
+    }
+    .scan-frame {
+      position: absolute;
+      width: 250px;
+      height: 250px;
+      left: 270px;
+      top: 190px;
+      border: 8px solid rgba(103, 232, 249, 0.92);
+      border-radius: 28px;
+      box-shadow: 0 0 0 16px rgba(103, 232, 249, 0.10);
+    }
+    .scan-tag {
+      position: absolute;
+      left: 32px;
+      top: 28px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: rgba(7,26,34,0.88);
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .result {
+      margin: 0 34px;
+      border-radius: 28px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      box-shadow: 0 18px 40px rgba(2,12,18,0.20);
+      padding: 34px 36px;
+    }
+    .result-label {
+      display: flex;
+      justify-content: space-between;
+      color: #94a3b8;
+      font-size: 20px;
+      font-weight: 850;
+    }
+    .confidence {
+      color: #99f6e4;
+      background: rgba(45,212,191,0.14);
+      border-radius: 999px;
+      padding: 9px 13px;
+      margin-top: -8px;
+    }
+    .result h2 { margin: 22px 0 16px; font-size: 48px; letter-spacing: -2px; }
+    .cause {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-height: 132px;
+      padding: 20px;
+      border-radius: 18px;
+      background: #173b3a;
+      color: #dff8f2;
+      font-size: 25px;
+      line-height: 1.22;
+      font-weight: 800;
+    }
+    .cause-mark {
+      flex: 0 0 64px;
+      width: 64px;
+      height: 64px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: #0d9488;
+      color: #fff;
+      font-size: 34px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="tag">Skaner AI</div>
+    <h1>Zdiagnozuj glony<br><span>w 5 sekund.</span></h1>
+    <div class="phone" aria-label="Mockup skanera AI">
+      <div class="phone-screen">
+        <div class="appbar">Diagnostyka zdjęcia</div>
+        <div class="photo">
+          <div class="scan-tag">Analiza obrazu</div>
+          <div class="scan-frame"></div>
+        </div>
+        <div class="result">
+          <div class="result-label">
+            <span>Najbardziej prawdopodobne</span>
+            <span class="confidence">92% pewności</span>
+          </div>
+          <h2>Glony nitkowate</h2>
+          <div class="cause">
+            <div class="cause-mark">i</div>
+            <span>Nadmiar światła i nierównowaga nawożenia</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

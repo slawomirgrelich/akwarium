@@ -220,6 +220,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not start the update. Check Google Play and try again.';
 
   @override
+  String get appUpdateCheckAction => 'Check for updates';
+
+  @override
+  String get appUpdateCheckSubtitle =>
+      'Verify that you are using the latest version';
+
+  @override
+  String get appUpdateLatest => 'You already have the latest version.';
+
+  @override
+  String get appUpdateCheckFailed => 'Could not check for updates. Try again.';
+
+  @override
+  String get appUpdateUnsupported => 'In-app updates are available on Android.';
+
+  @override
+  String get appUpdateCheckInProgress =>
+      'An update check is already in progress.';
+
+  @override
   String get helloUser => 'Hello, Slawek! 👋';
 
   @override
@@ -1358,10 +1378,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingNotificationsCount => 'Scheduled notifications';
 
   @override
+  String get enableNotifications => 'Allow notifications';
+
+  @override
+  String get openSystemNotificationSettings => 'System settings';
+
+  @override
   String get enableExactAlarms => 'Enable exact alarms';
 
   @override
   String get sendTestNotification => 'Send test';
+
+  @override
+  String get notificationPermissionDenied =>
+      'Notification permission is disabled. Enable it in system settings.';
+
+  @override
+  String get notificationPermissionGranted =>
+      'Notification permission was granted.';
+
+  @override
+  String get exactAlarmPermissionDenied =>
+      'Exact alarms are still disabled. Notifications may be delayed.';
+
+  @override
+  String get notificationTestScheduled =>
+      'The test notification was scheduled for a few seconds from now.';
+
+  @override
+  String notificationRemindersRestored(int count) {
+    return 'Restored $count notifications.';
+  }
+
+  @override
+  String get notificationRemindersRestoreFailed =>
+      'Not all scheduled notifications could be restored.';
+
+  @override
+  String get notificationSettingsOpenFailed =>
+      'Could not open system settings.';
 
   @override
   String get diagnosticActive => 'Enabled';
@@ -1458,7 +1513,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderInvalidInterval =>
-      'Enter a repeat interval of at least one day.';
+      'Enter a whole-number repeat interval greater than zero.';
 
   @override
   String get dueDate => 'Due date';
@@ -2413,7 +2468,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get daysUnit => 'days';
 
   @override
-  String get enterPositiveDays => 'Enter a number of days greater than zero.';
+  String get enterPositiveDays => 'Enter a whole number greater than zero.';
 
   @override
   String everyDays(int days) {
@@ -2480,6 +2535,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartTrendsTitle => 'Water parameter trends';
+
+  @override
+  String get chartTrendsShort => 'Charts';
+
+  @override
+  String get chartTrendsDescription =>
+      'Review the history and trends of all saved measurements.';
 
   @override
   String get chartAddMeasurement => 'Add measurement';
@@ -4318,6 +4380,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthsUnit => 'months';
+
+  @override
+  String recurrenceDayUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurrenceWeekUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'weeks',
+      one: 'week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recurrenceMonthUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'months',
+      one: 'month',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get intervalUnitLabel => 'Unit';

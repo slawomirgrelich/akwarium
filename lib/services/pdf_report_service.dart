@@ -2,7 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../l10n/app_localizations_en.dart';
+import '../l10n/app_localizations_pl.dart';
 import '../models/aquarium_firestore_model.dart';
+import '../utils/recurrence_format.dart';
 import '../utils/recurrence_interval.dart';
 import 'aquarium_journal_service.dart';
 
@@ -284,6 +287,9 @@ class PdfReportService {
       generatedAt.month,
       generatedAt.day,
     );
+    final l10n = labels.polish
+        ? AppLocalizationsPl()
+        : AppLocalizationsEn();
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300),
       children: [
@@ -305,7 +311,11 @@ class PdfReportService {
           return pw.TableRow(
             children: [
               task.title,
-              '${task.repeatCount} ${_intervalLabel(task.intervalUnit, labels)}',
+              formatRecurrenceInterval(
+                l10n,
+                task.repeatCount,
+                task.intervalUnit,
+              ),
               _date(task.nextDueDate),
               count.toString(),
             ].map(_tableCell).toList(),
@@ -314,13 +324,6 @@ class PdfReportService {
       ],
     );
   }
-
-  String _intervalLabel(RecurrenceUnit unit, PdfReportLabels labels) =>
-      switch (unit) {
-        RecurrenceUnit.days => labels.days,
-        RecurrenceUnit.weeks => labels.weeks,
-        RecurrenceUnit.months => labels.months,
-      };
 
   pw.Widget _activitySummary(AquariumReportData data, PdfReportLabels labels) =>
       pw.Table(

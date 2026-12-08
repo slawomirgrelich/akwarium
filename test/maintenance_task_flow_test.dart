@@ -135,7 +135,10 @@ void main() {
       scheduled = [];
       scheduler = MaintenanceReminderScheduler(
         cancelNotification: (id) async => cancelledIds.add(id),
-        scheduleNotification: (reminder) async => scheduled.add(reminder),
+        scheduleNotification: (reminder) async {
+          scheduled.add(reminder);
+          return NotificationScheduleResult.scheduled;
+        },
       );
     });
 
@@ -179,25 +182,22 @@ void main() {
       expect(scheduled.last.date, edited.nextDueDate);
     });
 
-    test(
-      'an overdue task due today is rescheduled one minute from now',
-      () async {
-        final now = DateTime(2026, 10, 4, 10, 15);
-        final task = _task(
-          dueDate: DateTime(2026, 10, 4, 8),
-          title: 'Trim plants',
-          taskType: 'plantTrimming',
-        );
+    test('a task due earlier today is not shifted to a new time', () async {
+      final task = _task(
+        dueDate: DateTime(2026, 10, 4, 8),
+        title: 'Trim plants',
+        taskType: 'plantTrimming',
+      );
 
-        await scheduler.syncTasks(
-          [task],
-          notificationBody: 'Maintenance reminder',
-          now: now,
-        );
+      await scheduler.syncTasks(
+        [task],
+        notificationBody: 'Maintenance reminder',
+        now: DateTime(2026, 10, 4, 10, 15),
+      );
 
-        expect(scheduled.single.date, DateTime(2026, 10, 4, 10, 16));
-      },
-    );
+      expect(cancelledIds, [maintenanceTaskNotificationId(task)]);
+      expect(scheduled, isEmpty);
+    });
 
     test(
       'a task overdue from an earlier day cancels but is not rescheduled',
@@ -242,6 +242,34 @@ void main() {
         maintenanceTaskNotificationId(first),
         isNot(maintenanceTaskNotificationId(second)),
       );
+    });
+
+    test('failed scheduling is retried on the next reconciliation', () async {
+      var attempts = 0;
+      scheduler = MaintenanceReminderScheduler(
+        cancelNotification: (id) async => cancelledIds.add(id),
+        scheduleNotification: (reminder) async {
+          attempts++;
+          return NotificationScheduleResult.permissionDenied;
+        },
+      );
+      final task = _task(
+        dueDate: DateTime(2026, 10, 5, 9),
+        title: 'Dose fertilizer',
+      );
+
+      await scheduler.syncTasks(
+        [task],
+        notificationBody: 'Maintenance reminder',
+        now: DateTime(2026, 10, 1, 8),
+      );
+      await scheduler.syncTasks(
+        [task],
+        notificationBody: 'Maintenance reminder',
+        now: DateTime(2026, 10, 1, 8),
+      );
+
+      expect(attempts, 2);
     });
 
     test('completion advances a monthly task and schedules its new date', () async {

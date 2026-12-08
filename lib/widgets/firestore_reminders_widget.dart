@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
 import '../utils/recurrence_interval.dart';
+import '../utils/recurrence_format.dart';
 import '../services/database_service.dart';
 import '../services/reminder_notification_scheduler.dart';
 import '../utils/app_snackbar.dart';
@@ -332,8 +333,8 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
     }
   }
 
-  Future<void> _schedule(AquariumReminder reminder, String body) {
-    return LocalReminderService.instance.schedule(
+  Future<void> _schedule(AquariumReminder reminder, String body) async {
+    final result = await LocalReminderService.instance.schedule(
       ScheduledReminder(
         id: reminder.notificationId(),
         title: reminder.title,
@@ -341,6 +342,18 @@ class _FirestoreRemindersWidgetState extends State<FirestoreRemindersWidget> {
         date: reminder.dueDate,
       ),
     );
+    if (result == NotificationScheduleResult.permissionDenied ||
+        result == NotificationScheduleResult.failed) {
+      if (mounted) {
+        context.showAppSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.localNotificationScheduleFailed,
+            ),
+          ),
+        );
+      }
+    }
   }
 }
 
@@ -388,11 +401,7 @@ class _ReminderGroup extends StatelessWidget {
               item.repeatCount == null
                   ? '${_formatDate(item.dueDate)} · ${_formatTime(item.dueDate)}'
                   : '${_formatDate(item.dueDate)} · ${_formatTime(item.dueDate)} · '
-                        '${item.repeatCount == 1 && item.intervalUnit == RecurrenceUnit.days ? l10n.dailyRecurrence : '${l10n.repeatEveryLabel} ${item.repeatCount} ${switch (item.intervalUnit) {
-                                RecurrenceUnit.days => l10n.daysUnitShort,
-                                RecurrenceUnit.weeks => l10n.weeksUnit,
-                                RecurrenceUnit.months => l10n.monthsUnit,
-                              }}'}',
+                        '${formatRecurrenceInterval(l10n, item.repeatCount!, item.intervalUnit)}',
             ),
             trailing: Wrap(
               spacing: 0,
@@ -548,11 +557,9 @@ class _AquariumReminderDialogState extends State<AquariumReminderDialog> {
                           .map(
                             (unit) => DropdownMenuItem(
                               value: unit,
-                              child: Text(switch (unit) {
-                                RecurrenceUnit.days => l10n.daysUnitShort,
-                                RecurrenceUnit.weeks => l10n.weeksUnit,
-                                RecurrenceUnit.months => l10n.monthsUnit,
-                              }),
+                              child: Text(
+                                formatRecurrenceUnit(l10n, 2, unit),
+                              ),
                             ),
                           )
                           .toList(growable: false),

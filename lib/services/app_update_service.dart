@@ -22,6 +22,62 @@ enum AppUpdateSource { play, firestore }
 
 enum AppUpdateStartOutcome { flexibleStarted, storeOpened, failed }
 
+enum AppUpdateSourceState { notChecked, success, unavailable, failed }
+
+class AppUpdateSourceResult<T> {
+  const AppUpdateSourceResult.notChecked()
+    : state = AppUpdateSourceState.notChecked,
+      value = null,
+      error = null;
+
+  const AppUpdateSourceResult.success(this.value)
+    : state = AppUpdateSourceState.success,
+      error = null;
+
+  const AppUpdateSourceResult.unavailable()
+    : state = AppUpdateSourceState.unavailable,
+      value = null,
+      error = null;
+
+  const AppUpdateSourceResult.failed(this.error)
+    : state = AppUpdateSourceState.failed,
+      value = null;
+
+  final AppUpdateSourceState state;
+  final T? value;
+  final Object? error;
+
+  bool get succeeded => state == AppUpdateSourceState.success;
+}
+
+enum AppUpdateCheckState {
+  skipped,
+  unsupported,
+  failed,
+  upToDate,
+  updateAvailable,
+}
+
+class AppUpdateCheckResult {
+  const AppUpdateCheckResult({
+    required this.state,
+    required this.play,
+    required this.firestore,
+    this.candidate,
+    this.installed,
+    this.skippedReason,
+  });
+
+  final AppUpdateCheckState state;
+  final AppUpdateSourceResult<AppUpdateInfo> play;
+  final AppUpdateSourceResult<AppUpdateConfig> firestore;
+  final AppUpdateCandidate? candidate;
+  final InstalledAppVersion? installed;
+  final String? skippedReason;
+
+  bool get hasSuccessfulSource => play.succeeded || firestore.succeeded;
+}
+
 class InstalledAppVersion {
   const InstalledAppVersion({
     required this.versionName,
@@ -139,6 +195,8 @@ class AppUpdateService {
   final UpdateStoreLauncher _launchStore;
   final bool Function() _isSupported;
   bool _checkedThisSession = false;
+  bool _checkInProgress = false;
+  bool _needsCompletionCheck = false;
   int? _promptedBuildThisSession;
   StreamSubscription<InstallStatus>? _statusSubscription;
 
@@ -201,6 +259,7 @@ class AppUpdateService {
   }) {
     AppUpdateCandidate? playCandidate;
     final availableUpdate =
+        playInfo?.installStatus == InstallStatus.downloaded ||
         playInfo?.updateAvailability == UpdateAvailability.updateAvailable ||
         playInfo?.updateAvailability ==
             UpdateAvailability.developerTriggeredUpdateInProgress;
@@ -247,34 +306,86 @@ class AppUpdateService {
         : playCandidate;
   }
 
-  Future<void> checkAndPrompt(BuildContext context) async {
-    if (_checkedThisSession || !_isSupported()) return;
-    _checkedThisSession = true;
+  Future<AppUpdateCheckResult> checkAndPrompt(
+    BuildContext context, {
+    bool forceCheck = false,
+    bool showFeedback = false,
+    bool completionOnly = false,
+  }) async {
+    if (!_isSupported()) {
+      final result = AppUpdateCheckResult(
+        state: AppUpdateCheckState.unsupported,
+        play: const AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+        firestore: const AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+      );
+      if (showFeedback && context.mounted) {
+        _showCheckFeedback(context, result);
+      }
+      return result;
+    }
+    if (_checkInProgress) {
+      final result = AppUpdateCheckResult(
+        state: AppUpdateCheckState.skipped,
+        play: const AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+        firestore: const AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+        skippedReason: 'check-in-progress',
+      );
+      if (showFeedback && context.mounted) {
+        _showCheckFeedback(context, result);
+      }
+      return result;
+    }
+    if (!forceCheck && _checkedThisSession) {
+      return const AppUpdateCheckResult(
+        state: AppUpdateCheckState.skipped,
+        play: AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+        firestore: AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+        skippedReason: 'checked-this-session',
+      );
+    }
 
+    _checkInProgress = true;
     try {
       final preferences =
           this.preferences ?? await SharedPreferences.getInstance();
       final now = _now();
       final lastCheck = _dateFromMilliseconds(preferences.getInt(lastCheckKey));
-      if (!shouldCheck(now: now, lastCheck: lastCheck)) {
+      if (!forceCheck && !shouldCheck(now: now, lastCheck: lastCheck)) {
+        _checkedThisSession = true;
         debugPrint(
           'App update check skipped: local cooldown active until '
           '${lastCheck?.add(checkInterval)}.',
         );
-        return;
+        return const AppUpdateCheckResult(
+          state: AppUpdateCheckState.skipped,
+          play: AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+          firestore: AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+          skippedReason: 'cooldown',
+        );
       }
 
       final installed = await _loadInstalledVersion();
-      final results = await Future.wait<Object?>([
+      final results = await Future.wait<Object>([
         _tryPlayCheck(installed),
         _tryConfigCheck(),
       ]);
-      final playInfo = results[0] as AppUpdateInfo?;
-      final config = results[1] as AppUpdateConfig?;
+      final play = results[0] as AppUpdateSourceResult<AppUpdateInfo>;
+      final firestore = results[1] as AppUpdateSourceResult<AppUpdateConfig>;
+      final playInfo = play.value;
+      final config = firestore.value;
       final candidate = selectCandidate(
         installed: installed,
         playInfo: playInfo,
         config: config,
+      );
+      final result = AppUpdateCheckResult(
+        state: candidate == null
+            ? AppUpdateCheckState.upToDate
+            : AppUpdateCheckState.updateAvailable,
+        play: play,
+        firestore: firestore,
+        candidate: candidate,
+        installed: installed,
       );
       final semanticComparison = config == null
           ? null
@@ -286,69 +397,132 @@ class AppUpdateService {
       debugPrint(
         'App update check: local=${installed.versionName}'
         '+${installed.buildNumber}, play='
-        '${playInfo?.availableVersionCode}, config='
+        '${playInfo?.availableVersionCode} (${play.state.name}), config='
         '${config?.latestVersionName}'
-        '+${config?.latestVersionCode}, semanticDelta='
-        '$semanticComparison, candidate='
+        '+${config?.latestVersionCode} (${firestore.state.name}), '
+        'semanticDelta=$semanticComparison, candidate='
         '${candidate?.versionName}+${candidate?.buildNumber}.',
       );
 
+      if (!result.hasSuccessfulSource) {
+        final failedResult = AppUpdateCheckResult(
+          state: AppUpdateCheckState.failed,
+          play: play,
+          firestore: firestore,
+          installed: installed,
+        );
+        if (showFeedback && context.mounted) {
+          _showCheckFeedback(context, failedResult);
+        }
+        return failedResult;
+      }
+      _checkedThisSession = true;
       await preferences.setInt(lastCheckKey, now.millisecondsSinceEpoch);
-      if (!context.mounted || candidate == null) return;
+      if (candidate == null) {
+        if (completionOnly) {
+          _needsCompletionCheck = false;
+        }
+        if (showFeedback && context.mounted) {
+          _showCheckFeedback(context, result);
+        }
+        return result;
+      }
+      if (!context.mounted) return result;
 
+      var retrying = false;
       if (candidate.playInfo?.installStatus == InstallStatus.downloaded) {
-        await _completeDownloadedUpdate();
-        return;
+        final outcome = await startUpdate(candidate);
+        if (outcome != AppUpdateStartOutcome.failed) {
+          return result;
+        }
+        if (!candidate.forceUpdate && context.mounted) {
+          _showStartFailure(context, candidate);
+          return result;
+        }
+        retrying = true;
+      }
+      if (completionOnly) {
+        if (candidate.playInfo?.installStatus != InstallStatus.downloaded ||
+            !candidate.forceUpdate) {
+          return result;
+        }
       }
 
       final dismissedBuild = preferences.getInt(dismissedBuildKey);
       final dismissedAt = _dateFromMilliseconds(
         preferences.getInt(dismissedAtKey),
       );
-      if (shouldSnooze(
-            candidateBuild: candidate.buildNumber,
-            dismissedBuild: dismissedBuild,
-            dismissedAt: dismissedAt,
-            now: now,
-            forceUpdate: candidate.forceUpdate,
-          ) ||
-          _promptedBuildThisSession == candidate.buildNumber) {
+      if (!forceCheck &&
+          (shouldSnooze(
+                candidateBuild: candidate.buildNumber,
+                dismissedBuild: dismissedBuild,
+                dismissedAt: dismissedAt,
+                now: now,
+                forceUpdate: candidate.forceUpdate,
+              ) ||
+              _promptedBuildThisSession == candidate.buildNumber)) {
         debugPrint(
           'App update prompt skipped for build ${candidate.buildNumber}: '
           'already dismissed or shown.',
         );
-        return;
+        return result;
       }
 
       _promptedBuildThisSession = candidate.buildNumber;
-      final shouldUpdate = await _showUpdateSheet(context, candidate);
-      if (!context.mounted) return;
-      if (shouldUpdate != true) {
-        if (!candidate.forceUpdate) {
+      while (true) {
+        if (!context.mounted) break;
+        final shouldUpdate = await _showUpdateSheet(
+          context,
+          candidate,
+          retrying: retrying,
+        );
+        if (!context.mounted) break;
+        if (shouldUpdate != true) {
+          if (candidate.forceUpdate) {
+            retrying = true;
+            continue;
+          }
           await preferences.setInt(dismissedBuildKey, candidate.buildNumber);
           await preferences.setInt(
             dismissedAtKey,
             _now().millisecondsSinceEpoch,
           );
+          break;
         }
-        return;
+
+        final outcome = await startUpdate(candidate);
+        if (!context.mounted) break;
+        if (outcome != AppUpdateStartOutcome.failed) {
+          _showStartOutcome(context, outcome);
+          break;
+        }
+        if (candidate.forceUpdate) {
+          retrying = true;
+          continue;
+        }
+        _showStartFailure(context, candidate);
+        break;
       }
-      final outcome = await startUpdate(candidate);
-      if (!context.mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      final messenger = ScaffoldMessenger.of(context);
-      final message = switch (outcome) {
-        AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
-        AppUpdateStartOutcome.storeOpened => l10n.appUpdateStoreOpened,
-        AppUpdateStartOutcome.failed => l10n.appUpdateStartFailed,
-      };
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      return result;
     } on Object catch (error, stackTrace) {
       debugPrint('App update check failed safely: $error\n$stackTrace');
+      final result = AppUpdateCheckResult(
+        state: AppUpdateCheckState.failed,
+        play: const AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+        firestore: const AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+      );
+      if (showFeedback && context.mounted) {
+        _showCheckFeedback(context, result);
+      }
+      return result;
+    } finally {
+      _checkInProgress = false;
     }
   }
 
-  Future<AppUpdateInfo?> _tryPlayCheck(InstalledAppVersion installed) async {
+  Future<AppUpdateSourceResult<AppUpdateInfo>> _tryPlayCheck(
+    InstalledAppVersion installed,
+  ) async {
     try {
       final info = await _checkForUpdate().timeout(sourceTimeout);
       debugPrint(
@@ -358,32 +532,97 @@ class AppUpdateService {
         'flexible=${info.flexibleUpdateAllowed}, '
         'immediate=${info.immediateUpdateAllowed}.',
       );
-      return info;
+      return AppUpdateSourceResult.success(info);
     } on Object catch (error, stackTrace) {
       debugPrint('Google Play update check failed safely: $error\n$stackTrace');
-      return null;
+      return AppUpdateSourceResult.failed(error);
     }
   }
 
-  Future<AppUpdateConfig?> _tryConfigCheck() async {
+  Future<AppUpdateSourceResult<AppUpdateConfig>> _tryConfigCheck() async {
     try {
       final config = await _loadRemoteConfig().timeout(sourceTimeout);
       if (config == null) {
         debugPrint('Firestore app update config is missing or disabled.');
+        return const AppUpdateSourceResult.unavailable();
       }
-      return config;
+      return AppUpdateSourceResult.success(config);
     } on Object catch (error, stackTrace) {
       debugPrint(
         'Firestore app update config failed safely: $error\n$stackTrace',
       );
-      return null;
+      return AppUpdateSourceResult.failed(error);
+    }
+  }
+
+  Future<void> handleAppResumed(BuildContext context) async {
+    if (_needsCompletionCheck) {
+      await checkAndPrompt(
+        context,
+        forceCheck: true,
+        showFeedback: true,
+        completionOnly: true,
+      );
+    }
+  }
+
+  void _showCheckFeedback(BuildContext context, AppUpdateCheckResult result) {
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (result.state) {
+      AppUpdateCheckState.unsupported => l10n.appUpdateUnsupported,
+      AppUpdateCheckState.failed => l10n.appUpdateCheckFailed,
+      AppUpdateCheckState.upToDate => l10n.appUpdateLatest,
+      AppUpdateCheckState.skipped => l10n.appUpdateCheckInProgress,
+      AppUpdateCheckState.updateAvailable => null,
+    };
+    if (message != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _showStartOutcome(BuildContext context, AppUpdateStartOutcome outcome) {
+    final l10n = AppLocalizations.of(context)!;
+    final message = switch (outcome) {
+      AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
+      AppUpdateStartOutcome.storeOpened => l10n.appUpdateStoreOpened,
+      AppUpdateStartOutcome.failed => l10n.appUpdateStartFailed,
+    };
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _showStartFailure(BuildContext context, AppUpdateCandidate candidate) {
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.appUpdateStartFailed),
+        action: SnackBarAction(
+          label: l10n.retry,
+          onPressed: () => unawaited(_retryUpdate(context, candidate)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _retryUpdate(
+    BuildContext context,
+    AppUpdateCandidate candidate,
+  ) async {
+    final outcome = await startUpdate(candidate);
+    if (!context.mounted) return;
+    if (outcome == AppUpdateStartOutcome.failed) {
+      _showStartFailure(context, candidate);
+    } else {
+      _showStartOutcome(context, outcome);
     }
   }
 
   Future<bool?> _showUpdateSheet(
     BuildContext context,
-    AppUpdateCandidate candidate,
-  ) {
+    AppUpdateCandidate candidate, {
+    bool retrying = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     return showModalBottomSheet<bool>(
       context: context,
@@ -499,6 +738,16 @@ class AppUpdateService {
                     ),
                   ),
                 ],
+                if (retrying) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    l10n.appUpdateStartFailed,
+                    style: const TextStyle(
+                      color: Color(0xFFFCA5A5),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 if (!candidate.forceUpdate)
                   TextButton(
@@ -519,7 +768,7 @@ class AppUpdateService {
                     ),
                   ),
                   icon: const Icon(Icons.system_update_alt),
-                  label: Text(l10n.updateNowAction),
+                  label: Text(retrying ? l10n.retry : l10n.updateNowAction),
                 ),
               ],
             ),
@@ -533,15 +782,22 @@ class AppUpdateService {
     AppUpdateCandidate candidate,
   ) async {
     final playInfo = candidate.playInfo;
+    if (playInfo?.installStatus == InstallStatus.downloaded) {
+      return await _completeDownloadedUpdate()
+          ? AppUpdateStartOutcome.flexibleStarted
+          : AppUpdateStartOutcome.failed;
+    }
     try {
       if (candidate.forceUpdate && playInfo?.immediateUpdateAllowed == true) {
         final result = await _startImmediateUpdate();
         if (result == AppUpdateResult.success) {
+          _needsCompletionCheck = true;
           return AppUpdateStartOutcome.flexibleStarted;
         }
       } else if (playInfo?.flexibleUpdateAllowed == true) {
         final result = await _startFlexibleUpdate();
         if (result == AppUpdateResult.success) {
+          _needsCompletionCheck = true;
           _listenForFlexibleUpdateCompletion();
           return AppUpdateStartOutcome.flexibleStarted;
         }
@@ -554,17 +810,28 @@ class AppUpdateService {
     }
 
     final storeUrl = candidate.storeUrl?.trim();
-    final uri = Uri.parse(
-      storeUrl == null || storeUrl.isEmpty
-          ? 'https://play.google.com/store/apps/details?id=$appPackageName'
-          : storeUrl,
-    );
-    final opened = await _launchStore(uri);
-    if (!opened) {
-      debugPrint('Could not open the Google Play update URL: $uri');
+    final rawUrl = storeUrl == null || storeUrl.isEmpty
+        ? 'https://play.google.com/store/apps/details?id=$appPackageName'
+        : storeUrl;
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || !uri.hasScheme) {
+      debugPrint('Invalid Google Play update URL: $rawUrl');
       return AppUpdateStartOutcome.failed;
     }
-    return AppUpdateStartOutcome.storeOpened;
+    try {
+      final opened = await _launchStore(uri);
+      if (!opened) {
+        debugPrint('Could not open the Google Play update URL: $uri');
+        return AppUpdateStartOutcome.failed;
+      }
+      return AppUpdateStartOutcome.storeOpened;
+    } on Object catch (error, stackTrace) {
+      debugPrint(
+        'Opening the Google Play update URL failed: $uri\n'
+        '$error\n$stackTrace',
+      );
+      return AppUpdateStartOutcome.failed;
+    }
   }
 
   void _listenForFlexibleUpdateCompletion() {
@@ -573,17 +840,24 @@ class AppUpdateService {
         if (status != InstallStatus.downloaded) return;
         await _completeDownloadedUpdate();
       },
-      onError: (Object error, StackTrace stackTrace) => debugPrint(
-        'Listening for app update status failed: $error\n$stackTrace',
-      ),
+      onError: (Object error, StackTrace stackTrace) {
+        _needsCompletionCheck = true;
+        debugPrint(
+          'Listening for app update status failed: $error\n$stackTrace',
+        );
+      },
     );
   }
 
-  Future<void> _completeDownloadedUpdate() async {
+  Future<bool> _completeDownloadedUpdate() async {
     try {
       await _completeFlexibleUpdate();
+      _needsCompletionCheck = false;
+      return true;
     } on Object catch (error, stackTrace) {
+      _needsCompletionCheck = true;
       debugPrint('Completing flexible app update failed: $error\n$stackTrace');
+      return false;
     } finally {
       await _statusSubscription?.cancel();
       _statusSubscription = null;

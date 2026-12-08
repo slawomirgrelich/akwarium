@@ -243,6 +243,7 @@ void main() {
       expect(find.byKey(const Key('dashboardWaterChangeTile')), findsOneWidget);
       expect(find.text('Szybkie akcje'), findsOneWidget);
       expect(find.text('Pomiar'), findsOneWidget);
+      expect(find.text('Wykresy'), findsOneWidget);
       expect(find.text('Podmiana'), findsOneWidget);
       expect(find.text('Preparaty'), findsOneWidget);
       expect(find.text('Nawożenie'), findsNothing);
@@ -257,7 +258,7 @@ void main() {
         findsNothing,
       );
       expect(find.text('Jesteś w trybie Początkujący'), findsNothing);
-      expect(find.byType(BottomNavigationBar), findsOneWidget);
+      expect(find.byKey(const Key('mainBottomNavigation')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await tester.scrollUntilVisible(
@@ -284,12 +285,90 @@ void main() {
       await tester.tap(find.text('Narzędzia'));
       await tester.pumpAndSettle();
       expect(find.byType(ToolsPage), findsOneWidget);
+      expect(find.text('Wykresy'), findsWidgets);
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
+      expect(find.text('Sprawdź aktualizacje'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'bottom navigation keeps English labels on a narrow large-text screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => ThemeController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => LocaleController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => ProAccessService(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) =>
+                  ExperienceModeController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) =>
+                  ModuleVisibilityController(preferences: preferences)..init(),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => AquariumProvider(
+                aquariums: [
+                  AquariumProfile(
+                    id: 'tank-1',
+                    name: 'Test tank',
+                    volumeNetLiters: 60,
+                    setupDate: DateTime(2026),
+                    type: TankType.freshwater,
+                  ),
+                ],
+                activeAquariumId: 'tank-1',
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.6)),
+              child: child!,
+            ),
+            home: const MainShell(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in ['Dashboard', 'Journal', 'Tools', 'Profile']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.byKey(const Key('mainBottomNavigation')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('mainBottomNavigation'))).width,
+        320,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Tools'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsPage), findsOneWidget);
     },
   );
 

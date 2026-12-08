@@ -128,9 +128,9 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
                   ),
                 ),
                 onOpenVacationMode: () {
-                  context
-                      .read<local_models.AquariumProvider>()
-                      .selectAquarium(aquarium.id);
+                  context.read<local_models.AquariumProvider>().selectAquarium(
+                    aquarium.id,
+                  );
                   Navigator.push<void>(
                     context,
                     MaterialPageRoute(
@@ -144,7 +144,7 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        WaterParametersChartScreen(aquarium: _aquarium),
+                        WaterParametersChartScreen(aquarium: aquarium),
                   ),
                 ),
                 onGenerateReport: () => _requestReport(
@@ -328,7 +328,6 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
           ),
         );
       }
-
     }
   }
 

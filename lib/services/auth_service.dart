@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -39,7 +40,7 @@ class AuthService {
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
        _googleSignIn =
-        googleSignIn ?? googleSignInForPlatform(defaultTargetPlatform);
+           googleSignIn ?? googleSignInForPlatform(defaultTargetPlatform);
 
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
@@ -56,8 +57,8 @@ class AuthService {
   @visibleForTesting
   static GoogleSignIn googleSignInForPlatform(TargetPlatform platform) =>
       GoogleSignIn(
-        clientId: platform == TargetPlatform.iOS ||
-                platform == TargetPlatform.macOS
+        clientId:
+            platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
             ? _googleIosClientId
             : null,
         serverClientId: platform == TargetPlatform.android
@@ -103,10 +104,7 @@ class AuthService {
 
         stage = 'firebase.signInWithCredential';
         credential = await _firebaseAuth.signInWithCredential(
-          googleCredential(
-            idToken: idToken,
-            accessToken: accessToken,
-          ),
+          googleCredential(idToken: idToken, accessToken: accessToken),
         );
       }
 
@@ -114,6 +112,7 @@ class AuthService {
       if (user != null) {
         final isNewUser = credential.additionalUserInfo?.isNewUser ?? false;
         if (isNewUser) {
+          await _logSignUp('google');
           unawaited(_createUserProfile(user));
         } else {
           unawaited(_updateGoogleUserIdentity(user));
@@ -194,10 +193,8 @@ class AuthService {
   static OAuthCredential googleCredential({
     required String idToken,
     required String? accessToken,
-  }) => GoogleAuthProvider.credential(
-    idToken: idToken,
-    accessToken: accessToken,
-  );
+  }) =>
+      GoogleAuthProvider.credential(idToken: idToken, accessToken: accessToken);
 
   Future<void> _updateGoogleUserIdentity(User user) async {
     try {
@@ -261,6 +258,7 @@ class AuthService {
       );
       final user = credential.user;
       if (user != null) {
+        await _logSignUp('email');
         await user.sendEmailVerification();
         await _createUserProfile(user);
       }
@@ -271,6 +269,17 @@ class AuthService {
         'message=${error.message}',
       );
       throw AuthException(_messageForCode(error.code), code: error.code);
+    }
+  }
+
+  Future<void> _logSignUp(String signUpMethod) async {
+    try {
+      await FirebaseAnalytics.instance.logSignUp(signUpMethod: signUpMethod);
+    } on Object catch (error, stackTrace) {
+      debugPrint(
+        'Firebase Analytics sign-up event failed: method=$signUpMethod, '
+        'error=$error\n$stackTrace',
+      );
     }
   }
 

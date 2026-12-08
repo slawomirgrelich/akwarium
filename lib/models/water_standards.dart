@@ -384,6 +384,8 @@ WaterTest waterTestForParameters(
     tds: on(TrackedWaterParameter.tds) ? test.tds : null,
     chlorine: on(TrackedWaterParameter.chlorine) ? test.chlorine : null,
     fe: on(TrackedWaterParameter.fe) ? test.fe : null,
+    k: on(TrackedWaterParameter.k) ? test.k : null,
+    mg: on(TrackedWaterParameter.mg) ? test.mg : null,
     kh: on(TrackedWaterParameter.kh) ? test.kh : null,
     gh: on(TrackedWaterParameter.gh) ? test.gh : null,
     temp: on(TrackedWaterParameter.temperature) ? test.temp : null,

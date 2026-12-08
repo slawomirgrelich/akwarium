@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +19,7 @@ class NotificationSettingsScreen extends StatefulWidget {
 }
 
 class _NotificationSettingsScreenState
-    extends State<NotificationSettingsScreen> {
+    extends State<NotificationSettingsScreen> with WidgetsBindingObserver {
   static const _remindersKey = 'notifications_reminders_enabled';
   static const _waterTestsKey = 'notifications_water_tests_enabled';
   static const _weeklySummaryKey = 'notifications_weekly_summary_enabled';
@@ -31,8 +33,22 @@ class _NotificationSettingsScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPreferences();
     _loadDiagnostics();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_reconcileAfterResume());
+    }
   }
 
   Future<void> _loadPreferences() async {
@@ -52,11 +68,17 @@ class _NotificationSettingsScreenState
     required VoidCallback update,
   }) async {
     setState(update);
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool(key, value);
-    if (key == _remindersKey && !value) {
-      await LocalReminderService.instance.cancelAll();
+    if (key == _remindersKey) {
+      final report = await LocalReminderService.instance
+          .setTaskRemindersEnabled(value);
+      if (value && mounted) {
+        _showReconciliationResult(report);
+      }
+    } else {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(key, value);
     }
+    if (mounted) await _loadDiagnostics();
   }
 
   Future<void> _loadDiagnostics() async {
@@ -69,14 +91,98 @@ class _NotificationSettingsScreenState
     });
   }
 
-  Future<void> _requestExactAlarms() async {
-    await LocalReminderService.instance.requestExactAlarmsPermission();
+  Future<void> _requestNotificationsPermission() async {
+    final granted = await LocalReminderService.instance
+        .requestNotificationsPermission();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (!granted) {
+      _showMessage(l10n.notificationPermissionDenied, openSettings: true);
+    } else {
+      _showMessage(l10n.notificationPermissionGranted);
+      _showReconciliationResult(
+        await LocalReminderService.instance.reconcile(),
+      );
+    }
     if (mounted) await _loadDiagnostics();
   }
 
-  Future<void> _sendTestNotification() async {
-    await LocalReminderService.instance.scheduleTest();
+  Future<void> _requestExactAlarms() async {
+    final granted = await LocalReminderService.instance
+        .requestExactAlarmsPermission();
+    if (!mounted) return;
+    if (!granted) {
+      _showMessage(
+        AppLocalizations.of(context)!.exactAlarmPermissionDenied,
+        openSettings: true,
+      );
+    } else {
+      _showReconciliationResult(
+        await LocalReminderService.instance.reconcile(),
+      );
+    }
     if (mounted) await _loadDiagnostics();
+  }
+
+  Future<void> _openSystemNotificationSettings() async {
+    final opened = await LocalReminderService.instance
+        .openNotificationSettings();
+    if (!mounted || opened) return;
+    _showMessage(
+      AppLocalizations.of(context)!.notificationSettingsOpenFailed,
+    );
+  }
+
+  Future<void> _sendTestNotification() async {
+    final result = await LocalReminderService.instance.scheduleTest();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    switch (result) {
+      case NotificationScheduleResult.scheduled:
+        _showMessage(l10n.notificationTestScheduled);
+      case NotificationScheduleResult.permissionDenied:
+        _showMessage(l10n.notificationPermissionDenied, openSettings: true);
+      case NotificationScheduleResult.disabled:
+      case NotificationScheduleResult.pastDate:
+      case NotificationScheduleResult.failed:
+        _showMessage(l10n.localNotificationScheduleFailed);
+    }
+    if (mounted) await _loadDiagnostics();
+  }
+
+  Future<void> _reconcileAfterResume() async {
+    await LocalReminderService.instance.reconcile();
+    if (mounted) await _loadDiagnostics();
+  }
+
+  void _showReconciliationResult(NotificationReconciliationReport report) {
+    if (!mounted || report.attempted == 0) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (report.hasUnscheduled) {
+      _showMessage(
+        l10n.notificationRemindersRestoreFailed,
+        openSettings: report.permissionDenied > 0,
+      );
+      return;
+    }
+    if (report.scheduled > 0) {
+      _showMessage(l10n.notificationRemindersRestored(report.scheduled));
+    }
+  }
+
+  void _showMessage(String message, {bool openSettings = false}) {
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: openSettings
+            ? SnackBarAction(
+                label: l10n.openSystemNotificationSettings,
+                onPressed: _openSystemNotificationSettings,
+              )
+            : null,
+      ),
+    );
   }
 
   void _showProRequiredDialog() => ProPaywallDialog.show(
@@ -220,6 +326,16 @@ class _NotificationSettingsScreenState
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        OutlinedButton.icon(
+                          onPressed: _requestNotificationsPermission,
+                          icon: const Icon(Icons.notifications_outlined),
+                          label: Text(l10n.enableNotifications),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _openSystemNotificationSettings,
+                          icon: const Icon(Icons.settings_outlined),
+                          label: Text(l10n.openSystemNotificationSettings),
+                        ),
                         OutlinedButton.icon(
                           onPressed: _requestExactAlarms,
                           icon: const Icon(Icons.alarm),

@@ -188,6 +188,22 @@ void main() {
   });
 
   group('notification scheduling', () {
+    test('scheduled reminder payload round-trips for reconciliation', () {
+      final reminder = ScheduledReminder(
+        id: 42,
+        title: 'Podmiana wody',
+        body: 'Zaplanowane zadanie',
+        date: DateTime(2026, 12, 8, 9, 30),
+      );
+
+      final restored = ScheduledReminder.fromJson(reminder.toJson());
+
+      expect(restored.id, reminder.id);
+      expect(restored.title, reminder.title);
+      expect(restored.body, reminder.body);
+      expect(restored.date, reminder.date);
+    });
+
     test('selects exact while idle only when permission is available', () {
       expect(
         selectAndroidScheduleMode(exactAllowed: true),
@@ -219,7 +235,10 @@ void main() {
         final scheduled = <ScheduledReminder>[];
         final scheduler = ReminderNotificationScheduler(
           cancelNotification: (id) async => cancelled.add(id),
-          scheduleNotification: (reminder) async => scheduled.add(reminder),
+          scheduleNotification: (reminder) async {
+            scheduled.add(reminder);
+            return NotificationScheduleResult.scheduled;
+          },
         );
         final now = DateTime(2026, 11, 30, 8);
         final reminder = AquariumReminder(
@@ -258,5 +277,64 @@ void main() {
         ]);
       },
     );
+
+    test('scheduler retries a reminder when scheduling did not succeed', () async {
+      var attempts = 0;
+      final scheduler = ReminderNotificationScheduler(
+        cancelNotification: (id) async {},
+        scheduleNotification: (reminder) async {
+          attempts++;
+          return NotificationScheduleResult.failed;
+        },
+      );
+      final reminder = AquariumReminder(
+        id: 'retry',
+        tankId: 'tank-1',
+        title: 'Water test',
+        taskType: ReminderTaskType.waterTest,
+        dueDate: DateTime(2026, 12, 8, 10),
+      );
+      final now = DateTime(2026, 12, 7, 8);
+
+      await scheduler.sync(
+        [reminder],
+        notificationBody: 'Termin zadania',
+        now: now,
+      );
+      await scheduler.sync(
+        [reminder],
+        notificationBody: 'Termin zadania',
+        now: now,
+      );
+
+      expect(attempts, 2);
+    });
+
+    test('disabled reminders are remembered for later reconciliation', () async {
+      var attempts = 0;
+      final scheduler = ReminderNotificationScheduler(
+        remindersEnabled: () async => false,
+        cancelNotification: (id) async {},
+        scheduleNotification: (reminder) async {
+          attempts++;
+          return NotificationScheduleResult.disabled;
+        },
+      );
+      final reminder = AquariumReminder(
+        id: 'disabled',
+        tankId: 'tank-1',
+        title: 'Filter',
+        taskType: ReminderTaskType.filterClean,
+        dueDate: DateTime(2026, 12, 8, 10),
+      );
+
+      await scheduler.sync(
+        [reminder],
+        notificationBody: 'Termin zadania',
+        now: DateTime(2026, 12, 7, 8),
+      );
+
+      expect(attempts, 1);
+    });
   });
 }

@@ -5,13 +5,15 @@ import 'aquarium_journal_service.dart';
 class RoutineIntegrationService {
   RoutineIntegrationService({
     AquariumJournalService? journalService,
-    Future<void> Function(ScheduledReminder)? scheduleReminder,
+    Future<NotificationScheduleResult> Function(ScheduledReminder)?
+    scheduleReminder,
   }) : _journalService = journalService ?? AquariumJournalService(),
        _scheduleReminder =
            scheduleReminder ?? LocalReminderService.instance.schedule;
 
   final AquariumJournalService _journalService;
-  final Future<void> Function(ScheduledReminder) _scheduleReminder;
+  final Future<NotificationScheduleResult> Function(ScheduledReminder)
+  _scheduleReminder;
 
   Future<void> addTemplate({
     required String aquariumId,
@@ -41,7 +43,7 @@ class RoutineIntegrationService {
     }
   }
 
-  Future<void> addStepReminder({
+  Future<NotificationScheduleResult> addStepReminder({
     required String aquariumId,
     required AquariumRoutineTemplate template,
     required AquariumRoutineStep step,
@@ -62,7 +64,7 @@ class RoutineIntegrationService {
       isProFeature: false,
     );
     await _journalService.addReminder(reminder);
-    await _scheduleReminder(
+    return _scheduleReminder(
       ScheduledReminder(
         id: reminder.notificationId(),
         title: step.title,

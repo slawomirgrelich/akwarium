@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akwarysta PRO - reklamowa kreacja Facebook/Instagram</title>
+  <style>
+    :root {
+      --navy-950: #06131d;
+      --navy-900: #091d29;
+      --cyan: #22d3ee;
+      --cyan-soft: #67e8f9;
+      --green: #4ade80;
+      --lime: #bef264;
+      --white: #f8fafc;
+      --slate: #b9cbd5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 1080px;
+      height: 1080px;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at 82% 46%, rgba(34, 211, 238, 0.15), transparent 27%),
+        radial-gradient(circle at 15% 74%, rgba(74, 222, 128, 0.11), transparent 23%),
+        linear-gradient(145deg, var(--navy-950) 0%, #0b2634 100%);
+      color: var(--white);
+    }
+
+    .ad {
+      position: relative;
+      width: 1080px;
+      height: 1080px;
+      padding: 54px 58px 44px;
+      overflow: hidden;
+    }
+
+    .ad::before,
+    .ad::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 3px solid rgba(103, 232, 249, 0.09);
+      pointer-events: none;
+    }
+
+    .ad::before {
+      width: 620px;
+      height: 620px;
+      right: -430px;
+      top: 190px;
+    }
+
+    .ad::after {
+      width: 420px;
+      height: 420px;
+      left: -310px;
+      bottom: -100px;
+    }
+
+    .header {
+      height: 252px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      height: 40px;
+      margin: 0 0 12px;
+      padding: 0 18px;
+      border: 2px solid rgba(103, 232, 249, 0.55);
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--cyan-soft);
+      font-size: 21px;
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 72px;
+      line-height: 0.98;
+      font-weight: 950;
+      letter-spacing: -3.6px;
+      text-wrap: balance;
+      text-shadow: 0 5px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    h1 span {
+      display: block;
+      color: var(--lime);
+    }
+
+    .content {
+      height: 558px;
+      display: grid;
+      grid-template-columns: 470px 494px;
+      gap: 0;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .phone-wrap {
+      height: 558px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding-right: 26px;
+    }
+
+    .phone {
+      position: relative;
+      width: 398px;
+      height: 548px;
+      padding: 14px;
+      border-radius: 54px;
+      background: linear-gradient(145deg, #cbd5e1 0%, #26343e 42%, #020617 100%);
+      box-shadow:
+        0 28px 50px rgba(0, 0, 0, 0.42),
+        0 0 0 2px rgba(255, 255, 255, 0.12);
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      z-index: 5;
+      width: 136px;
+      height: 28px;
+      left: 131px;
+      top: 14px;
+      border-radius: 0 0 18px 18px;
+      background: #020617;
+    }
+
+    .screen {
+      position: relative;
+      width: 370px;
+      height: 520px;
+      overflow: hidden;
+      border-radius: 42px;
+      background: #f7fbfc;
+      color: #10212b;
+    }
+
+    .statusbar {
+      height: 44px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 22px 7px;
+      color: #10212b;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .status-icons {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10212b;
+    }
+
+    .appbar {
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border-bottom: 1px solid #e3edf1;
+    }
+
+    .appbar-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #08283a;
+    }
+
+    .appbar-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .appbar-title {
+      font-size: 19px;
+      font-weight: 950;
+      color: #10212b;
+    }
+
+    .appbar-sub {
+      margin-left: auto;
+      color: #1687a5;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .photo-card {
+      position: relative;
+      height: 214px;
+      margin: 14px 16px 10px;
+      overflow: hidden;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 68% 30%, rgba(74, 222, 128, 0.95) 0 5%, transparent 6%),
+        radial-gradient(circle at 26% 58%, rgba(132, 204, 22, 0.9) 0 8%, transparent 9%),
+        linear-gradient(145deg, #dff2eb 0%, #92cdb7 100%);
+      border: 2px solid #c9dde2;
+    }
+
+    .photo-card::before,
+    .photo-card::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 14px solid rgba(34, 197, 94, 0.55);
+      transform: rotate(-18deg);
+    }
+
+    .photo-card::before {
+      width: 145px;
+      height: 90px;
+      left: -68px;
+      bottom: 10px;
+    }
+
+    .photo-card::after {
+      width: 170px;
+      height: 110px;
+      right: -86px;
+      top: 22px;
+    }
+
+    .scan-ring {
+      position: absolute;
+      z-index: 2;
+      width: 118px;
+      height: 118px;
+      left: 126px;
+      top: 48px;
+      border: 7px solid #22d3ee;
+      border-radius: 50%;
+      box-shadow: 0 0 0 7px rgba(34, 211, 238, 0.22), 0 12px 22px rgba(2, 132, 199, 0.2);
+      background: rgba(6, 19, 29, 0.12);
+    }
+
+    .scan-ring::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      right: -12px;
+      top: 18px;
+      border: 5px solid #fff;
+      border-radius: 50%;
+      background: #22d3ee;
+    }
+
+    .scan-label {
+      position: absolute;
+      z-index: 3;
+      left: 18px;
+      top: 16px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: #083344;
+      color: #ecfeff;
+      font-size: 13px;
+      font-weight: 950;
+    }
+
+    .scan-label i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.18);
+    }
+
+    .result-card {
+      height: 150px;
+      margin: 0 16px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 1px solid #d8e6eb;
+      box-shadow: 0 8px 18px rgba(15, 56, 72, 0.08);
+      padding: 13px 14px;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 30px;
+    }
+
+    .result-title {
+      font-size: 14px;
+      color: #4c6470;
+      font-weight: 800;
+    }
+
+    .confidence {
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 0 8px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 950;
+    }
+
+    .algae-name {
+      margin-top: 5px;
+      font-size: 21px;
+      line-height: 1.05;
+      font-weight: 950;
+      color: #12313d;
+    }
+
+    .cause {
+      margin-top: 7px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-radius: 12px;
+      background: #ecfeff;
+      padding: 7px 9px;
+      color: #155e75;
+      font-size: 14px;
+      line-height: 1.15;
+      font-weight: 900;
+    }
+
+    .cause-icon {
+      flex: 0 0 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: #22d3ee;
+      color: #083344;
+      font-size: 17px;
+    }
+
+    .bullets {
+      height: 558px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      padding: 0 0 0 18px;
+    }
+
+    .bullet {
+      min-height: 112px;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      align-items: center;
+      gap: 15px;
+      border-radius: 24px;
+      background: rgba(8, 31, 43, 0.78);
+      border: 2px solid rgba(103, 232, 249, 0.16);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
+      padding: 14px 20px 14px 14px;
+    }
+
+    .bullet-icon {
+      width: 92px;
+      height: 92px;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #22d3ee, #0891b2);
+      color: #05232d;
+      font-size: 43px;
+      font-weight: 950;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .bullet:nth-child(2) .bullet-icon {
+      background: linear-gradient(145deg, #bef264, #4ade80);
+    }
+
+    .bullet:nth-child(3) .bullet-icon {
+      background: linear-gradient(145deg, #67e8f9, #38bdf8);
+    }
+
+    .bullet-text strong {
+      display: block;
+      font-size: 29px;
+      line-height: 1.08;
+      color: var(--white);
+      font-weight: 950;
+    }
+
+    .bullet-text span {
+      display: block;
+      margin-top: 7px;
+      font-size: 19px;
+      line-height: 1.15;
+      color: var(--slate);
+      font-weight: 750;
+    }
+
+    .footer {
+      height: 172px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .app-name {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 0 0 180px;
+    }
+
+    .app-name-icon {
+      width: 58px;
+      height: 58px;
+      overflow: hidden;
+      border-radius: 15px;
+      border: 2px solid rgba(103, 232, 249, 0.45);
+      background: #08283a;
+    }
+
+    .app-name-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-name-text {
+      width: 90px;
+      font-size: 20px;
+      line-height: 0.95;
+      font-weight: 950;
+      color: var(--white);
+    }
+
+    .cta {
+      flex: 0 1 690px;
+      width: 690px;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      border: 4px solid rgba(255, 255, 255, 0.22);
+      border-radius: 26px;
+      background: linear-gradient(135deg, #52db73 0%, #22c55e 58%, #16a34a 100%);
+      color: #032e12;
+      box-shadow:
+        0 18px 38px rgba(22, 163, 74, 0.28),
+        inset 0 2px 0 rgba(255, 255, 255, 0.28);
+      font-size: 41px;
+      font-weight: 950;
+      letter-spacing: -1.2px;
+    }
+
+    .play-icon {
+      width: 68px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: #052e16;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+    }
+
+    .play-triangle {
+      width: 0;
+      height: 0;
+      margin-left: 7px;
+      border-top: 19px solid transparent;
+      border-bottom: 19px solid transparent;
+      border-left: 31px solid #ffffff;
+      filter: drop-shadow(0 2px 0 rgba(34, 197, 94, 0.5));
+    }
+
+  </style>
+</head>
+<body>
+  <main class="ad">
+    <header class="header">
+      <div class="eyebrow">Diagnostyka akwarium z AI</div>
+      <h1>GLONY W AKWARIUM?<span>Zdiagnozuj je w 5 sekund</span></h1>
+    </header>
+
+    <section class="content">
+      <div class="phone-wrap">
+        <div class="phone" aria-label="Mockup aplikacji Akwarysta PRO">
+          <div class="screen">
+            <div class="statusbar">
+              <span>09:41</span>
+              <span class="status-icons"><i class="status-dot"></i><i class="status-dot"></i></span>
+            </div>
+            <div class="appbar">
+              <div class="appbar-icon"><img src="../../assets/icon.png" alt=""></div>
+              <div class="appbar-title">Skaner AI</div>
+              <div class="appbar-sub">Wynik</div>
+            </div>
+            <div class="photo-card">
+              <div class="scan-label"><i></i> Analiza zdjęcia</div>
+              <div class="scan-ring"></div>
+            </div>
+            <div class="result-card">
+              <div class="result-top">
+                <span class="result-title">Najbardziej prawdopodobne</span>
+                <span class="confidence">92% pewności</span>
+              </div>
+              <div class="algae-name">Glony nitkowate</div>
+              <div class="cause">
+                <span class="cause-icon">!</span>
+                <span>Nadmiar światła i składników odżywczych</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bullets">
+        <article class="bullet">
+          <div class="bullet-icon">1</div>
+          <div class="bullet-text">
+            <strong>Zrób zdjęcie</strong>
+            <span>Nie musisz zgadywać</span>
+          </div>
+        </article>
+        <article class="bullet">
+          <div class="bullet-icon">AI</div>
+          <div class="bullet-text">
+            <strong>Poznaj przyczynę</strong>
+            <span>Typ problemu i objawy</span>
+          </div>
+        </article>
+        <article class="bullet">
+          <div class="bullet-icon">✓</div>
+          <div class="bullet-text">
+            <strong>Otrzymaj plan działania</strong>
+            <span>Konkretne instrukcje krok po kroku</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="app-name">
+        <div class="app-name-icon"><img src="../../assets/icon.png" alt="Ikona Akwarysta PRO"></div>
+        <div class="app-name-text">AKWARYSTA<br>PRO</div>
+      </div>
+      <div class="cta">
+        <span class="play-icon"><span class="play-triangle"></span></span>
+        <span>Pobierz w Google Play</span>
+      </div>
+      <div class="footer-spacer"></div>
+    </footer>
+  </main>
+</body>
+</html>
