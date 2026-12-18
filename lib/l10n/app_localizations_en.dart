@@ -2664,6 +2664,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add at least two measurements to see the chart.';
 
   @override
+  String get chartCompareWith => 'Compare with…';
+
+  @override
+  String get chartCompareNone => 'No comparison';
+
+  @override
+  String get chartCompareNoData =>
+      'No measurements for the compared parameter in this period.';
+
+  @override
   String get chartShareAction => 'Share chart';
 
   @override

@@ -4806,6 +4806,24 @@ abstract class AppLocalizations {
   /// **'Dodaj co najmniej dwa pomiary, aby zobaczyć wykres.'**
   String get chartTwoMeasurementsRequired;
 
+  /// No description provided for @chartCompareWith.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównaj z…'**
+  String get chartCompareWith;
+
+  /// No description provided for @chartCompareNone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak porównania'**
+  String get chartCompareNone;
+
+  /// No description provided for @chartCompareNoData.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak pomiarów dla wybranego parametru w tym okresie.'**
+  String get chartCompareNoData;
+
   /// No description provided for @chartShareAction.
   ///
   /// In pl, this message translates to:

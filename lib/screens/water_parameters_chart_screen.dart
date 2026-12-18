@@ -97,6 +97,7 @@ class _WaterParametersChartScreenState
   List<WaterParametersModel> _latestMeasurements =
       const <WaterParametersModel>[];
   _ChartParameter _selected = _ChartParameter.ph;
+  _ChartParameter? _comparison;
   WaterMeasurementRange _range = WaterMeasurementRange.days30;
   bool _isSharing = false;
 
@@ -166,6 +167,7 @@ class _WaterParametersChartScreenState
           final effectiveSelected = available.contains(_selected)
               ? _selected
               : available.firstOrNull ?? _ChartParameter.ph;
+          final effectiveComparison = _effectiveComparison(effectiveSelected);
           if (available.isEmpty) {
             return Center(
               child: Padding(
@@ -182,6 +184,12 @@ class _WaterParametersChartScreenState
             effectiveSelected,
             _range,
           );
+          final exportTimeline = _chartTimeline(
+            measurements,
+            effectiveSelected,
+            effectiveComparison,
+            _range,
+          );
           return Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.none,
@@ -190,9 +198,10 @@ class _WaterParametersChartScreenState
                 aquarium: widget.aquarium,
                 measurements: measurements,
                 selected: effectiveSelected,
+                comparison: effectiveComparison,
                 range: _range,
-                onParameterChanged: (parameter) =>
-                    setState(() => _selected = parameter),
+                onParameterChanged: _selectPrimaryParameter,
+                onComparisonChanged: _selectComparisonParameter,
                 onRangeChanged: (range) => setState(() => _range = range),
                 onAddMeasurement: () => _openMeasurementForm(context),
               ),
@@ -208,8 +217,9 @@ class _WaterParametersChartScreenState
                           key: const Key('waterChartExportCard'),
                           aquarium: widget.aquarium,
                           parameter: effectiveSelected,
+                          comparison: effectiveComparison,
                           range: _range,
-                          measurements: exportMeasurements,
+                          measurements: exportTimeline,
                         ),
                       ),
                     ),
@@ -228,9 +238,7 @@ class _WaterParametersChartScreenState
                           const SizedBox(height: 14),
                           Text(
                             l10n.chartSharePreparing,
-                            style: const TextStyle(
-                              color: Color(0xFFCBD5E1),
-                            ),
+                            style: const TextStyle(color: Color(0xFFCBD5E1)),
                           ),
                         ],
                       ),
@@ -257,6 +265,7 @@ class _WaterParametersChartScreenState
     if (_isSharing) return;
     final l10n = AppLocalizations.of(context)!;
     final selected = _effectiveChartParameter();
+    final comparison = _effectiveComparison(selected);
     final visibleMeasurements = _visibleChartMeasurements(
       _latestMeasurements,
       selected,
@@ -274,10 +283,10 @@ class _WaterParametersChartScreenState
       final handler = widget.shareHandler ?? _captureAndShareWaterChart;
       await handler(
         boundaryKey: _exportBoundaryKey,
-        fileName: _chartExportFileName(selected),
+        fileName: _chartExportFileName(selected, comparison),
         subject: l10n.chartShareSubject,
         text:
-            '${_labelFor(selected)} · '
+            '${_comparisonLabel(selected, comparison)} · '
             '${l10n.reportRangeDays(waterMeasurementRangeDays(_range))}',
       );
     } on Object catch (error, stackTrace) {
@@ -327,13 +336,43 @@ class _WaterParametersChartScreenState
         : available.firstOrNull ?? _ChartParameter.ph;
   }
 
-  String _chartExportFileName(_ChartParameter parameter) {
+  _ChartParameter? _effectiveComparison(_ChartParameter selected) {
+    final comparison = _comparison;
+    if (comparison == null ||
+        comparison == selected ||
+        !_chartParameterEnabled(
+          widget.aquarium.waterParameterConfig?.enabled,
+          comparison,
+        )) {
+      return null;
+    }
+    return comparison;
+  }
+
+  void _selectPrimaryParameter(_ChartParameter parameter) {
+    setState(() {
+      _selected = parameter;
+      if (_comparison == parameter) _comparison = null;
+    });
+  }
+
+  void _selectComparisonParameter(_ChartParameter? parameter) {
+    setState(() {
+      _comparison = parameter == _selected ? null : parameter;
+    });
+  }
+
+  String _chartExportFileName(
+    _ChartParameter parameter,
+    _ChartParameter? comparison,
+  ) {
     final now = DateTime.now();
     final date =
         '${now.year.toString().padLeft(4, '0')}'
         '${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}';
-    return 'akwarysta-pro-${parameter.name}-$date.png';
+    final compared = comparison == null ? '' : '-vs-${comparison.name}';
+    return 'akwarysta-pro-${parameter.name}$compared-$date.png';
   }
 
   String _errorMessage(Object? error) {
@@ -354,9 +393,7 @@ Future<void> _captureAndShareWaterChart({
     throw StateError('Water chart export boundary is unavailable.');
   }
 
-  final image = await boundary.toImage(
-    pixelRatio: waterChartExportPixelRatio,
-  );
+  final image = await boundary.toImage(pixelRatio: waterChartExportPixelRatio);
   try {
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
     if (byteData == null) {
@@ -392,8 +429,10 @@ class _ChartContent extends StatelessWidget {
     required this.aquarium,
     required this.measurements,
     required this.selected,
+    required this.comparison,
     required this.range,
     required this.onParameterChanged,
+    required this.onComparisonChanged,
     required this.onAddMeasurement,
     required this.onRangeChanged,
   });
@@ -401,8 +440,10 @@ class _ChartContent extends StatelessWidget {
   final AquariumModel aquarium;
   final List<WaterParametersModel> measurements;
   final _ChartParameter selected;
+  final _ChartParameter? comparison;
   final WaterMeasurementRange range;
   final ValueChanged<_ChartParameter> onParameterChanged;
+  final ValueChanged<_ChartParameter?> onComparisonChanged;
   final ValueChanged<WaterMeasurementRange> onRangeChanged;
   final VoidCallback onAddMeasurement;
 
@@ -420,12 +461,23 @@ class _ChartContent extends StatelessWidget {
     final standard = _standardFor(selected, aquarium.type);
     final latestFirst = [...visibleMeasurements]
       ..sort((first, second) => second.timestamp.compareTo(first.timestamp));
-    final chronological = [...latestFirst]
-      ..sort((first, second) => first.timestamp.compareTo(second.timestamp));
-    final chronologicalValues = chronological
-        .map((measurement) => _valueFor(measurement, selected))
-        .whereType<double>()
-        .toList();
+    final timeline = _chartTimeline(measurements, selected, comparison, range);
+    final comparisonStandard = comparison == null
+        ? null
+        : _standardFor(comparison!, aquarium.type);
+    final hasComparisonData =
+        comparison != null &&
+        timeline.any(
+          (measurement) => _valueFor(measurement, comparison!) != null,
+        );
+    final enabledParameters = _ChartParameter.values
+        .where(
+          (parameter) => _chartParameterEnabled(
+            aquarium.waterParameterConfig?.enabled,
+            parameter,
+          ),
+        )
+        .toList(growable: false);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -475,21 +527,20 @@ class _ChartContent extends StatelessWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _ChartParameter.values
-                      .where(
-                        (parameter) => _chartParameterEnabled(
-                          aquarium.waterParameterConfig?.enabled,
-                          parameter,
-                        ),
-                      )
-                      .map((parameter) {
-                        return ChoiceChip(
-                          label: Text(_labelFor(parameter)),
-                          selected: selected == parameter,
-                          onSelected: (_) => onParameterChanged(parameter),
-                        );
-                      })
-                      .toList(),
+                  children: enabledParameters.map((parameter) {
+                    return ChoiceChip(
+                      label: Text(_labelFor(parameter)),
+                      selected: selected == parameter,
+                      onSelected: (_) => onParameterChanged(parameter),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                _ComparisonParameterPicker(
+                  selected: selected,
+                  comparison: comparison,
+                  available: enabledParameters,
+                  onChanged: onComparisonChanged,
                 ),
                 const SizedBox(height: 16),
                 if (hasParameterData)
@@ -513,14 +564,34 @@ class _ChartContent extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          _WaterChartLegend(
+                            parameter: selected,
+                            parameterStandard: standard,
+                            comparison: comparison,
+                            comparisonStandard: comparisonStandard,
+                          ),
+                          if (comparison != null && !hasComparisonData) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.chartCompareNoData,
+                              style: const TextStyle(
+                                color: Color(0xFFF59E0B),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           SizedBox(
                             height: 280,
                             child: _LineChart(
                               chartKey: const Key('visibleWaterChart'),
-                              measurements: chronological,
-                              values: chronologicalValues,
+                              measurements: timeline,
+                              parameter: selected,
                               standard: standard,
+                              comparison: comparison,
+                              comparisonStandard: comparisonStandard,
                             ),
                           ),
                         ],
@@ -542,10 +613,156 @@ class _ChartContent extends StatelessWidget {
   }
 }
 
+class _ComparisonParameterPicker extends StatelessWidget {
+  const _ComparisonParameterPicker({
+    required this.selected,
+    required this.comparison,
+    required this.available,
+    required this.onChanged,
+  });
+
+  final _ChartParameter selected;
+  final _ChartParameter? comparison;
+  final List<_ChartParameter> available;
+  final ValueChanged<_ChartParameter?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final options = available
+        .where((parameter) => parameter != selected)
+        .toList(growable: false);
+    if (options.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: PopupMenuButton<String>(
+        key: const Key('comparisonParameterPicker'),
+        tooltip: l10n.chartCompareWith,
+        onSelected: (value) {
+          if (value == 'none') {
+            onChanged(null);
+            return;
+          }
+          onChanged(
+            _ChartParameter.values.firstWhere(
+              (parameter) => parameter.name == value,
+            ),
+          );
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            key: const Key('comparisonOption_none'),
+            value: 'none',
+            child: Row(
+              children: [
+                const Icon(Icons.close, size: 18),
+                const SizedBox(width: 10),
+                Text(l10n.chartCompareNone),
+              ],
+            ),
+          ),
+          if (options.isNotEmpty) const PopupMenuDivider(),
+          for (final parameter in options)
+            PopupMenuItem(
+              key: Key('comparisonOption_${parameter.name}'),
+              value: parameter.name,
+              child: Text(_labelFor(parameter)),
+            ),
+        ],
+        child: IgnorePointer(
+          child: InputChip(
+            avatar: Icon(
+              comparison == null ? Icons.compare_arrows : Icons.show_chart,
+              size: 18,
+            ),
+            label: Text(
+              comparison == null
+                  ? l10n.chartCompareWith
+                  : '${l10n.chartCompareWith}: ${_labelFor(comparison!)}',
+            ),
+            selected: comparison != null,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WaterChartLegend extends StatelessWidget {
+  const _WaterChartLegend({
+    required this.parameter,
+    required this.parameterStandard,
+    required this.comparison,
+    required this.comparisonStandard,
+  });
+
+  final _ChartParameter parameter;
+  final _ChartStandard parameterStandard;
+  final _ChartParameter? comparison;
+  final _ChartStandard? comparisonStandard;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 18,
+      runSpacing: 8,
+      children: [
+        _WaterChartLegendItem(
+          key: Key('legend_${parameter.name}'),
+          color: _primaryLineColor,
+          label: _labelFor(parameter),
+          unit: parameterStandard.unit,
+        ),
+        if (comparison != null && comparisonStandard != null)
+          _WaterChartLegendItem(
+            key: Key('legend_${comparison!.name}'),
+            color: _comparisonLineColor,
+            label: _labelFor(comparison!),
+            unit: comparisonStandard!.unit,
+          ),
+      ],
+    );
+  }
+}
+
+class _WaterChartLegendItem extends StatelessWidget {
+  const _WaterChartLegendItem({
+    required this.color,
+    required this.label,
+    required this.unit,
+    super.key,
+  });
+
+  final Color color;
+  final String label;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          unit.trim().isEmpty ? label : '$label · $unit',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+}
+
 class _WaterChartExportCard extends StatelessWidget {
   const _WaterChartExportCard({
     required this.aquarium,
     required this.parameter,
+    required this.comparison,
     required this.range,
     required this.measurements,
     super.key,
@@ -553,6 +770,7 @@ class _WaterChartExportCard extends StatelessWidget {
 
   final AquariumModel aquarium;
   final _ChartParameter parameter;
+  final _ChartParameter? comparison;
   final WaterMeasurementRange range;
   final List<WaterParametersModel> measurements;
 
@@ -561,13 +779,23 @@ class _WaterChartExportCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final chronological = [...measurements]
       ..sort((first, second) => first.timestamp.compareTo(second.timestamp));
-    final values = chronological
-        .map((measurement) => _valueFor(measurement, parameter))
-        .whereType<double>()
-        .toList(growable: false);
     final standard = _standardFor(parameter, aquarium.type);
-    final latest = chronological.last;
+    final primaryMeasurements = chronological
+        .where((measurement) => _valueFor(measurement, parameter) != null)
+        .toList(growable: false);
+    final values = primaryMeasurements
+        .map((measurement) => _valueFor(measurement, parameter)!)
+        .toList(growable: false);
+    final latest = primaryMeasurements.last;
     final latestValue = values.last;
+    final comparisonStandard = comparison == null
+        ? null
+        : _standardFor(comparison!, aquarium.type);
+    final hasComparisonData =
+        comparison != null &&
+        chronological.any(
+          (measurement) => _valueFor(measurement, comparison!) != null,
+        );
     final minimum = values.reduce(
       (first, second) => first < second ? first : second,
     );
@@ -666,7 +894,7 @@ class _WaterChartExportCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
                       Text(
-                        _labelFor(parameter),
+                        _comparisonLabel(parameter, comparison),
                         style: const TextStyle(
                           color: Color(0xFF67E8F9),
                           fontSize: 18,
@@ -689,6 +917,24 @@ class _WaterChartExportCard extends StatelessWidget {
                           fontSize: 14,
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      _WaterChartLegend(
+                        parameter: parameter,
+                        parameterStandard: standard,
+                        comparison: comparison,
+                        comparisonStandard: comparisonStandard,
+                      ),
+                      if (comparison != null && !hasComparisonData) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          l10n.chartCompareNoData,
+                          style: const TextStyle(
+                            color: Color(0xFFF59E0B),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 26),
                       Container(
                         height: 390,
@@ -703,8 +949,10 @@ class _WaterChartExportCard extends StatelessWidget {
                         child: _LineChart(
                           chartKey: const Key('exportWaterChart'),
                           measurements: chronological,
-                          values: values,
+                          parameter: parameter,
                           standard: standard,
+                          comparison: comparison,
+                          comparisonStandard: comparisonStandard,
                           interactive: false,
                           duration: Duration.zero,
                         ),
@@ -836,42 +1084,52 @@ class _ExportSummaryTile extends StatelessWidget {
   }
 }
 
+const _primaryLineColor = Color(0xFF10B981);
+const _comparisonLineColor = Color(0xFFF59E0B);
+
 class _LineChart extends StatelessWidget {
   const _LineChart({
     required this.measurements,
-    required this.values,
+    required this.parameter,
     required this.standard,
+    this.comparison,
+    this.comparisonStandard,
     this.interactive = true,
     this.duration = const Duration(milliseconds: 150),
     this.chartKey,
   });
 
   final List<WaterParametersModel> measurements;
-  final List<double> values;
+  final _ChartParameter parameter;
   final _ChartStandard standard;
+  final _ChartParameter? comparison;
+  final _ChartStandard? comparisonStandard;
   final bool interactive;
   final Duration duration;
   final Key? chartKey;
 
   @override
   Widget build(BuildContext context) {
-    final maxValue = values.fold(standard.max, (max, value) {
-      return value > max ? value : max;
-    });
-    final minValue = values.fold(standard.min, (min, value) {
-      return value < min ? value : min;
-    });
-    final minY = (minValue < standard.chartMin ? minValue : standard.chartMin);
-    final maxY = (maxValue > standard.chartMax ? maxValue : standard.chartMax);
-    final paddedMin = minY == maxY ? minY - 1 : minY;
-    final paddedMax = minY == maxY ? maxY + 1 : maxY;
+    final primaryPoints = _seriesPoints(measurements, parameter);
+    final primaryValues = primaryPoints.map((point) => point.value).toList();
+    final primaryBounds = _axisBounds(standard, primaryValues);
+    final comparisonPoints = comparison == null
+        ? const <({int index, double value})>[]
+        : _seriesPoints(measurements, comparison!);
+    final comparisonBounds =
+        comparisonStandard == null || comparisonPoints.isEmpty
+        ? null
+        : _axisBounds(
+            comparisonStandard!,
+            comparisonPoints.map((point) => point.value).toList(),
+          );
 
     return LineChart(
       LineChartData(
         minX: 0,
-        maxX: (values.length - 1).toDouble().clamp(1, double.infinity),
-        minY: paddedMin,
-        maxY: paddedMax,
+        maxX: (measurements.length - 1).toDouble().clamp(1, double.infinity),
+        minY: primaryBounds.min,
+        maxY: primaryBounds.max,
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -885,9 +1143,22 @@ class _LineChart extends StatelessWidget {
             ? LineTouchData(
                 touchTooltipData: LineTouchTooltipData(
                   getTooltipItems: (spots) => spots.map((spot) {
-                    final measurement = measurements[spot.x.round()];
+                    final index = spot.x.round().clamp(
+                      0,
+                      measurements.length - 1,
+                    );
+                    final measurement = measurements[index];
+                    final touchedParameter = spot.barIndex == 0
+                        ? parameter
+                        : comparison!;
+                    final touchedStandard = spot.barIndex == 0
+                        ? standard
+                        : comparisonStandard!;
+                    final value = _valueFor(measurement, touchedParameter)!;
                     return LineTooltipItem(
-                      '${_fullDate(measurement.timestamp)}\n${_formatNumber(spot.y)} ${standard.unit}',
+                      '${_labelFor(touchedParameter)}: '
+                      '${_formatValueWithUnit(value, touchedStandard.unit)}\n'
+                      '${_fullDate(measurement.timestamp)}',
                       const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
@@ -911,8 +1182,32 @@ class _LineChart extends StatelessWidget {
           topTitles: const AxisTitles(
             sideTitles: SideTitles(showTitles: false),
           ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+          rightTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles:
+                  comparison != null &&
+                  comparisonStandard != null &&
+                  comparisonBounds != null,
+              reservedSize: 48,
+              getTitlesWidget: (value, meta) {
+                if (comparisonBounds == null) return const SizedBox.shrink();
+                final originalValue = _mapValueBetweenBounds(
+                  value,
+                  primaryBounds,
+                  comparisonBounds,
+                );
+                return SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  child: Text(
+                    _formatAxisValue(originalValue),
+                    style: const TextStyle(
+                      color: Color(0xFFFBBF24),
+                      fontSize: 10,
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
@@ -928,8 +1223,8 @@ class _LineChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 28,
-              interval: values.length > 6
-                  ? (values.length / 4).ceilToDouble()
+              interval: measurements.length > 6
+                  ? (measurements.length / 4).ceilToDouble()
                   : 1,
               getTitlesWidget: (value, meta) {
                 final index = value.round();
@@ -949,14 +1244,14 @@ class _LineChart extends StatelessWidget {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: values.indexed
-                .map((entry) => FlSpot(entry.$1.toDouble(), entry.$2))
+            spots: primaryPoints
+                .map((point) => FlSpot(point.index.toDouble(), point.value))
                 .toList(),
-            isCurved: values.length > 2,
-            color: const Color(0xFF10B981),
+            isCurved: primaryPoints.length > 2,
+            color: _primaryLineColor,
             barWidth: 3,
             dotData: FlDotData(
-              show: values.length <= 24,
+              show: primaryPoints.length <= 24,
               getDotPainter: (spot, _, _, index) => FlDotCirclePainter(
                 radius: 4,
                 color: _pointColor(spot.y, standard),
@@ -966,9 +1261,38 @@ class _LineChart extends StatelessWidget {
             ),
             belowBarData: BarAreaData(
               show: true,
-              color: const Color(0xFF10B981).withValues(alpha: 0.08),
+              color: _primaryLineColor.withValues(alpha: 0.08),
             ),
           ),
+          if (comparison != null &&
+              comparisonStandard != null &&
+              comparisonBounds != null)
+            LineChartBarData(
+              spots: comparisonPoints
+                  .map(
+                    (point) => FlSpot(
+                      point.index.toDouble(),
+                      _mapValueBetweenBounds(
+                        point.value,
+                        comparisonBounds,
+                        primaryBounds,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              isCurved: comparisonPoints.length > 2,
+              color: _comparisonLineColor,
+              barWidth: 3,
+              dotData: FlDotData(
+                show: comparisonPoints.length <= 24,
+                getDotPainter: (spot, _, _, index) => FlDotCirclePainter(
+                  radius: 4,
+                  color: _comparisonLineColor,
+                  strokeWidth: 1.5,
+                  strokeColor: Theme.of(context).colorScheme.surface,
+                ),
+              ),
+            ),
         ],
       ),
       key: chartKey,
@@ -1740,6 +2064,54 @@ double? _valueFor(WaterParametersModel measurement, _ChartParameter parameter) {
   }
 }
 
+List<({int index, double value})> _seriesPoints(
+  List<WaterParametersModel> measurements,
+  _ChartParameter parameter,
+) => [
+  for (final (index, measurement) in measurements.indexed)
+    if (_valueFor(measurement, parameter) case final value?)
+      (index: index, value: value),
+];
+
+({double min, double max}) _axisBounds(
+  _ChartStandard standard,
+  List<double> values,
+) {
+  final observedMin = values.fold(
+    standard.min,
+    (current, value) => value < current ? value : current,
+  );
+  final observedMax = values.fold(
+    standard.max,
+    (current, value) => value > current ? value : current,
+  );
+  final min = observedMin < standard.chartMin ? observedMin : standard.chartMin;
+  final max = observedMax > standard.chartMax ? observedMax : standard.chartMax;
+  return min == max ? (min: min - 1, max: max + 1) : (min: min, max: max);
+}
+
+double _mapValueBetweenBounds(
+  double value,
+  ({double min, double max}) from,
+  ({double min, double max}) to,
+) {
+  final fraction = (value - from.min) / (from.max - from.min);
+  return to.min + fraction * (to.max - to.min);
+}
+
+String _formatAxisValue(double value) =>
+    value.toStringAsFixed(value.abs() < 10 ? 1 : 0);
+
+String _formatValueWithUnit(double value, String unit) {
+  final formatted = _formatNumber(value);
+  return unit.trim().isEmpty ? formatted : '$formatted $unit';
+}
+
+String _comparisonLabel(_ChartParameter primary, _ChartParameter? comparison) =>
+    comparison == null
+    ? _labelFor(primary)
+    : '${_labelFor(primary)} + ${_labelFor(comparison)}';
+
 List<WaterParametersModel> _visibleChartMeasurements(
   List<WaterParametersModel> measurements,
   _ChartParameter parameter,
@@ -1749,6 +2121,23 @@ List<WaterParametersModel> _visibleChartMeasurements(
       .where((measurement) => _valueFor(measurement, parameter) != null)
       .toList();
   final visible = filterWaterMeasurementsByRange(parameterMeasurements, range);
+  visible.sort((first, second) => first.timestamp.compareTo(second.timestamp));
+  return visible;
+}
+
+List<WaterParametersModel> _chartTimeline(
+  List<WaterParametersModel> measurements,
+  _ChartParameter parameter,
+  _ChartParameter? comparison,
+  WaterMeasurementRange range,
+) {
+  final visible = filterWaterMeasurementsByRange(measurements, range)
+      .where(
+        (measurement) =>
+            _valueFor(measurement, parameter) != null ||
+            (comparison != null && _valueFor(measurement, comparison) != null),
+      )
+      .toList();
   visible.sort((first, second) => first.timestamp.compareTo(second.timestamp));
   return visible;
 }

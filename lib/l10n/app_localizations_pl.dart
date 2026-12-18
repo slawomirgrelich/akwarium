@@ -2678,6 +2678,16 @@ class AppLocalizationsPl extends AppLocalizations {
       'Dodaj co najmniej dwa pomiary, aby zobaczyć wykres.';
 
   @override
+  String get chartCompareWith => 'Porównaj z…';
+
+  @override
+  String get chartCompareNone => 'Brak porównania';
+
+  @override
+  String get chartCompareNoData =>
+      'Brak pomiarów dla wybranego parametru w tym okresie.';
+
+  @override
   String get chartShareAction => 'Udostępnij wykres';
 
   @override

@@ -220,6 +220,138 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'CO2'), findsNothing);
   });
 
+  testWidgets('comparison uses an independent right axis and skips nulls', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Test aquarium',
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            WaterParametersModel(
+              id: 'one',
+              aquariumId: 'tank-1',
+              timestamp: now.subtract(const Duration(days: 2)),
+              ph: 6.8,
+              kh: 3,
+              notes: '',
+            ),
+            WaterParametersModel(
+              id: 'two',
+              aquariumId: 'tank-1',
+              timestamp: now.subtract(const Duration(days: 1)),
+              ph: 7,
+              kh: 8,
+              notes: '',
+            ),
+            WaterParametersModel(
+              id: 'three',
+              aquariumId: 'tank-1',
+              timestamp: now,
+              ph: 7.2,
+              notes: '',
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _selectComparison(tester, 'kh');
+
+    final chart = tester.widget<LineChart>(
+      find.byKey(const Key('visibleWaterChart')),
+    );
+    expect(chart.data.lineBarsData, hasLength(2));
+    expect(chart.data.titlesData.rightTitles.sideTitles.showTitles, isTrue);
+    expect(chart.data.lineBarsData.first.spots.map((spot) => spot.y), [
+      6.8,
+      7,
+      7.2,
+    ]);
+    expect(chart.data.lineBarsData[1].spots.map((spot) => spot.x), [0, 1]);
+    expect(chart.data.lineBarsData[1].spots[0].y, closeTo(6, 0.001));
+    expect(chart.data.lineBarsData[1].spots[1].y, closeTo(7.6667, 0.001));
+    expect(find.byKey(const Key('legend_ph')), findsOneWidget);
+    expect(find.byKey(const Key('legend_kh')), findsOneWidget);
+
+    final tooltipItems = chart.data.lineTouchData.touchTooltipData
+        .getTooltipItems([
+          LineBarSpot(
+            chart.data.lineBarsData[1],
+            1,
+            chart.data.lineBarsData[1].spots.first,
+          ),
+        ]);
+    final tooltipItem = tooltipItems.single;
+    expect(tooltipItem, isNotNull);
+    expect(tooltipItem!.text, contains('KH: 3 dKH'));
+    expect(
+      tooltipItem.text,
+      contains(now.subtract(const Duration(days: 2)).year.toString()),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'KH'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
+          .data
+          .lineBarsData,
+      hasLength(1),
+    );
+    expect(find.text('Compare with…'), findsOneWidget);
+  });
+
+  testWidgets('comparison reports missing second-series measurements', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Test aquarium',
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            WaterParametersModel(
+              id: 'ph',
+              aquariumId: 'tank-1',
+              timestamp: DateTime.now(),
+              ph: 7,
+              notes: '',
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _selectComparison(tester, 'kh');
+
+    expect(
+      tester
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
+          .data
+          .lineBarsData,
+      hasLength(1),
+    );
+    expect(
+      find.text('No measurements for the compared parameter in this period.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('share action explains when there is no selected chart data', (
     tester,
   ) async {
@@ -288,6 +420,7 @@ void main() {
               aquariumId: 'tank-1',
               timestamp: DateTime.now().subtract(const Duration(days: 2)),
               ph: 6.9,
+              kh: 3,
               notes: '',
             ),
             WaterParametersModel(
@@ -295,6 +428,7 @@ void main() {
               aquariumId: 'tank-1',
               timestamp: DateTime.now().subtract(const Duration(hours: 1)),
               ph: 7.1,
+              kh: 8,
               notes: '',
             ),
           ]),
@@ -312,7 +446,7 @@ void main() {
                 expect(boundary.debugNeedsPaint, isFalse);
                 expect(fileName, endsWith('.png'));
                 expect(subject, 'Water parameter chart');
-                expect(text, contains('pH'));
+                expect(text, contains('pH + KH'));
                 sharedFileName = fileName;
                 await shareCompleted.future;
               },
@@ -320,6 +454,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _selectComparison(tester, 'kh');
 
     await tester.tap(find.byKey(const Key('shareWaterChartButton')));
     await tester.pump();
@@ -335,6 +470,18 @@ void main() {
       findsOneWidget,
     );
     expect(
+      tester
+          .widget<LineChart>(
+            find.descendant(
+              of: exportCard,
+              matching: find.byKey(const Key('exportWaterChart')),
+            ),
+          )
+          .data
+          .lineBarsData,
+      hasLength(2),
+    );
+    expect(
       find.descendant(of: exportCard, matching: find.byType(ChoiceChip)),
       findsNothing,
     );
@@ -344,6 +491,20 @@ void main() {
         matching: find.byIcon(Icons.ios_share_outlined),
       ),
       findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: exportCard,
+        matching: find.byKey(const Key('legend_ph')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: exportCard,
+        matching: find.byKey(const Key('legend_kh')),
+      ),
+      findsOneWidget,
     );
     expect(
       find.descendant(of: exportCard, matching: find.text('Akwarysta PRO')),
@@ -371,7 +532,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(sharedFileName, startsWith('akwarysta-pro-ph-'));
+    expect(sharedFileName, startsWith('akwarysta-pro-ph-vs-kh-'));
     expect(find.byKey(const Key('shareWaterChartLoading')), findsNothing);
     expect(find.byKey(const Key('waterChartExportCard')), findsNothing);
   });
@@ -529,6 +690,16 @@ void main() {
     expect(find.text('16.12.2026, 08:45'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _selectComparison(
+  WidgetTester tester,
+  String parameterName,
+) async {
+  await tester.tap(find.byKey(const Key('comparisonParameterPicker')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key('comparisonOption_$parameterName')));
+  await tester.pumpAndSettle();
 }
 
 WaterParametersModel _measurement(
