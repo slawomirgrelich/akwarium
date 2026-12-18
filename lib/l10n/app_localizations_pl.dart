@@ -2678,6 +2678,32 @@ class AppLocalizationsPl extends AppLocalizations {
       'Dodaj co najmniej dwa pomiary, aby zobaczyć wykres.';
 
   @override
+  String get chartShareAction => 'Udostępnij wykres';
+
+  @override
+  String get chartShareNoData =>
+      'Najpierw dodaj co najmniej jeden pomiar dla wybranego parametru.';
+
+  @override
+  String get chartShareFailed =>
+      'Nie udało się przygotować lub udostępnić wykresu.';
+
+  @override
+  String get chartSharePreparing => 'Przygotowywanie grafiki…';
+
+  @override
+  String get chartShareSubject => 'Wykres parametrów wody';
+
+  @override
+  String get chartShareMinimum => 'Minimum';
+
+  @override
+  String get chartShareMaximum => 'Maksimum';
+
+  @override
+  String get chartShareLatest => 'Ostatni';
+
+  @override
   String get repeatEveryLabel => 'Powtarzaj co';
 
   @override

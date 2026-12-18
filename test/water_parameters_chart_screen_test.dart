@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_firestore_model.dart';
 import 'package:akwarium/screens/water_parameters_chart_screen.dart';
@@ -5,6 +7,7 @@ import 'package:akwarium/services/experience_mode_controller.dart';
 import 'package:akwarium/services/firestore_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:akwarium/models/water_parameter_config.dart';
@@ -52,7 +55,9 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'CO2'));
     await tester.pumpAndSettle();
 
-    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    final chart = tester.widget<LineChart>(
+      find.byKey(const Key('visibleWaterChart')),
+    );
     expect(chart.data.lineBarsData.single.spots.map((spot) => spot.y), [
       20,
       25,
@@ -62,7 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<LineChart>(find.byType(LineChart))
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
           .data
           .lineBarsData
           .single
@@ -77,7 +82,7 @@ void main() {
     expect(find.text('Target: undetectable (0 mg/L)'), findsOneWidget);
     expect(
       tester
-          .widget<LineChart>(find.byType(LineChart))
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
           .data
           .lineBarsData
           .single
@@ -96,7 +101,7 @@ void main() {
     );
     expect(
       tester
-          .widget<LineChart>(find.byType(LineChart))
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
           .data
           .lineBarsData
           .single
@@ -109,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<LineChart>(find.byType(LineChart))
+          .widget<LineChart>(find.byKey(const Key('visibleWaterChart')))
           .data
           .lineBarsData
           .single
@@ -151,7 +156,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'NO2'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LineChart), findsNothing);
+    expect(find.byKey(const Key('visibleWaterChart')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -213,6 +218,204 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'pH'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'NO2'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'CO2'), findsNothing);
+  });
+
+  testWidgets('share action explains when there is no selected chart data', (
+    tester,
+  ) async {
+    var shareCalls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Test aquarium',
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            _measurement('co2-only', DateTime.now(), 20),
+          ]),
+          shareHandler:
+              ({
+                required boundaryKey,
+                required fileName,
+                required subject,
+                required text,
+              }) async {
+                shareCalls++;
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shareWaterChartButton')));
+    await tester.pump();
+
+    expect(
+      find.text(
+        'Add at least one measurement for the selected parameter first.',
+      ),
+      findsOneWidget,
+    );
+    expect(shareCalls, 0);
+    expect(find.byKey(const Key('waterChartExportCard')), findsNothing);
+  });
+
+  testWidgets('share action prepares a clean off-screen chart card', (
+    tester,
+  ) async {
+    final shareCompleted = Completer<void>();
+    var sharedFileName = '';
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Community tank',
+            capacityLiters: 230,
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            WaterParametersModel(
+              id: 'older',
+              aquariumId: 'tank-1',
+              timestamp: DateTime.now().subtract(const Duration(days: 2)),
+              ph: 6.9,
+              notes: '',
+            ),
+            WaterParametersModel(
+              id: 'latest',
+              aquariumId: 'tank-1',
+              timestamp: DateTime.now().subtract(const Duration(hours: 1)),
+              ph: 7.1,
+              notes: '',
+            ),
+          ]),
+          shareHandler:
+              ({
+                required boundaryKey,
+                required fileName,
+                required subject,
+                required text,
+              }) async {
+                final boundary =
+                    boundaryKey.currentContext!.findRenderObject()
+                        as RenderRepaintBoundary;
+                expect(boundary.attached, isTrue);
+                expect(boundary.debugNeedsPaint, isFalse);
+                expect(fileName, endsWith('.png'));
+                expect(subject, 'Water parameter chart');
+                expect(text, contains('pH'));
+                sharedFileName = fileName;
+                await shareCompleted.future;
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shareWaterChartButton')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('shareWaterChartLoading')), findsOneWidget);
+    final exportCard = find.byKey(const Key('waterChartExportCard'));
+    expect(exportCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: exportCard,
+        matching: find.byKey(const Key('exportWaterChart')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exportCard, matching: find.byType(ChoiceChip)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: exportCard,
+        matching: find.byIcon(Icons.ios_share_outlined),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: exportCard, matching: find.text('Akwarysta PRO')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exportCard, matching: find.text('Minimum')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exportCard, matching: find.text('Maximum')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: exportCard, matching: find.text('Latest')),
+      findsOneWidget,
+    );
+    expect(waterChartExportPixelRatio, greaterThanOrEqualTo(3.0));
+    for (var frame = 0; frame < 10 && sharedFileName.isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(sharedFileName, isNotEmpty);
+
+    shareCompleted.complete();
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(sharedFileName, startsWith('akwarysta-pro-ph-'));
+    expect(find.byKey(const Key('shareWaterChartLoading')), findsNothing);
+    expect(find.byKey(const Key('waterChartExportCard')), findsNothing);
+  });
+
+  testWidgets('share failures are visible and reset the loading state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: WaterParametersChartScreen(
+          aquarium: AquariumModel(
+            id: 'tank-1',
+            name: 'Community tank',
+            type: 'freshwater',
+          ),
+          service: _TestFirestoreService([
+            WaterParametersModel(
+              id: 'ph',
+              aquariumId: 'tank-1',
+              timestamp: DateTime.now(),
+              ph: 7,
+              notes: '',
+            ),
+          ]),
+          shareHandler: ({
+            required boundaryKey,
+            required fileName,
+            required subject,
+            required text,
+          }) async => throw StateError('share failed'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shareWaterChartButton')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not prepare or share the chart.'), findsOneWidget);
+    expect(find.byKey(const Key('shareWaterChartLoading')), findsNothing);
+    expect(find.byKey(const Key('waterChartExportCard')), findsNothing);
   });
 
   testWidgets('Firestore measurement form saves combined ammonia and TDS', (

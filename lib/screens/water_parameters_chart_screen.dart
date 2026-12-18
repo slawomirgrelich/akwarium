@@ -1,18 +1,36 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/aquarium_firestore_model.dart';
 import '../services/firestore_service.dart';
 import '../services/experience_mode_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/localized_labels.dart';
 import '../utils/measurement_date_time.dart';
 import '../utils/water_measurement_range.dart';
+import '../utils/temporary_share_png_io.dart'
+    if (dart.library.html) '../utils/temporary_share_png_web.dart'
+    as temporary_share_png;
 import '../widgets/experience_mode_banner.dart';
 import '../widgets/measurement_date_time_field.dart';
 import '../widgets/report_range_selector.dart';
 import '../models/water_parameter_config.dart';
+
+typedef WaterChartShareHandler = Future<void> Function({
+  required GlobalKey boundaryKey,
+  required String fileName,
+  required String subject,
+  required String text,
+});
+
+const double waterChartExportPixelRatio = 3.0;
 
 enum _ChartParameter {
   ph,
@@ -36,35 +54,35 @@ bool _chartParameterEnabled(
   _ChartParameter parameter,
 ) {
   if (enabled == null) return true;
-  return enabled.contains(
-    switch (parameter) {
-      _ChartParameter.ph => TrackedWaterParameter.ph,
-      _ChartParameter.no3 => TrackedWaterParameter.no3,
-      _ChartParameter.no2 => TrackedWaterParameter.no2,
-      _ChartParameter.po4 => TrackedWaterParameter.po4,
-      _ChartParameter.co2 => TrackedWaterParameter.co2,
-      _ChartParameter.nh3Nh4 => TrackedWaterParameter.nh3Nh4,
-      _ChartParameter.tds => TrackedWaterParameter.tds,
-      _ChartParameter.chlorine => TrackedWaterParameter.chlorine,
-      _ChartParameter.temp => TrackedWaterParameter.temperature,
-      _ChartParameter.gh => TrackedWaterParameter.gh,
-      _ChartParameter.kh => TrackedWaterParameter.kh,
-      _ChartParameter.fe => TrackedWaterParameter.fe,
-      _ChartParameter.k => TrackedWaterParameter.k,
-      _ChartParameter.mg => TrackedWaterParameter.mg,
-    },
-  );
+  return enabled.contains(switch (parameter) {
+    _ChartParameter.ph => TrackedWaterParameter.ph,
+    _ChartParameter.no3 => TrackedWaterParameter.no3,
+    _ChartParameter.no2 => TrackedWaterParameter.no2,
+    _ChartParameter.po4 => TrackedWaterParameter.po4,
+    _ChartParameter.co2 => TrackedWaterParameter.co2,
+    _ChartParameter.nh3Nh4 => TrackedWaterParameter.nh3Nh4,
+    _ChartParameter.tds => TrackedWaterParameter.tds,
+    _ChartParameter.chlorine => TrackedWaterParameter.chlorine,
+    _ChartParameter.temp => TrackedWaterParameter.temperature,
+    _ChartParameter.gh => TrackedWaterParameter.gh,
+    _ChartParameter.kh => TrackedWaterParameter.kh,
+    _ChartParameter.fe => TrackedWaterParameter.fe,
+    _ChartParameter.k => TrackedWaterParameter.k,
+    _ChartParameter.mg => TrackedWaterParameter.mg,
+  });
 }
 
 class WaterParametersChartScreen extends StatefulWidget {
   const WaterParametersChartScreen({
     required this.aquarium,
     this.service,
+    this.shareHandler,
     super.key,
   });
 
   final AquariumModel aquarium;
   final FirestoreService? service;
+  final WaterChartShareHandler? shareHandler;
 
   @override
   State<WaterParametersChartScreen> createState() =>
@@ -75,8 +93,12 @@ class _WaterParametersChartScreenState
     extends State<WaterParametersChartScreen> {
   late final FirestoreService _service;
   late final Stream<List<WaterParametersModel>> _parametersStream;
+  final GlobalKey _exportBoundaryKey = GlobalKey();
+  List<WaterParametersModel> _latestMeasurements =
+      const <WaterParametersModel>[];
   _ChartParameter _selected = _ChartParameter.ph;
   WaterMeasurementRange _range = WaterMeasurementRange.days30;
+  bool _isSharing = false;
 
   @override
   void initState() {
@@ -93,6 +115,19 @@ class _WaterParametersChartScreenState
         title: Text(l10n.chartTrendsTitle),
         actions: [
           IconButton(
+            key: const Key('shareWaterChartButton'),
+            tooltip: l10n.chartShareAction,
+            onPressed: _isSharing ? null : () => _shareChart(context),
+            icon: _isSharing
+                ? const SizedBox(
+                    key: Key('shareWaterChartLoading'),
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.ios_share_outlined),
+          ),
+          IconButton(
             tooltip: l10n.chartAddMeasurement,
             onPressed: () => _openMeasurementForm(context),
             icon: const Icon(Icons.add_chart_outlined),
@@ -102,6 +137,9 @@ class _WaterParametersChartScreenState
       body: StreamBuilder<List<WaterParametersModel>>(
         stream: _parametersStream,
         builder: (context, snapshot) {
+          final streamMeasurements =
+              snapshot.data ?? const <WaterParametersModel>[];
+          _latestMeasurements = streamMeasurements;
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -109,8 +147,8 @@ class _WaterParametersChartScreenState
           if (snapshot.hasError && !snapshot.hasData) {
             return _ErrorView(message: _errorMessage(snapshot.error));
           }
-
-          final measurements = snapshot.data ?? const <WaterParametersModel>[];
+          final measurements = streamMeasurements;
+          _latestMeasurements = measurements;
           if (measurements.isEmpty) {
             return _EmptyMeasurementsView(
               onAdd: () => _openMeasurementForm(context),
@@ -132,19 +170,74 @@ class _WaterParametersChartScreenState
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(l10n.waterTestsDisabledHint, textAlign: TextAlign.center),
+                child: Text(
+                  l10n.waterTestsDisabledHint,
+                  textAlign: TextAlign.center,
+                ),
               ),
             );
           }
-          return _ChartContent(
-            aquarium: widget.aquarium,
-            measurements: measurements,
-            selected: effectiveSelected,
-            range: _range,
-            onParameterChanged: (parameter) =>
-                setState(() => _selected = parameter),
-            onRangeChanged: (range) => setState(() => _range = range),
-            onAddMeasurement: () => _openMeasurementForm(context),
+          final exportMeasurements = _visibleChartMeasurements(
+            measurements,
+            effectiveSelected,
+            _range,
+          );
+          return Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              _ChartContent(
+                aquarium: widget.aquarium,
+                measurements: measurements,
+                selected: effectiveSelected,
+                range: _range,
+                onParameterChanged: (parameter) =>
+                    setState(() => _selected = parameter),
+                onRangeChanged: (range) => setState(() => _range = range),
+                onAddMeasurement: () => _openMeasurementForm(context),
+              ),
+              if (_isSharing && exportMeasurements.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: ExcludeSemantics(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        key: _exportBoundaryKey,
+                        child: _WaterChartExportCard(
+                          key: const Key('waterChartExportCard'),
+                          aquarium: widget.aquarium,
+                          parameter: effectiveSelected,
+                          range: _range,
+                          measurements: exportMeasurements,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_isSharing)
+                Positioned.fill(
+                  key: const Key('waterChartExportOverlay'),
+                  child: ColoredBox(
+                    color: const Color(0xFF04131C),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 14),
+                          Text(
+                            l10n.chartSharePreparing,
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),
@@ -160,9 +253,137 @@ class _WaterParametersChartScreenState
     );
   }
 
+  Future<void> _shareChart(BuildContext context) async {
+    if (_isSharing) return;
+    final l10n = AppLocalizations.of(context)!;
+    final selected = _effectiveChartParameter();
+    final visibleMeasurements = _visibleChartMeasurements(
+      _latestMeasurements,
+      selected,
+      _range,
+    );
+    if (visibleMeasurements.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.chartShareNoData)));
+      return;
+    }
+
+    setState(() => _isSharing = true);
+    try {
+      await _waitForExportBoundary();
+      final handler = widget.shareHandler ?? _captureAndShareWaterChart;
+      await handler(
+        boundaryKey: _exportBoundaryKey,
+        fileName: _chartExportFileName(selected),
+        subject: l10n.chartShareSubject,
+        text:
+            '${_labelFor(selected)} · '
+            '${l10n.reportRangeDays(waterMeasurementRangeDays(_range))}',
+      );
+    } on Object catch (error, stackTrace) {
+      debugPrint('Water chart export failed: $error\n$stackTrace');
+      if (mounted && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.chartShareFailed)));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+    }
+  }
+
+  Future<void> _waitForNextPaint() {
+    final frame = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!frame.isCompleted) frame.complete();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+    return frame.future;
+  }
+
+  Future<void> _waitForExportBoundary() async {
+    for (var frame = 0; frame < 8; frame++) {
+      await _waitForNextPaint();
+      final boundary =
+          _exportBoundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
+      if (boundary != null && boundary.attached && !boundary.debugNeedsPaint) {
+        return;
+      }
+    }
+    throw StateError('Water chart export boundary did not finish painting.');
+  }
+
+  _ChartParameter _effectiveChartParameter() {
+    final available = _ChartParameter.values.where(
+      (parameter) => _chartParameterEnabled(
+        widget.aquarium.waterParameterConfig?.enabled,
+        parameter,
+      ),
+    );
+    return available.contains(_selected)
+        ? _selected
+        : available.firstOrNull ?? _ChartParameter.ph;
+  }
+
+  String _chartExportFileName(_ChartParameter parameter) {
+    final now = DateTime.now();
+    final date =
+        '${now.year.toString().padLeft(4, '0')}'
+        '${now.month.toString().padLeft(2, '0')}'
+        '${now.day.toString().padLeft(2, '0')}';
+    return 'akwarysta-pro-${parameter.name}-$date.png';
+  }
+
   String _errorMessage(Object? error) {
     if (error is FirestoreServiceException) return error.message;
     return AppLocalizations.of(context)!.chartLoadError;
+  }
+}
+
+Future<void> _captureAndShareWaterChart({
+  required GlobalKey boundaryKey,
+  required String fileName,
+  required String subject,
+  required String text,
+}) async {
+  final boundary =
+      boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+  if (boundary == null || !boundary.attached) {
+    throw StateError('Water chart export boundary is unavailable.');
+  }
+
+  final image = await boundary.toImage(
+    pixelRatio: waterChartExportPixelRatio,
+  );
+  try {
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) {
+      throw StateError('Could not encode the water chart as PNG.');
+    }
+    final bytes = byteData.buffer.asUint8List(
+      byteData.offsetInBytes,
+      byteData.lengthInBytes,
+    );
+    final temporary = await temporary_share_png.writeTemporarySharePng(
+      bytes,
+      fileName,
+    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(subject: subject, text: text, files: [temporary.file]),
+      );
+    } finally {
+      try {
+        await temporary.cleanup();
+      } on Object catch (error, stackTrace) {
+        debugPrint('Could not delete temporary water chart PNG: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }
+  } finally {
+    image.dispose();
   }
 }
 
@@ -221,9 +442,7 @@ class _ChartContent extends StatelessWidget {
                   _QuickStatsCard(
                     parameter: selected,
                     latest: latestFirst.first,
-                    previous: latestFirst.length > 1
-                        ? latestFirst[1]
-                        : null,
+                    previous: latestFirst.length > 1 ? latestFirst[1] : null,
                     standard: standard,
                   )
                 else
@@ -264,12 +483,13 @@ class _ChartContent extends StatelessWidget {
                         ),
                       )
                       .map((parameter) {
-                    return ChoiceChip(
-                      label: Text(_labelFor(parameter)),
-                      selected: selected == parameter,
-                      onSelected: (_) => onParameterChanged(parameter),
-                    );
-                  }).toList(),
+                        return ChoiceChip(
+                          label: Text(_labelFor(parameter)),
+                          selected: selected == parameter,
+                          onSelected: (_) => onParameterChanged(parameter),
+                        );
+                      })
+                      .toList(),
                 ),
                 const SizedBox(height: 16),
                 if (hasParameterData)
@@ -297,6 +517,7 @@ class _ChartContent extends StatelessWidget {
                           SizedBox(
                             height: 280,
                             child: _LineChart(
+                              chartKey: const Key('visibleWaterChart'),
                               measurements: chronological,
                               values: chronologicalValues,
                               standard: standard,
@@ -321,16 +542,316 @@ class _ChartContent extends StatelessWidget {
   }
 }
 
+class _WaterChartExportCard extends StatelessWidget {
+  const _WaterChartExportCard({
+    required this.aquarium,
+    required this.parameter,
+    required this.range,
+    required this.measurements,
+    super.key,
+  });
+
+  final AquariumModel aquarium;
+  final _ChartParameter parameter;
+  final WaterMeasurementRange range;
+  final List<WaterParametersModel> measurements;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final chronological = [...measurements]
+      ..sort((first, second) => first.timestamp.compareTo(second.timestamp));
+    final values = chronological
+        .map((measurement) => _valueFor(measurement, parameter))
+        .whereType<double>()
+        .toList(growable: false);
+    final standard = _standardFor(parameter, aquarium.type);
+    final latest = chronological.last;
+    final latestValue = values.last;
+    final minimum = values.reduce(
+      (first, second) => first < second ? first : second,
+    );
+    final maximum = values.reduce(
+      (first, second) => first > second ? first : second,
+    );
+    final rangeDays = waterMeasurementRangeDays(range);
+    final dateRange =
+        '${_exportDate(chronological.first.timestamp)} — '
+        '${_exportDate(latest.timestamp)}';
+
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+      child: Theme(
+        data: AppTheme.dark,
+        child: Material(
+          color: const Color(0xFF04131C),
+          child: SizedBox(
+            width: 960,
+            child: Padding(
+              padding: const EdgeInsets.all(48),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF0B2230), Color(0xFF071924)],
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: const Color(0xFF22D3EE).withValues(alpha: 0.28),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.24),
+                      blurRadius: 32,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(40, 36, 40, 28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF14B8A6)
+                                  .withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: const Icon(
+                              Icons.water_drop_outlined,
+                              color: Color(0xFF22D3EE),
+                              size: 30,
+                            ),
+                          ),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  aquarium.name.trim().isEmpty
+                                      ? l10n.netVolumeShort(
+                                          aquarium.capacityLiters.round(),
+                                        )
+                                      : aquarium.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${l10n.netVolumeShort(aquarium.capacityLiters.round())} '
+                                  '· ${aquariumTypeLabel(l10n, aquarium.type)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFCBD5E1),
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+                      Text(
+                        _labelFor(parameter),
+                        style: const TextStyle(
+                          color: Color(0xFF67E8F9),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${l10n.reportRangeDays(rangeDays)} · $dateRange',
+                        style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _chartRangeDescription(l10n, parameter, standard),
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      Container(
+                        height: 390,
+                        padding: const EdgeInsets.fromLTRB(12, 22, 24, 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF061722),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: _LineChart(
+                          chartKey: const Key('exportWaterChart'),
+                          measurements: chronological,
+                          values: values,
+                          standard: standard,
+                          interactive: false,
+                          duration: Duration.zero,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ExportSummaryTile(
+                              label: l10n.chartShareMinimum,
+                              value:
+                                  '${_formatNumber(minimum)} ${standard.unit}',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ExportSummaryTile(
+                              label: l10n.chartShareMaximum,
+                              value:
+                                  '${_formatNumber(maximum)} ${standard.unit}',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ExportSummaryTile(
+                              label: l10n.chartShareLatest,
+                              value:
+                                  '${_formatNumber(latestValue)} ${standard.unit}',
+                              detail: _exportDateTime(latest.timestamp),
+                              accent: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 28),
+                      Align(
+                        alignment: Alignment.bottomRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(
+                              Icons.water_drop,
+                              color: Color(0xFF2DD4BF),
+                              size: 18,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Akwarysta PRO',
+                              style: TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExportSummaryTile extends StatelessWidget {
+  const _ExportSummaryTile({
+    required this.label,
+    required this.value,
+    this.detail,
+    this.accent = false,
+  });
+
+  final String label;
+  final String value;
+  final String? detail;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: accent
+            ? const Color(0xFF14B8A6).withValues(alpha: 0.14)
+            : Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: accent
+              ? const Color(0xFF2DD4BF).withValues(alpha: 0.38)
+              : Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF94A3B8),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            value.trim(),
+            style: TextStyle(
+              color: accent ? const Color(0xFF67E8F9) : Colors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              detail!,
+              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _LineChart extends StatelessWidget {
   const _LineChart({
     required this.measurements,
     required this.values,
     required this.standard,
+    this.interactive = true,
+    this.duration = const Duration(milliseconds: 150),
+    this.chartKey,
   });
 
   final List<WaterParametersModel> measurements;
   final List<double> values;
   final _ChartStandard standard;
+  final bool interactive;
+  final Duration duration;
+  final Key? chartKey;
 
   @override
   Widget build(BuildContext context) {
@@ -360,20 +881,22 @@ class _LineChart extends StatelessWidget {
           ),
         ),
         borderData: FlBorderData(show: false),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipItems: (spots) => spots.map((spot) {
-              final measurement = measurements[spot.x.round()];
-              return LineTooltipItem(
-                '${_fullDate(measurement.timestamp)}\n${_formatNumber(spot.y)} ${standard.unit}',
-                const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+        lineTouchData: interactive
+            ? LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipItems: (spots) => spots.map((spot) {
+                    final measurement = measurements[spot.x.round()];
+                    return LineTooltipItem(
+                      '${_fullDate(measurement.timestamp)}\n${_formatNumber(spot.y)} ${standard.unit}',
+                      const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  }).toList(),
                 ),
-              );
-            }).toList(),
-          ),
-        ),
+              )
+            : const LineTouchData(enabled: false),
         rangeAnnotations: RangeAnnotations(
           horizontalRangeAnnotations: [
             if (standard.hasUniversalRange && standard.max > standard.min)
@@ -448,6 +971,8 @@ class _LineChart extends StatelessWidget {
           ),
         ],
       ),
+      key: chartKey,
+      duration: duration,
     );
   }
 }
@@ -823,85 +1348,86 @@ class _FirestoreWaterParametersFormScreenState
                       child: Text(l10n.waterTestsDisabledHint),
                     )
                   else
-                  ..._controllers.entries
-                      .where(
-                        (entry) =>
-                            entry.key != 'Notatka' &&
-                            _isEnabledFormKey(entry.key, enabled) &&
-                            (!isBeginner ||
-                                _beginnerParameterKeys.contains(entry.key)),
-                      )
-                      .map(
-                        (entry) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: TextFormField(
-                            controller: entry.value,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
+                    ..._controllers.entries
+                        .where(
+                          (entry) =>
+                              entry.key != 'Notatka' &&
+                              _isEnabledFormKey(entry.key, enabled) &&
+                              (!isBeginner ||
+                                  _beginnerParameterKeys.contains(entry.key)),
+                        )
+                        .map(
+                          (entry) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: TextFormField(
+                              controller: entry.value,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                labelText: entry.key == 'Temperatura'
+                                    ? l10n.temperature
+                                    : entry.key == 'CO2'
+                                    ? l10n.co2Label
+                                    : entry.key == 'NH3/NH4'
+                                    ? l10n.ammoniaParameterLabel
+                                    : entry.key == 'Chlor'
+                                    ? l10n.chlorineParameterLabel
+                                    : entry.key,
+                                suffixText:
+                                    entry.key == 'CO2' ||
+                                        entry.key == 'NH3/NH4' ||
+                                        entry.key == 'NO2'
+                                    ? 'mg/L'
+                                    : entry.key == 'TDS'
+                                    ? 'ppm'
+                                    : entry.key == 'Chlor'
+                                    ? 'mg/L'
+                                    : null,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return null;
+                                }
+                                final parsed = double.tryParse(
+                                  value.trim().replaceAll(',', '.'),
+                                );
+                                return parsed == null ||
+                                        !parsed.isFinite ||
+                                        parsed < 0
+                                    ? l10n.chartInvalidNumber
+                                    : null;
+                              },
                             ),
-                            decoration: InputDecoration(
-                              labelText: entry.key == 'Temperatura'
-                                  ? l10n.temperature
-                                  : entry.key == 'CO2'
-                                  ? l10n.co2Label
-                                  : entry.key == 'NH3/NH4'
-                                  ? l10n.ammoniaParameterLabel
-                                  : entry.key == 'Chlor'
-                                  ? l10n.chlorineParameterLabel
-                                  : entry.key,
-                              suffixText:
-                                  entry.key == 'CO2' ||
-                                      entry.key == 'NH3/NH4' ||
-                                      entry.key == 'NO2'
-                                  ? 'mg/L'
-                                  : entry.key == 'TDS'
-                                  ? 'ppm'
-                                  : entry.key == 'Chlor'
-                                  ? 'mg/L'
-                                  : null,
-                            ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return null;
-                              }
-                              final parsed = double.tryParse(
-                                value.trim().replaceAll(',', '.'),
-                              );
-                              return parsed == null ||
-                                      !parsed.isFinite ||
-                                      parsed < 0
-                                  ? l10n.chartInvalidNumber
-                                  : null;
-                            },
                           ),
                         ),
-                      ),
                   if (enabled.isNotEmpty)
-                  TextField(
-                    controller: _controllers['Notatka'],
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: l10n.chartOptionalNote,
+                    TextField(
+                      controller: _controllers['Notatka'],
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: l10n.chartOptionalNote,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 20),
                   if (enabled.isNotEmpty)
-                  FilledButton.icon(
-                    onPressed: _isSaving ? null : _save,
-                    icon: _isSaving
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      _isSaving ? l10n.chartSaving : l10n.saveMeasurement,
+                    FilledButton.icon(
+                      onPressed: _isSaving ? null : _save,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(
+                        _isSaving ? l10n.chartSaving : l10n.saveMeasurement,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -977,10 +1503,7 @@ class _FirestoreWaterParametersFormScreenState
     return value.isEmpty ? null : double.parse(value);
   }
 
-  bool _isEnabledFormKey(
-    String key,
-    Set<TrackedWaterParameter> enabled,
-  ) {
+  bool _isEnabledFormKey(String key, Set<TrackedWaterParameter> enabled) {
     return TrackedWaterParameter.values.any(
       (parameter) => parameter.formKey == key && enabled.contains(parameter),
     );
@@ -1217,6 +1740,19 @@ double? _valueFor(WaterParametersModel measurement, _ChartParameter parameter) {
   }
 }
 
+List<WaterParametersModel> _visibleChartMeasurements(
+  List<WaterParametersModel> measurements,
+  _ChartParameter parameter,
+  WaterMeasurementRange range,
+) {
+  final parameterMeasurements = measurements
+      .where((measurement) => _valueFor(measurement, parameter) != null)
+      .toList();
+  final visible = filterWaterMeasurementsByRange(parameterMeasurements, range);
+  visible.sort((first, second) => first.timestamp.compareTo(second.timestamp));
+  return visible;
+}
+
 String _chartRangeDescription(
   AppLocalizations l10n,
   _ChartParameter parameter,
@@ -1273,6 +1809,17 @@ String _formatNumber(double value) {
 }
 
 String _shortDate(DateTime date) => '${date.day}.${date.month}';
+
+String _exportDate(DateTime date) {
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  return '$day.$month.${date.year}';
+}
+
+String _exportDateTime(DateTime date) =>
+    '${_exportDate(date)}, '
+    '${date.hour.toString().padLeft(2, '0')}:'
+    '${date.minute.toString().padLeft(2, '0')}';
 
 String _fullDate(DateTime date) {
   final day = date.day.toString().padLeft(2, '0');

@@ -2664,6 +2664,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add at least two measurements to see the chart.';
 
   @override
+  String get chartShareAction => 'Share chart';
+
+  @override
+  String get chartShareNoData =>
+      'Add at least one measurement for the selected parameter first.';
+
+  @override
+  String get chartShareFailed => 'Could not prepare or share the chart.';
+
+  @override
+  String get chartSharePreparing => 'Preparing image…';
+
+  @override
+  String get chartShareSubject => 'Water parameter chart';
+
+  @override
+  String get chartShareMinimum => 'Minimum';
+
+  @override
+  String get chartShareMaximum => 'Maximum';
+
+  @override
+  String get chartShareLatest => 'Latest';
+
+  @override
   String get repeatEveryLabel => 'Repeat every';
 
   @override

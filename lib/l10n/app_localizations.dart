@@ -4806,6 +4806,54 @@ abstract class AppLocalizations {
   /// **'Dodaj co najmniej dwa pomiary, aby zobaczyć wykres.'**
   String get chartTwoMeasurementsRequired;
 
+  /// No description provided for @chartShareAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Udostępnij wykres'**
+  String get chartShareAction;
+
+  /// No description provided for @chartShareNoData.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najpierw dodaj co najmniej jeden pomiar dla wybranego parametru.'**
+  String get chartShareNoData;
+
+  /// No description provided for @chartShareFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się przygotować lub udostępnić wykresu.'**
+  String get chartShareFailed;
+
+  /// No description provided for @chartSharePreparing.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przygotowywanie grafiki…'**
+  String get chartSharePreparing;
+
+  /// No description provided for @chartShareSubject.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykres parametrów wody'**
+  String get chartShareSubject;
+
+  /// No description provided for @chartShareMinimum.
+  ///
+  /// In pl, this message translates to:
+  /// **'Minimum'**
+  String get chartShareMinimum;
+
+  /// No description provided for @chartShareMaximum.
+  ///
+  /// In pl, this message translates to:
+  /// **'Maksimum'**
+  String get chartShareMaximum;
+
+  /// No description provided for @chartShareLatest.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatni'**
+  String get chartShareLatest;
+
   /// Label for an interval-based task recurrence
   ///
   /// In pl, this message translates to:
