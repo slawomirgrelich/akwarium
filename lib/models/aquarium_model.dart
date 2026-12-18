@@ -375,7 +375,12 @@ class WaterTest {
   factory WaterTest.fromMap(Map<String, dynamic> map) {
     return WaterTest(
       id: map['id'] as String,
-      date: _readDate(map['date']),
+      date:
+          _tryReadDate(map['date']) ??
+          _tryReadDate(map['measuredAt']) ??
+          _tryReadDate(map['timestamp']) ??
+          _tryReadDate(map['createdAt']) ??
+          DateTime.now(),
       ph: (map['ph'] as num?)?.toDouble(),
       no3: (map['no3'] as num?)?.toDouble(),
       no2: (map['no2'] as num?)?.toDouble(),
@@ -412,14 +417,26 @@ String waterTestSummary(WaterTest test) => [
   if (test.chlorine != null) 'Cl ${test.chlorine} mg/l',
 ].join(' · ');
 
+int _compareWaterTestsNewestFirst(WaterTest first, WaterTest second) {
+  final byDate = second.date.compareTo(first.date);
+  return byDate != 0 ? byDate : second.id.compareTo(first.id);
+}
+
 DateTime _readDate(dynamic value) {
+  final parsed = _tryReadDate(value);
+  if (parsed != null) return parsed;
+  throw FormatException('Invalid date value: $value');
+}
+
+DateTime? _tryReadDate(dynamic value) {
   if (value is Timestamp) {
     return value.toDate();
   }
   if (value is DateTime) {
     return value;
   }
-  return DateTime.parse(value as String);
+  if (value is String) return DateTime.tryParse(value);
+  return null;
 }
 
 /// Zapis wykonanej podmiany wody.
@@ -880,9 +897,13 @@ class AquariumProvider extends ChangeNotifier {
 
   AquariumProfile get activeAquarium =>
       selectedAquarium ?? (throw StateError('Brak aktywnego akwarium.'));
-  List<WaterTest> get waterTests => List.unmodifiable(
-    _waterTests.where((test) => test.aquariumId == _activeAquariumId),
-  );
+  List<WaterTest> get waterTests {
+    final activeTests = _waterTests
+        .where((test) => test.aquariumId == _activeAquariumId)
+        .toList(growable: false);
+    activeTests.sort(_compareWaterTestsNewestFirst);
+    return List.unmodifiable(activeTests);
+  }
   List<WaterChange> get waterChanges => List.unmodifiable(
     _waterChanges.where((change) => change.aquariumId == _activeAquariumId),
   );
@@ -1031,6 +1052,7 @@ class AquariumProvider extends ChangeNotifier {
         _waterTests
           ..clear()
           ..addAll(_decodeList(savedTests, WaterTest.fromMap));
+        _waterTests.sort(_compareWaterTestsNewestFirst);
       }
       if (savedChanges != null) {
         _waterChanges
@@ -1078,7 +1100,9 @@ class AquariumProvider extends ChangeNotifier {
   }
 
   void addWaterTest(WaterTest test) {
-    _waterTests.insert(0, test);
+    _waterTests
+      ..add(test)
+      ..sort(_compareWaterTestsNewestFirst);
     _journalEntries.insert(
       0,
       JournalEntry(
@@ -1090,6 +1114,7 @@ class AquariumProvider extends ChangeNotifier {
         type: 'waterTest',
       ),
     );
+    _journalEntries.sort((first, second) => second.date.compareTo(first.date));
     notifyListeners();
     _persist();
     _saveWaterTestToFirestore(test);
@@ -1466,6 +1491,8 @@ class AquariumProvider extends ChangeNotifier {
         type: 'waterTest',
       );
     }
+    _waterTests.sort(_compareWaterTestsNewestFirst);
+    _journalEntries.sort((first, second) => second.date.compareTo(first.date));
     notifyListeners();
     _persist();
   }
@@ -1684,7 +1711,6 @@ class AquariumProvider extends ChangeNotifier {
         .collection('users')
         .doc(uid)
         .collection('water_tests')
-        .orderBy('date', descending: true)
         .snapshots()
         .listen(
           (snapshot) {
@@ -1706,14 +1732,15 @@ class AquariumProvider extends ChangeNotifier {
 
   void _replaceWaterTests(List<WaterTest> tests) {
     _waterTestsSyncFailed = false;
+    final sortedTests = [...tests]..sort(_compareWaterTestsNewestFirst);
     _waterTests
       ..clear()
-      ..addAll(tests);
+      ..addAll(sortedTests);
 
     final nonTestEntries = _journalEntries
         .where((entry) => entry.type != 'waterTest')
         .toList();
-    final testEntries = tests.map(_journalEntryForTest).toList();
+    final testEntries = sortedTests.map(_journalEntryForTest).toList();
     _journalEntries
       ..clear()
       ..addAll(

@@ -7,14 +7,23 @@ import 'l10n/app_localizations.dart';
 import 'models/aquarium_model.dart' as models;
 import 'services/experience_mode_controller.dart';
 import 'services/review_prompt_service.dart';
+import 'utils/measurement_date_time.dart';
 import 'widgets/experience_mode_banner.dart';
+import 'widgets/measurement_date_time_field.dart';
 import 'models/water_parameter_config.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
 /// Formularz zapisu parametrów wody z dokładnym znacznikiem czasu.
 class WaterTestScreen extends StatefulWidget {
-  const WaterTestScreen({super.key});
+  const WaterTestScreen({
+    this.initialMeasurementAt,
+    this.now,
+    super.key,
+  });
+
+  final DateTime? initialMeasurementAt;
+  final DateTime Function()? now;
 
   @override
   State<WaterTestScreen> createState() => _WaterTestScreenState();
@@ -49,6 +58,14 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     'GH': TextEditingController(),
     'Temperatura': TextEditingController(),
   };
+  late DateTime _measurementAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _measurementAt =
+        widget.initialMeasurementAt ?? widget.now?.call() ?? DateTime.now();
+  }
 
   @override
   void dispose() {
@@ -110,6 +127,14 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
                       const ExperienceModeBanner(compact: true),
                     ],
                     const SizedBox(height: 20),
+                    MeasurementDateTimeField(
+                      key: const Key('measurementDateTimeField'),
+                      value: _measurementAt,
+                      onChanged: (value) =>
+                          setState(() => _measurementAt = value),
+                      now: widget.now,
+                    ),
+                    const SizedBox(height: 18),
                     if (enabled.isEmpty)
                       _WaterTestsDisabledCard(
                         l10n: l10n,
@@ -173,6 +198,17 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
 
   void _saveTest(Set<TrackedWaterParameter> enabled) {
     final l10n = AppLocalizations.of(context)!;
+    final dateTimeError = measurementDateTimeValidationMessage(
+      l10n,
+      validateMeasurementDateTime(
+        _measurementAt,
+        now: widget.now?.call() ?? DateTime.now(),
+      ),
+    );
+    if (dateTimeError != null) {
+      context.showAppSnackBar(SnackBar(content: Text(dateTimeError)));
+      return;
+    }
     if (_controllers.entries
         .where(
           (entry) => TrackedWaterParameter.values.any(
@@ -206,7 +242,7 @@ class _WaterTestScreenState extends State<WaterTestScreen> {
     final test = models.WaterTest(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       aquariumId: aquariumId,
-      date: DateTime.now(),
+      date: _measurementAt,
       ph: _optionalNumber('pH'),
       no3: _optionalNumber('NO3'),
       no2: _optionalNumber('NO2'),

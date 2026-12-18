@@ -125,12 +125,13 @@ class DatabaseService {
   Stream<List<WaterParameter>> getWaterParametersStream(
     String userId,
     String tankId,
-  ) => _waterParameters(userId, tankId)
-      .orderBy('timestamp', descending: true)
-      .snapshots()
-      .map(
-        (snapshot) => snapshot.docs.map(WaterParameter.fromFirestore).toList(),
-      );
+  ) => _waterParameters(userId, tankId).snapshots().map((snapshot) {
+    final parameters = snapshot.docs.map(WaterParameter.fromFirestore).toList();
+    parameters.sort(
+      (first, second) => second.timestamp.compareTo(first.timestamp),
+    );
+    return List<WaterParameter>.unmodifiable(parameters);
+  });
 
   Future<void> addJournalLog(
     String userId,

@@ -160,18 +160,22 @@ class FirestoreService {
       _requirePathId(aquariumId, 'aquariumId');
       final userId = _requireUserId();
       return _waterParameters(userId, aquariumId)
-          .orderBy('timestamp', descending: true)
           .snapshots()
-          .map(
-            (snapshot) => snapshot.docs
+          .map((snapshot) {
+            final measurements = snapshot.docs
                 .map(
                   (document) => WaterParametersModel.fromFirestore(
                     document,
                     aquariumIdFallback: aquariumId,
                   ),
                 )
-                .toList(growable: false),
-          )
+                .toList();
+            measurements.sort(
+              (first, second) =>
+                  second.timestamp.compareTo(first.timestamp),
+            );
+            return List<WaterParametersModel>.unmodifiable(measurements);
+          })
           .handleError((Object error) {
             throw FirestoreServiceException(_messageFor(error));
           });

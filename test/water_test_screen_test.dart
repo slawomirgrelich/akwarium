@@ -25,6 +25,7 @@ void main() {
     );
     final experience = ExperienceModeController()
       ..setMode(ExperienceMode.advanced);
+    final measuredAt = DateTime(2026, 12, 10, 7, 30);
     addTearDown(provider.dispose);
 
     await tester.pumpWidget(
@@ -36,7 +37,10 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             locale: const Locale('en'),
-            home: const WaterTestScreen(),
+            home: WaterTestScreen(
+              initialMeasurementAt: measuredAt,
+              now: () => DateTime(2026, 12, 18, 21, 18),
+            ),
           ),
         ),
       ),
@@ -57,6 +61,7 @@ void main() {
     expect(provider.waterTests.single.tds, 185);
     expect(provider.waterTests.single.k, 12.5);
     expect(provider.waterTests.single.mg, 8.2);
+    expect(provider.waterTests.single.date, measuredAt);
   });
 
   testWidgets('no-tests aquarium shows a disabled-tests empty state', (

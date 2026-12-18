@@ -19,11 +19,8 @@ class _WaterParametersChartState extends State<WaterParametersChart> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final tests = context
-        .watch<AquariumProvider>()
-        .waterTests
-        .reversed
-        .toList();
+    final tests = [...context.watch<AquariumProvider>().waterTests]
+      ..sort((first, second) => first.date.compareTo(second.date));
     final standard = waterStandards[_selected]!;
     final compactRangeHeader =
         standard.hasUniversalOptimalRange &&

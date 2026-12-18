@@ -294,7 +294,11 @@ class WaterParametersModel {
         values['aquariumId'],
         fallback: aquariumIdFallback,
       ),
-      timestamp: _dateFromValue(values['timestamp']) ?? DateTime.now(),
+      timestamp: _dateFromValue(values['measuredAt']) ??
+          _dateFromValue(values['timestamp']) ??
+          _dateFromValue(values['date']) ??
+          _dateFromValue(values['createdAt']) ??
+          DateTime.now(),
       ph: _nullableDoubleFromValue(values['ph']),
       kh: _nullableDoubleFromValue(values['kh']),
       gh: _nullableDoubleFromValue(values['gh']),

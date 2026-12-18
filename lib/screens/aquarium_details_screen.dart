@@ -396,7 +396,9 @@ class _DetailsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final latest = parameters.isEmpty ? null : parameters.first;
+    final latestFirst = [...parameters]
+      ..sort((first, second) => second.timestamp.compareTo(first.timestamp));
+    final latest = latestFirst.firstOrNull;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -516,7 +518,8 @@ class _WaterHistoryChartState extends State<_WaterHistoryChart> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final measurements = widget.parameters.reversed.toList(growable: false);
+    final measurements = [...widget.parameters]
+      ..sort((first, second) => first.timestamp.compareTo(second.timestamp));
     final chartMeasurements = measurements
         .where((measurement) => _valueForSelected(measurement) != null)
         .toList(growable: false);

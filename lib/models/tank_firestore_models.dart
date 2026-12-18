@@ -113,7 +113,12 @@ class WaterParameter {
     final data = snapshot.data() ?? const <String, dynamic>{};
     return WaterParameter(
       id: _string(data['id'], snapshot.id),
-      timestamp: _date(data['timestamp']) ?? DateTime.now(),
+      timestamp:
+          _date(data['measuredAt']) ??
+          _date(data['timestamp']) ??
+          _date(data['date']) ??
+          _date(data['createdAt']) ??
+          DateTime.now(),
       pH: _double(data['pH']),
       kh: _double(data['kh']),
       gh: _double(data['gh']),

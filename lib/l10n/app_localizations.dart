@@ -4758,6 +4758,24 @@ abstract class AppLocalizations {
   /// **'Nowy pomiar wody'**
   String get chartNewMeasurement;
 
+  /// No description provided for @measurementDateTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Data i godzina pomiaru'**
+  String get measurementDateTime;
+
+  /// No description provided for @measurementDateTimeTooOld.
+  ///
+  /// In pl, this message translates to:
+  /// **'Data pomiaru nie może być starsza niż 5 lat.'**
+  String get measurementDateTimeTooOld;
+
+  /// No description provided for @measurementDateTimeInFuture.
+  ///
+  /// In pl, this message translates to:
+  /// **'Data pomiaru nie może być późniejsza o więcej niż 5 minut od aktualnej daty i godziny.'**
+  String get measurementDateTimeInFuture;
+
   /// No description provided for @chartOptionalNote.
   ///
   /// In pl, this message translates to:

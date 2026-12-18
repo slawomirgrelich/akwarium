@@ -26,15 +26,6 @@ void main() {
           ),
           service: _TestFirestoreService([
             _measurement(
-              'newer',
-              DateTime.now().subtract(const Duration(hours: 1)),
-              25,
-              no2: 0.1,
-              nh3Nh4: 0.3,
-              tds: 185,
-              chlorine: 0.02,
-            ),
-            _measurement(
               'older',
               DateTime.now().subtract(const Duration(days: 1)),
               20,
@@ -42,6 +33,15 @@ void main() {
               nh3Nh4: 0.2,
               tds: 175,
               chlorine: 0,
+            ),
+            _measurement(
+              'newer',
+              DateTime.now().subtract(const Duration(hours: 1)),
+              25,
+              no2: 0.1,
+              nh3Nh4: 0.3,
+              tds: 185,
+              chlorine: 0.02,
             ),
           ]),
         ),
@@ -226,6 +226,8 @@ void main() {
     final service = _TestFirestoreService();
     final experience = ExperienceModeController()
       ..setMode(ExperienceMode.advanced);
+    final now = DateTime(2026, 12, 18, 21, 18);
+    final measurementAt = DateTime(2026, 12, 16, 8, 45);
     await tester.pumpWidget(
       ChangeNotifierProvider<ExperienceModeController>.value(
         value: experience,
@@ -240,12 +242,15 @@ void main() {
               type: 'freshwater',
             ),
             service: service,
+            initialMeasurementAt: measurementAt,
+            now: () => now,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('16.12.2026, 08:45'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, 'NO2'), '0.05');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Ammonia (NH3/NH4)'),
@@ -275,6 +280,50 @@ void main() {
     expect(service.savedMeasurement?.no2, 0.05);
     expect(service.savedMeasurement?.tds, 185);
     expect(service.savedMeasurement?.chlorine, 0.05);
+    expect(service.savedMeasurement?.timestamp, measurementAt);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('measurement picker cancels without changing the selected date', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 12, 18, 21, 18);
+    final measurementAt = DateTime(2026, 12, 16, 8, 45);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ExperienceModeController>.value(
+        value: ExperienceModeController(),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: FirestoreWaterParametersFormScreen(
+            aquarium: AquariumModel(
+              id: 'tank-1',
+              name: 'Test aquarium',
+              type: 'freshwater',
+            ),
+            service: _TestFirestoreService(),
+            initialMeasurementAt: measurementAt,
+            now: () => now,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('measurementDateTimeField')));
+    await tester.pumpAndSettle();
+
+    final dialog = tester.widget<DatePickerDialog>(
+      find.byType(DatePickerDialog),
+    );
+    expect(dialog.firstDate, DateTime(2021, 12, 18));
+    expect(dialog.lastDate, DateTime(2026, 12, 18));
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('16.12.2026, 08:45'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

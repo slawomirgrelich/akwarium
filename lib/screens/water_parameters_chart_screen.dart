@@ -7,8 +7,10 @@ import '../models/aquarium_firestore_model.dart';
 import '../services/firestore_service.dart';
 import '../services/experience_mode_controller.dart';
 import '../utils/localized_labels.dart';
+import '../utils/measurement_date_time.dart';
 import '../utils/water_measurement_range.dart';
 import '../widgets/experience_mode_banner.dart';
+import '../widgets/measurement_date_time_field.dart';
 import '../widgets/report_range_selector.dart';
 import '../models/water_parameter_config.dart';
 
@@ -195,12 +197,14 @@ class _ChartContent extends StatelessWidget {
     );
     final hasParameterData = visibleMeasurements.isNotEmpty;
     final standard = _standardFor(selected, aquarium.type);
-    final values = visibleMeasurements
+    final latestFirst = [...visibleMeasurements]
+      ..sort((first, second) => second.timestamp.compareTo(first.timestamp));
+    final chronological = [...latestFirst]
+      ..sort((first, second) => first.timestamp.compareTo(second.timestamp));
+    final chronologicalValues = chronological
         .map((measurement) => _valueFor(measurement, selected))
         .whereType<double>()
         .toList();
-    final chronological = visibleMeasurements.reversed.toList();
-    final chronologicalValues = values.reversed.toList();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -216,9 +220,9 @@ class _ChartContent extends StatelessWidget {
                 if (hasParameterData)
                   _QuickStatsCard(
                     parameter: selected,
-                    latest: visibleMeasurements.first,
-                    previous: visibleMeasurements.length > 1
-                        ? visibleMeasurements[1]
+                    latest: latestFirst.first,
+                    previous: latestFirst.length > 1
+                        ? latestFirst[1]
                         : null,
                     standard: standard,
                   )
@@ -688,11 +692,15 @@ class FirestoreWaterParametersFormScreen extends StatefulWidget {
   const FirestoreWaterParametersFormScreen({
     required this.aquarium,
     this.service,
+    this.initialMeasurementAt,
+    this.now,
     super.key,
   });
 
   final AquariumModel aquarium;
   final FirestoreService? service;
+  final DateTime? initialMeasurementAt;
+  final DateTime Function()? now;
 
   @override
   State<FirestoreWaterParametersFormScreen> createState() =>
@@ -731,6 +739,7 @@ class _FirestoreWaterParametersFormScreenState
     'Notatka': TextEditingController(),
   };
   late final FirestoreService _service;
+  late DateTime _measurementAt;
   bool _isSaving = false;
   String? _error;
 
@@ -738,6 +747,8 @@ class _FirestoreWaterParametersFormScreenState
   void initState() {
     super.initState();
     _service = widget.service ?? FirestoreService();
+    _measurementAt =
+        widget.initialMeasurementAt ?? widget.now?.call() ?? DateTime.now();
   }
 
   @override
@@ -789,6 +800,15 @@ class _FirestoreWaterParametersFormScreenState
                     const ExperienceModeBanner(compact: true),
                   ],
                   const SizedBox(height: 20),
+                  MeasurementDateTimeField(
+                    key: const Key('measurementDateTimeField'),
+                    value: _measurementAt,
+                    onChanged: (value) =>
+                        setState(() => _measurementAt = value),
+                    now: widget.now,
+                    enabled: !_isSaving,
+                  ),
+                  const SizedBox(height: 18),
                   if (_error != null) ...[
                     Text(_error!, style: TextStyle(color: Colors.red.shade700)),
                     const SizedBox(height: 12),
@@ -893,6 +913,17 @@ class _FirestoreWaterParametersFormScreenState
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
+    final dateTimeError = measurementDateTimeValidationMessage(
+      l10n,
+      validateMeasurementDateTime(
+        _measurementAt,
+        now: widget.now?.call() ?? DateTime.now(),
+      ),
+    );
+    if (dateTimeError != null) {
+      setState(() => _error = dateTimeError);
+      return;
+    }
     if (_controllers.entries
         .where((entry) => entry.key != 'Notatka')
         .every((entry) => entry.value.text.trim().isEmpty)) {
@@ -912,7 +943,7 @@ class _FirestoreWaterParametersFormScreenState
         WaterParametersModel(
           id: '',
           aquariumId: widget.aquarium.id,
-          timestamp: DateTime.now(),
+          timestamp: _measurementAt,
           ph: _optionalNumber('pH'),
           kh: _optionalNumber('KH'),
           gh: _optionalNumber('GH'),

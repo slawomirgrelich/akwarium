@@ -64,8 +64,8 @@ void main() {
 
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     expect(chart.data.lineBarsData.single.spots.map((spot) => spot.y), [
-      25,
       22,
+      25,
     ]);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'NO2'));
@@ -78,7 +78,7 @@ void main() {
           .single
           .spots
           .map((spot) => spot.y),
-      [0.1, 0.05],
+      [0.05, 0.1],
     );
     expect(find.text('Target: undetectable (0 mg/L)'), findsOneWidget);
 
@@ -92,7 +92,7 @@ void main() {
           .single
           .spots
           .map((spot) => spot.y),
-      [0.3, 0.2],
+      [0.2, 0.3],
     );
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'TDS'));
@@ -105,7 +105,7 @@ void main() {
           .single
           .spots
           .map((spot) => spot.y),
-      [185, 175],
+      [175, 185],
     );
     expect(
       find.text(
@@ -126,18 +126,8 @@ void main() {
     final provider = AquariumProvider(
       activeAquariumId: 'tank-1',
       waterTests: [
-        _test(
-          id: 'old',
-          date: DateTime(2026, 1, 1),
-          ph: 6.8,
-          nh3Nh4: 0.2,
-        ),
-        _test(
-          id: 'new',
-          date: DateTime(2026, 1, 2),
-          ph: 7.1,
-          nh3Nh4: 0.3,
-        ),
+        _test(id: 'old', date: DateTime(2026, 1, 1), ph: 6.8, nh3Nh4: 0.2),
+        _test(id: 'new', date: DateTime(2026, 1, 2), ph: 7.1, nh3Nh4: 0.3),
       ],
     );
     addTearDown(provider.dispose);
@@ -159,17 +149,13 @@ void main() {
 
     final parameterList = find.byWidgetPredicate(
       (widget) =>
-          widget is ListView &&
-          widget.scrollDirection == Axis.horizontal,
+          widget is ListView && widget.scrollDirection == Axis.horizontal,
     );
     expect(parameterList, findsOneWidget);
     await tester.drag(parameterList, const Offset(-500, 0));
     await tester.pumpAndSettle();
 
-    final ammoniaChip = find.widgetWithText(
-      ChoiceChip,
-      'Ammonia (NH3/NH4)',
-    );
+    final ammoniaChip = find.widgetWithText(ChoiceChip, 'Ammonia (NH3/NH4)');
     expect(ammoniaChip, findsOneWidget);
     await tester.tap(ammoniaChip);
     await tester.pumpAndSettle();

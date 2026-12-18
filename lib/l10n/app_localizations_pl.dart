@@ -2651,6 +2651,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get chartNewMeasurement => 'Nowy pomiar wody';
 
   @override
+  String get measurementDateTime => 'Data i godzina pomiaru';
+
+  @override
+  String get measurementDateTimeTooOld =>
+      'Data pomiaru nie może być starsza niż 5 lat.';
+
+  @override
+  String get measurementDateTimeInFuture =>
+      'Data pomiaru nie może być późniejsza o więcej niż 5 minut od aktualnej daty i godziny.';
+
+  @override
   String get chartOptionalNote => 'Notatka (opcjonalnie)';
 
   @override
