@@ -1876,4 +1876,44 @@
   ,"plantScanShareTitle": "Wynik skanu rośliny"
   ,"calculatorShareConcentrationPerMl": "{element} po 1 ml"
   ,"@calculatorShareConcentrationPerMl": {"placeholders": {"element": {"type": "String"}}}
+  ,"adminTicketStatusField": "Status zgłoszenia"
+  ,"adminReplyNotSent": "Nie wysłano"
+  ,"adminReplyNotSentHint": "Użytkownik nie otrzymał jeszcze odpowiedzi."
+  ,"adminReplyUnsaved": "Niezapisane zmiany"
+  ,"adminReplyUnsavedHint": "Zapisz zgłoszenie, aby użytkownik zobaczył zmiany."
+  ,"adminReplySentAt": "Wysłano: {date}"
+  ,"@adminReplySentAt": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplySentApprox": "Wysłano (wg ostatniej zmiany): {date}"
+  ,"@adminReplySentApprox": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplyRead": "Odczytano: {date}"
+  ,"@adminReplyRead": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplyUnread": "Jeszcze nieodczytana"
+  ,"adminTicketSavedState": "Zapisano"
+  ,"adminTicketDevice": "Urządzenie i aplikacja"
+  ,"adminAppVersion": "Wersja aplikacji"
+  ,"adminPlatform": "Platforma"
+  ,"adminDeviceModel": "Urządzenie"
+  ,"adminUsageSummary": "Użycie"
+  ,"adminTanksCount": "Zbiorniki: {count}"
+  ,"@adminTanksCount": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminTicketUserUnavailable": "Brak danych konta użytkownika."
+  ,"adminActivitySegment": "Aktywność"
+  ,"adminSegmentRegular": "Regularny"
+  ,"adminSegmentOccasional": "Sporadyczny"
+  ,"adminSegmentOneTime": "Jednorazowy"
+  ,"adminSegmentNew": "Nowy"
+  ,"adminSegmentUnknown": "Brak danych"
+  ,"adminSummaryAll": "Wszyscy"
+  ,"adminSummaryRegular": "Regularni"
+  ,"adminSummaryOccasional": "Sporadyczni"
+  ,"adminSummaryOneTime": "Jednorazowi"
+  ,"adminSummaryNew": "Nowi"
+  ,"adminActiveDays": "Aktywne dni: {count}"
+  ,"@adminActiveDays": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminActiveDaysEstimated": "Aktywne dni: ~{count} (szacunek dla starszego konta)"
+  ,"@adminActiveDaysEstimated": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminSortActivity": "Aktywność"
+  ,"adminNoUsersInSegment": "Brak użytkowników w tym segmencie."
+  ,"adminSegmentLegend": "Nowy: konto młodsze niż {newDays} dni. Regularny: co najmniej {regularDays} dni aktywności i aktywność w ostatnich {recentDays} dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali."
+  ,"@adminSegmentLegend": {"placeholders": {"newDays": {"type": "int"}, "regularDays": {"type": "int"}, "recentDays": {"type": "int"}}}
 }

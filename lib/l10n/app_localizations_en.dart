@@ -5844,4 +5844,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String calculatorShareConcentrationPerMl(String element) {
     return '$element per 1 ml';
   }
+
+  @override
+  String get adminTicketStatusField => 'Ticket status';
+
+  @override
+  String get adminReplyNotSent => 'Not sent';
+
+  @override
+  String get adminReplyNotSentHint => 'The user has not received a reply yet.';
+
+  @override
+  String get adminReplyUnsaved => 'Unsaved changes';
+
+  @override
+  String get adminReplyUnsavedHint =>
+      'Save the ticket so the user can see your changes.';
+
+  @override
+  String adminReplySentAt(String date) {
+    return 'Sent: $date';
+  }
+
+  @override
+  String adminReplySentApprox(String date) {
+    return 'Sent (based on last update): $date';
+  }
+
+  @override
+  String adminReplyRead(String date) {
+    return 'Read: $date';
+  }
+
+  @override
+  String get adminReplyUnread => 'Not read yet';
+
+  @override
+  String get adminTicketSavedState => 'Saved';
+
+  @override
+  String get adminTicketDevice => 'Device and app';
+
+  @override
+  String get adminAppVersion => 'App version';
+
+  @override
+  String get adminPlatform => 'Platform';
+
+  @override
+  String get adminDeviceModel => 'Device';
+
+  @override
+  String get adminUsageSummary => 'Usage';
+
+  @override
+  String adminTanksCount(int count) {
+    return 'Tanks: $count';
+  }
+
+  @override
+  String get adminTicketUserUnavailable => 'User account data unavailable.';
+
+  @override
+  String get adminActivitySegment => 'Activity';
+
+  @override
+  String get adminSegmentRegular => 'Regular';
+
+  @override
+  String get adminSegmentOccasional => 'Occasional';
+
+  @override
+  String get adminSegmentOneTime => 'One-time';
+
+  @override
+  String get adminSegmentNew => 'New';
+
+  @override
+  String get adminSegmentUnknown => 'No data';
+
+  @override
+  String get adminSummaryAll => 'All';
+
+  @override
+  String get adminSummaryRegular => 'Regular';
+
+  @override
+  String get adminSummaryOccasional => 'Occasional';
+
+  @override
+  String get adminSummaryOneTime => 'One-time';
+
+  @override
+  String get adminSummaryNew => 'New';
+
+  @override
+  String adminActiveDays(int count) {
+    return 'Active days: $count';
+  }
+
+  @override
+  String adminActiveDaysEstimated(int count) {
+    return 'Active days: ~$count (estimate for an older account)';
+  }
+
+  @override
+  String get adminSortActivity => 'Activity';
+
+  @override
+  String get adminNoUsersInSegment => 'No users in this segment.';
+
+  @override
+  String adminSegmentLegend(int newDays, int regularDays, int recentDays) {
+    return 'New: account younger than $newDays days. Regular: at least $regularDays active days and activity within the last $recentDays days. One-time: 1 active day. Occasional: everyone else.';
+  }
 }

@@ -10326,6 +10326,204 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'{element} po 1 ml'**
   String calculatorShareConcentrationPerMl(String element);
+
+  /// No description provided for @adminTicketStatusField.
+  ///
+  /// In pl, this message translates to:
+  /// **'Status zgłoszenia'**
+  String get adminTicketStatusField;
+
+  /// No description provided for @adminReplyNotSent.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie wysłano'**
+  String get adminReplyNotSent;
+
+  /// No description provided for @adminReplyNotSentHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Użytkownik nie otrzymał jeszcze odpowiedzi.'**
+  String get adminReplyNotSentHint;
+
+  /// No description provided for @adminReplyUnsaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Niezapisane zmiany'**
+  String get adminReplyUnsaved;
+
+  /// No description provided for @adminReplyUnsavedHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz zgłoszenie, aby użytkownik zobaczył zmiany.'**
+  String get adminReplyUnsavedHint;
+
+  /// No description provided for @adminReplySentAt.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wysłano: {date}'**
+  String adminReplySentAt(String date);
+
+  /// No description provided for @adminReplySentApprox.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wysłano (wg ostatniej zmiany): {date}'**
+  String adminReplySentApprox(String date);
+
+  /// No description provided for @adminReplyRead.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odczytano: {date}'**
+  String adminReplyRead(String date);
+
+  /// No description provided for @adminReplyUnread.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jeszcze nieodczytana'**
+  String get adminReplyUnread;
+
+  /// No description provided for @adminTicketSavedState.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano'**
+  String get adminTicketSavedState;
+
+  /// No description provided for @adminTicketDevice.
+  ///
+  /// In pl, this message translates to:
+  /// **'Urządzenie i aplikacja'**
+  String get adminTicketDevice;
+
+  /// No description provided for @adminAppVersion.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wersja aplikacji'**
+  String get adminAppVersion;
+
+  /// No description provided for @adminPlatform.
+  ///
+  /// In pl, this message translates to:
+  /// **'Platforma'**
+  String get adminPlatform;
+
+  /// No description provided for @adminDeviceModel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Urządzenie'**
+  String get adminDeviceModel;
+
+  /// No description provided for @adminUsageSummary.
+  ///
+  /// In pl, this message translates to:
+  /// **'Użycie'**
+  String get adminUsageSummary;
+
+  /// No description provided for @adminTanksCount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zbiorniki: {count}'**
+  String adminTanksCount(int count);
+
+  /// No description provided for @adminTicketUserUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak danych konta użytkownika.'**
+  String get adminTicketUserUnavailable;
+
+  /// No description provided for @adminActivitySegment.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywność'**
+  String get adminActivitySegment;
+
+  /// No description provided for @adminSegmentRegular.
+  ///
+  /// In pl, this message translates to:
+  /// **'Regularny'**
+  String get adminSegmentRegular;
+
+  /// No description provided for @adminSegmentOccasional.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sporadyczny'**
+  String get adminSegmentOccasional;
+
+  /// No description provided for @adminSegmentOneTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednorazowy'**
+  String get adminSegmentOneTime;
+
+  /// No description provided for @adminSegmentNew.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowy'**
+  String get adminSegmentNew;
+
+  /// No description provided for @adminSegmentUnknown.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak danych'**
+  String get adminSegmentUnknown;
+
+  /// No description provided for @adminSummaryAll.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszyscy'**
+  String get adminSummaryAll;
+
+  /// No description provided for @adminSummaryRegular.
+  ///
+  /// In pl, this message translates to:
+  /// **'Regularni'**
+  String get adminSummaryRegular;
+
+  /// No description provided for @adminSummaryOccasional.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sporadyczni'**
+  String get adminSummaryOccasional;
+
+  /// No description provided for @adminSummaryOneTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednorazowi'**
+  String get adminSummaryOneTime;
+
+  /// No description provided for @adminSummaryNew.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowi'**
+  String get adminSummaryNew;
+
+  /// No description provided for @adminActiveDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywne dni: {count}'**
+  String adminActiveDays(int count);
+
+  /// No description provided for @adminActiveDaysEstimated.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywne dni: ~{count} (szacunek dla starszego konta)'**
+  String adminActiveDaysEstimated(int count);
+
+  /// No description provided for @adminSortActivity.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywność'**
+  String get adminSortActivity;
+
+  /// No description provided for @adminNoUsersInSegment.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak użytkowników w tym segmencie.'**
+  String get adminNoUsersInSegment;
+
+  /// No description provided for @adminSegmentLegend.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowy: konto młodsze niż {newDays} dni. Regularny: co najmniej {regularDays} dni aktywności i aktywność w ostatnich {recentDays} dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali.'**
+  String adminSegmentLegend(int newDays, int regularDays, int recentDays);
 }
 
 class _AppLocalizationsDelegate

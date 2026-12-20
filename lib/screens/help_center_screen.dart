@@ -442,7 +442,12 @@ class MyTicketsScreen extends StatelessWidget {
                     onTap: () => Navigator.push<void>(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => TicketDetailScreen(ticket: ticket),
+                        builder: (_) => TicketDetailScreen(
+                          ticket: ticket,
+                          onResponseViewed: ticket.hasUnreadResponse
+                              ? () => service.markResponseRead(ticket)
+                              : null,
+                        ),
                       ),
                     ),
                   );
@@ -545,13 +550,37 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-class TicketDetailScreen extends StatelessWidget {
-  const TicketDetailScreen({required this.ticket, super.key});
+class TicketDetailScreen extends StatefulWidget {
+  const TicketDetailScreen({
+    required this.ticket,
+    this.onResponseViewed,
+    super.key,
+  });
 
   final TicketModel ticket;
 
+  /// Called once after the reply has been shown, to store a read receipt.
+  final VoidCallback? onResponseViewed;
+
+  @override
+  State<TicketDetailScreen> createState() => _TicketDetailScreenState();
+}
+
+class _TicketDetailScreenState extends State<TicketDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final callback = widget.onResponseViewed;
+    if (callback != null && widget.ticket.hasResponse) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) callback();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ticket = widget.ticket;
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.ticketDetails)),

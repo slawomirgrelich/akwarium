@@ -5877,4 +5877,119 @@ class AppLocalizationsPl extends AppLocalizations {
   String calculatorShareConcentrationPerMl(String element) {
     return '$element po 1 ml';
   }
+
+  @override
+  String get adminTicketStatusField => 'Status zgłoszenia';
+
+  @override
+  String get adminReplyNotSent => 'Nie wysłano';
+
+  @override
+  String get adminReplyNotSentHint =>
+      'Użytkownik nie otrzymał jeszcze odpowiedzi.';
+
+  @override
+  String get adminReplyUnsaved => 'Niezapisane zmiany';
+
+  @override
+  String get adminReplyUnsavedHint =>
+      'Zapisz zgłoszenie, aby użytkownik zobaczył zmiany.';
+
+  @override
+  String adminReplySentAt(String date) {
+    return 'Wysłano: $date';
+  }
+
+  @override
+  String adminReplySentApprox(String date) {
+    return 'Wysłano (wg ostatniej zmiany): $date';
+  }
+
+  @override
+  String adminReplyRead(String date) {
+    return 'Odczytano: $date';
+  }
+
+  @override
+  String get adminReplyUnread => 'Jeszcze nieodczytana';
+
+  @override
+  String get adminTicketSavedState => 'Zapisano';
+
+  @override
+  String get adminTicketDevice => 'Urządzenie i aplikacja';
+
+  @override
+  String get adminAppVersion => 'Wersja aplikacji';
+
+  @override
+  String get adminPlatform => 'Platforma';
+
+  @override
+  String get adminDeviceModel => 'Urządzenie';
+
+  @override
+  String get adminUsageSummary => 'Użycie';
+
+  @override
+  String adminTanksCount(int count) {
+    return 'Zbiorniki: $count';
+  }
+
+  @override
+  String get adminTicketUserUnavailable => 'Brak danych konta użytkownika.';
+
+  @override
+  String get adminActivitySegment => 'Aktywność';
+
+  @override
+  String get adminSegmentRegular => 'Regularny';
+
+  @override
+  String get adminSegmentOccasional => 'Sporadyczny';
+
+  @override
+  String get adminSegmentOneTime => 'Jednorazowy';
+
+  @override
+  String get adminSegmentNew => 'Nowy';
+
+  @override
+  String get adminSegmentUnknown => 'Brak danych';
+
+  @override
+  String get adminSummaryAll => 'Wszyscy';
+
+  @override
+  String get adminSummaryRegular => 'Regularni';
+
+  @override
+  String get adminSummaryOccasional => 'Sporadyczni';
+
+  @override
+  String get adminSummaryOneTime => 'Jednorazowi';
+
+  @override
+  String get adminSummaryNew => 'Nowi';
+
+  @override
+  String adminActiveDays(int count) {
+    return 'Aktywne dni: $count';
+  }
+
+  @override
+  String adminActiveDaysEstimated(int count) {
+    return 'Aktywne dni: ~$count (szacunek dla starszego konta)';
+  }
+
+  @override
+  String get adminSortActivity => 'Aktywność';
+
+  @override
+  String get adminNoUsersInSegment => 'Brak użytkowników w tym segmencie.';
+
+  @override
+  String adminSegmentLegend(int newDays, int regularDays, int recentDays) {
+    return 'Nowy: konto młodsze niż $newDays dni. Regularny: co najmniej $regularDays dni aktywności i aktywność w ostatnich $recentDays dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali.';
+  }
 }

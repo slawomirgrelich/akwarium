@@ -201,6 +201,38 @@ flutter run --dart-define=ALGAE_ASSISTANT_ENDPOINT=https://example.com/api/algae
   karta eksportu wykresu parametrów nie ma już zewnętrznej ramki.
 - Brak SDK reklamowego. Po zmianie plików ARB uruchom `flutter gen-l10n`.
 
+## Panel administratora
+
+- **Logika bez UI:** `lib/models/admin_insights.dart` (segmenty aktywności,
+  podsumowanie, stan odpowiedzi w zgłoszeniu).
+- **Zgłoszenia:** baner stanu odpowiedzi („Nie wysłano”, „Niezapisane zmiany”,
+  „Wysłano: data”). Przycisk „Zapisz zgłoszenie” jest aktywny tylko przy
+  zmianach, w przeciwnym razie pokazuje „Zapisano”. Po zapisie ekran pozostaje
+  otwarty. Przy odczycie odpowiedzi przez użytkownika pojawia się znacznik
+  „Odczytano” (na żywo). Widoczne są też wersja aplikacji, system i urządzenie
+  z `deviceInfo` oraz skrót użycia konta (plan, zbiorniki, segment).
+- **Nowe pola w `tickets`:** `repliedAt` (zapisuje admin tylko przy nowej lub
+  zmienionej treści odpowiedzi) i `responseReadAt` (zapisuje właściciel po
+  otwarciu odpowiedzi). Dla starszych zgłoszeń bez `repliedAt` data wysyłki jest
+  przybliżana z `updatedAt` i oznaczona jako szacunkowa.
+- **Nowe pola w `users`** (zapisuje `UserActivityService`): `activeDaysCount`,
+  `lastActiveDay` (`yyyy-MM-dd`), `appVersion`, `platform`, `tanksCount`
+  (liczony przy logowaniu i wznowieniu aplikacji).
+- **Segmenty aktywności:**
+  - Nowy: konto młodsze niż 7 dni.
+  - Jednorazowy: 1 dzień aktywności.
+  - Regularny: co najmniej 6 dni aktywności i aktywność w ostatnich 14 dniach.
+  - Sporadyczny: pozostali.
+  - Brak danych: brak dat i licznika.
+- **Starsze konta bez licznika:** liczba dni jest szacowana z `createdAt`
+  i `lastActiveAt` (maks. 2), a licznik rośnie od następnego uruchomienia
+  aplikacji.
+- **Zakładka „Użytkownicy”:** pasek podsumowania, który działa też jako filtr
+  segmentu, sortowanie „Aktywność”, a przy każdym użytkowniku segment, liczba
+  aktywnych dni, wersja, platforma i liczba zbiorników.
+- **Wdrożenie reguł:** po zmianach uruchom
+  `firebase deploy --only firestore:rules`.
+
 A new Flutter project.
 
 ## Getting Started

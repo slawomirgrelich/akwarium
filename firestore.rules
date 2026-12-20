@@ -29,14 +29,31 @@ service cloud.firestore {
       ];
     }
 
+    // Optional activity metadata shown in the admin panel.
+    function validActivityMeta(data) {
+      return (!('lastActiveDay' in data)
+          || (data.lastActiveDay is string && data.lastActiveDay.size() == 10))
+        && (!('appVersion' in data)
+          || (data.appVersion is string && data.appVersion.size() <= 40))
+        && (!('platform' in data)
+          || (data.platform is string && data.platform.size() <= 20))
+        && (!('tanksCount' in data)
+          || (data.tanksCount is int && data.tanksCount >= 0
+            && data.tanksCount <= 1000));
+    }
+
     match /users/{userId} {
       allow read: if ownsUser(userId) || isAdmin();
       allow create: if ownsUser(userId)
         && request.resource.data.keys().hasOnly([
           'uid', 'email', 'isPro', 'successfulReferralsCount',
           'subscriptionStatus', 'hasUsedTrial', 'has_used_trial_v1',
-          'createdAt', 'lastActiveAt'
+          'createdAt', 'lastActiveAt', 'activeDaysCount', 'lastActiveDay',
+          'appVersion', 'platform', 'tanksCount'
         ])
+        && (!('activeDaysCount' in request.resource.data)
+          || request.resource.data.activeDaysCount == 1)
+        && validActivityMeta(request.resource.data)
         && request.resource.data.uid == userId
         && request.resource.data.isPro == false
         && request.resource.data.subscriptionStatus == 'free'
@@ -48,8 +65,15 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly([
               'displayName', 'photoUrl', 'locale', 'lastActiveAt',
-              'blockedUserIds'
+              'blockedUserIds', 'activeDaysCount', 'lastActiveDay',
+              'appVersion', 'platform', 'tanksCount'
             ])
+          && (!('activeDaysCount' in request.resource.data)
+            || (request.resource.data.activeDaysCount is int
+              && request.resource.data.activeDaysCount >= 0
+              && request.resource.data.activeDaysCount
+                <= resource.data.get('activeDaysCount', 2) + 1))
+          && validActivityMeta(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(entitlementFields())
           && (!('lastActiveAt' in request.resource.data)
@@ -284,15 +308,25 @@ service cloud.firestore {
           'description', 'status', 'deviceInfo', 'createdAt', 'updatedAt',
           'imageUrl'
         ]);
-      allow update: if isAdmin()
+      allow update: if (isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'adminResponse', 'status', 'updatedAt'
+          'adminResponse', 'status', 'updatedAt', 'repliedAt'
         ])
         && request.resource.data.adminResponse is string
         && request.resource.data.status in [
           'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'
         ]
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.updatedAt is timestamp
+        && (!('repliedAt' in request.resource.data)
+          || request.resource.data.repliedAt is timestamp)
+      ) || (
+        // Read receipt for the support reply, written by the ticket owner.
+        signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['responseReadAt'])
+        && request.resource.data.responseReadAt == request.time
+      );
       allow delete: if false;
     }
 

@@ -1876,4 +1876,44 @@
   ,"plantScanShareTitle": "Plant scan result"
   ,"calculatorShareConcentrationPerMl": "{element} per 1 ml"
   ,"@calculatorShareConcentrationPerMl": {"placeholders": {"element": {"type": "String"}}}
+  ,"adminTicketStatusField": "Ticket status"
+  ,"adminReplyNotSent": "Not sent"
+  ,"adminReplyNotSentHint": "The user has not received a reply yet."
+  ,"adminReplyUnsaved": "Unsaved changes"
+  ,"adminReplyUnsavedHint": "Save the ticket so the user can see your changes."
+  ,"adminReplySentAt": "Sent: {date}"
+  ,"@adminReplySentAt": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplySentApprox": "Sent (based on last update): {date}"
+  ,"@adminReplySentApprox": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplyRead": "Read: {date}"
+  ,"@adminReplyRead": {"placeholders": {"date": {"type": "String"}}}
+  ,"adminReplyUnread": "Not read yet"
+  ,"adminTicketSavedState": "Saved"
+  ,"adminTicketDevice": "Device and app"
+  ,"adminAppVersion": "App version"
+  ,"adminPlatform": "Platform"
+  ,"adminDeviceModel": "Device"
+  ,"adminUsageSummary": "Usage"
+  ,"adminTanksCount": "Tanks: {count}"
+  ,"@adminTanksCount": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminTicketUserUnavailable": "User account data unavailable."
+  ,"adminActivitySegment": "Activity"
+  ,"adminSegmentRegular": "Regular"
+  ,"adminSegmentOccasional": "Occasional"
+  ,"adminSegmentOneTime": "One-time"
+  ,"adminSegmentNew": "New"
+  ,"adminSegmentUnknown": "No data"
+  ,"adminSummaryAll": "All"
+  ,"adminSummaryRegular": "Regular"
+  ,"adminSummaryOccasional": "Occasional"
+  ,"adminSummaryOneTime": "One-time"
+  ,"adminSummaryNew": "New"
+  ,"adminActiveDays": "Active days: {count}"
+  ,"@adminActiveDays": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminActiveDaysEstimated": "Active days: ~{count} (estimate for an older account)"
+  ,"@adminActiveDaysEstimated": {"placeholders": {"count": {"type": "int"}}}
+  ,"adminSortActivity": "Activity"
+  ,"adminNoUsersInSegment": "No users in this segment."
+  ,"adminSegmentLegend": "New: account younger than {newDays} days. Regular: at least {regularDays} active days and activity within the last {recentDays} days. One-time: 1 active day. Occasional: everyone else."
+  ,"@adminSegmentLegend": {"placeholders": {"newDays": {"type": "int"}, "regularDays": {"type": "int"}, "recentDays": {"type": "int"}}}
 }

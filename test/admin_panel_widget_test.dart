@@ -1,0 +1,303 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:akwarium/l10n/app_localizations.dart';
+import 'package:akwarium/models/ticket_models.dart';
+import 'package:akwarium/screens/admin_dashboard_screen.dart';
+import 'package:akwarium/services/admin_service.dart';
+
+class _FakeAdminService extends Fake implements AdminService {
+  _FakeAdminService({this.owner, this.users = const []});
+
+  final AdminUserRecord? owner;
+  final List<AdminUserRecord> users;
+  final ticketUpdates = StreamController<TicketModel?>.broadcast();
+  final List<Map<String, Object?>> savedTickets = [];
+
+  @override
+  Stream<TicketModel?> watchTicket(String ticketId) => ticketUpdates.stream;
+
+  @override
+  Future<AdminUserRecord?> loadUserRecord(String userId) async => owner;
+
+  @override
+  Future<void> updateTicket({
+    required String ticketId,
+    required TicketStatus status,
+    required String adminResponse,
+    String? previousResponse,
+  }) async {
+    savedTickets.add({
+      'status': status,
+      'adminResponse': adminResponse,
+      'previousResponse': previousResponse,
+    });
+  }
+
+  @override
+  Future<List<AdminUserRecord>> loadUsers({
+    AdminUserSort sort = AdminUserSort.lastActive,
+  }) async => sortAdminUsers(users, sort);
+}
+
+final _l10n = lookupAppLocalizations(const Locale('pl'));
+
+Widget _app(Widget child) => MaterialApp(
+  locale: const Locale('pl'),
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  theme: ThemeData.dark(),
+  home: child,
+);
+
+TicketModel _ticket({
+  String? adminResponse,
+  TicketStatus status = TicketStatus.open,
+  DateTime? repliedAt,
+  DateTime? responseReadAt,
+  bool updatedAtKnown = true,
+}) => TicketModel(
+  ticketId: 't1',
+  userId: 'u1',
+  userEmail: 'user@example.com',
+  category: TicketCategory.bug,
+  subject: 'Aplikacja się zamyka',
+  description: 'Po otwarciu kalkulatora aplikacja się zamyka.',
+  status: status,
+  deviceInfo: const {
+    'os': 'Android 14',
+    'model': 'Pixel 8',
+    'appVersion': 'v1.0.3+39',
+  },
+  createdAt: DateTime(2026, 3, 10, 9),
+  updatedAt: DateTime(2026, 3, 12, 9),
+  updatedAtKnown: updatedAtKnown,
+  adminResponse: adminResponse,
+  repliedAt: repliedAt,
+  responseReadAt: responseReadAt,
+);
+
+AdminUserRecord _user(
+  String id, {
+  DateTime? createdAt,
+  DateTime? lastActiveAt,
+  int? activeDaysCount,
+  bool isPro = false,
+  int? tanksCount,
+}) => AdminUserRecord(
+  id: id,
+  email: '$id@example.com',
+  displayName: id,
+  isPro: isPro,
+  subscriptionPlan: '',
+  proExpiryDate: null,
+  successfulReferralsCount: 0,
+  adminGrantedPro: false,
+  createdAt: createdAt,
+  lastActiveAt: lastActiveAt,
+  authProviders: const [],
+  activeDaysCount: activeDaysCount,
+  appVersion: '1.0.3+39',
+  platform: 'android',
+  tanksCount: tanksCount,
+);
+
+FilledButton _saveButton(WidgetTester tester) => tester.widget<FilledButton>(
+  find.byKey(const Key('adminTicketSaveButton')),
+);
+
+Finder _inStatus(String text) => find.descendant(
+  of: find.byKey(const Key('adminTicketReplyStatus')),
+  matching: find.textContaining(text),
+);
+
+void main() {
+  setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first.physicalSize = const Size(900, 2400);
+    binding.platformDispatcher.views.first.devicePixelRatio = 1;
+  });
+
+  tearDown(() {
+    final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+    view.resetPhysicalSize();
+    view.resetDevicePixelRatio();
+  });
+
+  group('admin ticket detail', () {
+    testWidgets('saved state, unsaved changes and staying on screen after save', (
+      tester,
+    ) async {
+      final service = _FakeAdminService(
+        owner: _user(
+          'u1',
+          createdAt: DateTime(2025, 1, 1),
+          lastActiveAt: DateTime.now(),
+          activeDaysCount: 20,
+          isPro: true,
+          tanksCount: 3,
+        ),
+      );
+      await tester.pumpWidget(
+        _app(AdminTicketDetailScreen(service: service, ticket: _ticket())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_inStatus(_l10n.adminReplyNotSent), findsOneWidget);
+      expect(find.text(_l10n.adminTicketSavedState), findsOneWidget);
+      expect(_saveButton(tester).onPressed, isNull);
+
+      expect(
+        find.text('${_l10n.adminAppVersion}: v1.0.3+39'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Android 14'), findsOneWidget);
+      expect(find.textContaining(_l10n.adminTanksCount(3)), findsOneWidget);
+      expect(find.textContaining(_l10n.adminProPlan), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('adminTicketReplyField')),
+        'Poprawka jest już w wersji 1.0.4.',
+      );
+      await tester.pump();
+      expect(_inStatus(_l10n.adminReplyUnsaved), findsOneWidget);
+      expect(find.text(_l10n.adminSaveTicket), findsOneWidget);
+      expect(_saveButton(tester).onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('adminTicketSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(service.savedTickets, hasLength(1));
+      expect(service.savedTickets.single['previousResponse'], isNull);
+      expect(find.byType(AdminTicketDetailScreen), findsOneWidget);
+      expect(find.text(_l10n.adminTicketSaved), findsOneWidget);
+      expect(_inStatus(_l10n.adminReplySentAt('').trim()), findsOneWidget);
+      expect(find.text(_l10n.adminTicketSavedState), findsOneWidget);
+      expect(_saveButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('changing only the status marks the ticket as unsaved', (
+      tester,
+    ) async {
+      final service = _FakeAdminService();
+      await tester.pumpWidget(
+        _app(
+          AdminTicketDetailScreen(
+            service: service,
+            ticket: _ticket(
+              adminResponse: 'Dziękujemy',
+              repliedAt: DateTime(2026, 3, 12, 9),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_saveButton(tester).onPressed, isNull);
+
+      await tester.tap(find.byType(DropdownButtonFormField<TicketStatus>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_l10n.adminStatusResolved).last);
+      await tester.pumpAndSettle();
+
+      expect(_inStatus(_l10n.adminReplyUnsaved), findsOneWidget);
+      expect(_saveButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('legacy reply shows approximate date and live read receipt', (
+      tester,
+    ) async {
+      final service = _FakeAdminService();
+      final ticket = _ticket(adminResponse: 'Dziękujemy');
+      await tester.pumpWidget(
+        _app(AdminTicketDetailScreen(service: service, ticket: ticket)),
+      );
+      await tester.pumpAndSettle();
+
+      final approxPrefix = _l10n.adminReplySentApprox('').trim();
+      expect(_inStatus(approxPrefix), findsOneWidget);
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsNothing);
+      expect(_inStatus(_l10n.adminReplyUnread), findsOneWidget);
+
+      service.ticketUpdates.add(
+        ticket.copyWith(responseReadAt: DateTime(2026, 3, 13, 8)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsOneWidget);
+    });
+
+    testWidgets('missing user document shows a safe fallback', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          AdminTicketDetailScreen(
+            service: _FakeAdminService(),
+            ticket: _ticket(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.adminTicketUserUnavailable), findsOneWidget);
+    });
+  });
+
+  group('admin users tab', () {
+    testWidgets('summary bar counts segments and filters the list', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final service = _FakeAdminService(
+        users: [
+          _user(
+            'regularUser',
+            createdAt: now.subtract(const Duration(days: 90)),
+            lastActiveAt: now.subtract(const Duration(days: 1)),
+            activeDaysCount: 25,
+            tanksCount: 2,
+          ),
+          _user(
+            'occasionalUser',
+            createdAt: now.subtract(const Duration(days: 90)),
+            lastActiveAt: now.subtract(const Duration(days: 40)),
+          ),
+          _user(
+            'oneTimeUser',
+            createdAt: DateTime(2025, 1, 1, 10),
+            lastActiveAt: DateTime(2025, 1, 1, 11),
+          ),
+          _user(
+            'newUser',
+            createdAt: now.subtract(const Duration(days: 1)),
+            lastActiveAt: now,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(Scaffold(body: AdminUsersTab(service: service))),
+      );
+      await tester.pumpAndSettle();
+
+      Finder stat(String segment, String text) => find.descendant(
+        of: find.byKey(Key('adminSegmentFilter-$segment')),
+        matching: find.text(text),
+      );
+      expect(stat('all', '4'), findsOneWidget);
+      expect(stat('regular', '1'), findsOneWidget);
+      expect(stat('occasional', '1'), findsOneWidget);
+      expect(stat('oneTime', '1'), findsOneWidget);
+      expect(stat('newUser', '1'), findsOneWidget);
+      expect(find.byKey(const Key('adminSegmentFilter-unknown')), findsNothing);
+      expect(find.textContaining(_l10n.adminTanksCount(2)), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('adminSegmentFilter-regular')));
+      await tester.pumpAndSettle();
+      expect(find.text('regularUser'), findsOneWidget);
+      expect(find.text('occasionalUser'), findsNothing);
+      expect(find.text('newUser'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('adminSegmentFilter-all')));
+      await tester.pumpAndSettle();
+      expect(find.text('occasionalUser'), findsOneWidget);
+    });
+  });
+}

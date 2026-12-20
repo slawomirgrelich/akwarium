@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/admin_insights.dart';
 import '../models/partner_model.dart';
 import '../models/ticket_models.dart';
 
@@ -95,17 +96,45 @@ class AdminService {
       .snapshots()
       .map((snapshot) => snapshot.docs.map(TicketModel.fromDocument).toList());
 
+  Stream<TicketModel?> watchTicket(String ticketId) => _firestore
+      .collection('tickets')
+      .doc(ticketId)
+      .snapshots()
+      .map(
+        (snapshot) => snapshot.exists
+            ? TicketModel.fromMap(snapshot.id, snapshot.data() ?? const {})
+            : null,
+      );
+
   Future<void> updateTicket({
     required String ticketId,
     required TicketStatus status,
     required String adminResponse,
+    String? previousResponse,
   }) async {
     await _requireAdmin();
-    await _firestore.collection('tickets').doc(ticketId).update({
-      'adminResponse': adminResponse.trim(),
-      'status': status.firestoreValue,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    await _firestore
+        .collection('tickets')
+        .doc(ticketId)
+        .update(
+          buildTicketUpdate(
+            status: status,
+            adminResponse: adminResponse,
+            previousResponse: previousResponse,
+            serverNow: FieldValue.serverTimestamp(),
+            deleteField: FieldValue.delete(),
+          ),
+        );
+  }
+
+  /// Loads a single user document; returns null when it does not exist.
+  Future<AdminUserRecord?> loadUserRecord(String userId) async {
+    if (userId.trim().isEmpty) return null;
+    await _requireAdmin();
+    final document = await _firestore.collection('users').doc(userId).get();
+    final data = document.data();
+    if (!document.exists || data == null) return null;
+    return AdminUserRecord.fromMap(document.id, data);
   }
 
   Stream<List<Partner>> watchPartners() async* {
@@ -322,7 +351,38 @@ class AdminOverview {
   final int successfulReferrals;
 }
 
-enum AdminUserSort { lastActive, newest, alphabetical }
+enum AdminUserSort { lastActive, newest, alphabetical, activity }
+
+/// Builds the ticket update. `repliedAt` changes only when the reply text
+/// actually changes, so status-only edits keep the original send date.
+Map<String, Object?> buildTicketUpdate({
+  required TicketStatus status,
+  required String adminResponse,
+  required String? previousResponse,
+  required Object serverNow,
+  required Object deleteField,
+}) {
+  final response = adminResponse.trim();
+  final previous = (previousResponse ?? '').trim();
+  return {
+    'adminResponse': response,
+    'status': status.firestoreValue,
+    'updatedAt': serverNow,
+    if (response.isNotEmpty && response != previous) 'repliedAt': serverNow,
+    if (response.isEmpty && previous.isNotEmpty) 'repliedAt': deleteField,
+  };
+}
+
+List<AdminUserRecord> filterAdminUsersBySegment(
+  Iterable<AdminUserRecord> users,
+  UserActivitySegment? segment, {
+  required DateTime now,
+}) {
+  if (segment == null) return users.toList(growable: false);
+  return users
+      .where((user) => user.activitySegmentAt(now) == segment)
+      .toList(growable: false);
+}
 
 enum AdminPaymentState { googlePlay, trial, granted, expiredOrUnpaid }
 
@@ -350,9 +410,18 @@ List<AdminUserRecord> filterAdminSubscriptions(
 
 List<AdminUserRecord> sortAdminUsers(
   Iterable<AdminUserRecord> users,
-  AdminUserSort sort,
-) {
+  AdminUserSort sort, {
+  DateTime? now,
+}) {
   final result = users.toList();
+  final reference = now ?? DateTime.now();
+  final segmentRank = <String, int>{
+    if (sort == AdminUserSort.activity)
+      for (final user in result)
+        user.id: kActivitySegmentOrder.indexOf(
+          user.activitySegmentAt(reference),
+        ),
+  };
   int compareText(AdminUserRecord first, AdminUserRecord second) {
     String sortName(AdminUserRecord user) =>
         (user.displayName.trim().isEmpty ? user.email : user.displayName)
@@ -382,6 +451,15 @@ List<AdminUserRecord> sortAdminUsers(
       AdminUserSort.newest =>
         compareNullableDates(first.createdAt, second.createdAt),
       AdminUserSort.alphabetical => compareText(first, second),
+      AdminUserSort.activity => () {
+        final rank = segmentRank[first.id]!.compareTo(segmentRank[second.id]!);
+        if (rank != 0) return rank;
+        final days = second.activeDaysEstimate.compareTo(
+          first.activeDaysEstimate,
+        );
+        if (days != 0) return days;
+        return compareNullableDates(first.lastActiveAt, second.lastActiveAt);
+      }(),
     };
     return primary == 0 ? compareText(first, second) : primary;
   });
@@ -406,6 +484,10 @@ class AdminUserRecord {
     required this.createdAt,
     required this.lastActiveAt,
     required this.authProviders,
+    this.activeDaysCount,
+    this.appVersion = '',
+    this.platform = '',
+    this.tanksCount,
   });
 
   final String id;
@@ -424,6 +506,27 @@ class AdminUserRecord {
   final DateTime? createdAt;
   final DateTime? lastActiveAt;
   final List<String> authProviders;
+
+  /// Distinct active days counted by the app; null for older accounts.
+  final int? activeDaysCount;
+  final String appVersion;
+  final String platform;
+  final int? tanksCount;
+
+  bool get hasExactActiveDays => activeDaysCount != null;
+
+  int get activeDaysEstimate => estimateActiveDays(
+    createdAt: createdAt,
+    lastActiveAt: lastActiveAt,
+    activeDaysCount: activeDaysCount,
+  );
+
+  UserActivitySegment activitySegmentAt(DateTime now) => classifyUserActivity(
+    createdAt: createdAt,
+    lastActiveAt: lastActiveAt,
+    activeDaysCount: activeDaysCount,
+    now: now,
+  );
 
   bool get isManualGrant =>
       subscriptionPlan.toLowerCase() == 'manual' ||
@@ -509,10 +612,11 @@ class AdminUserRecord {
 
   factory AdminUserRecord.fromDocument(
     QueryDocumentSnapshot<Map<String, dynamic>> document,
-  ) {
-    final data = document.data();
+  ) => AdminUserRecord.fromMap(document.id, document.data());
+
+  factory AdminUserRecord.fromMap(String id, Map<String, dynamic> data) {
     return AdminUserRecord(
-      id: document.id,
+      id: id,
       email: data['email'] as String? ?? '',
       displayName:
           data['displayName'] as String? ?? data['name'] as String? ?? '',
@@ -536,9 +640,21 @@ class AdminUserRecord {
       authProviders: (data['authProviders'] as List? ?? const [])
           .whereType<String>()
           .toList(growable: false),
+      activeDaysCount: _nonNegativeInt(data['activeDaysCount']),
+      appVersion: _shortString(data['appVersion']),
+      platform: _shortString(data['platform']),
+      tanksCount: _nonNegativeInt(data['tanksCount']),
     );
   }
 }
+
+int? _nonNegativeInt(Object? value) {
+  if (value is! num) return null;
+  final result = value.toInt();
+  return result < 0 ? null : result;
+}
+
+String _shortString(Object? value) => value is String ? value.trim() : '';
 
 class AdminInvitedUser {
   const AdminInvitedUser({

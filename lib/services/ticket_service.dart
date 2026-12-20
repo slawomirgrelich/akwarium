@@ -155,6 +155,21 @@ class TicketService extends ChangeNotifier {
     }
   }
 
+  /// Stores a read receipt for the support reply so the admin can see it.
+  /// Failures are ignored: the receipt is informational only.
+  Future<void> markResponseRead(TicketModel ticket) async {
+    final user = _auth.currentUser;
+    if (user == null || ticket.userId != user.uid) return;
+    if (!ticket.hasUnreadResponse) return;
+    try {
+      await _firestore.collection('tickets').doc(ticket.ticketId).update({
+        'responseReadAt': FieldValue.serverTimestamp(),
+      });
+    } on Object catch (error) {
+      debugPrint('Could not store ticket read receipt: ${_errorCodeFor(error).name}');
+    }
+  }
+
   Future<Map<String, String>> _collectDeviceInfo() async {
     final packageInfo = await PackageInfo.fromPlatform();
     final devicePlugin = DeviceInfoPlugin();

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/admin_insights.dart';
 import '../models/partner_model.dart';
 import '../models/ticket_models.dart';
 import '../services/admin_service.dart';
@@ -101,7 +102,7 @@ class _AdminDashboardTabs extends StatelessWidget {
           children: [
             _AdminOverviewTab(service: service),
             _AdminTicketsTab(service: service),
-            _AdminUsersTab(service: service),
+            AdminUsersTab(service: service),
             _AdminSubscriptionsTab(service: service),
             _AdminPartnersTab(service: service),
           ],
@@ -1158,40 +1159,108 @@ class AdminTicketDetailScreen extends StatefulWidget {
 class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
   late final TextEditingController _replyController;
   late TicketStatus _status;
+
+  /// Last state known to be stored in Firestore (the "saved" baseline).
+  late TicketModel _ticket;
+  late Future<AdminUserRecord?> _owner;
+  StreamSubscription<TicketModel?>? _ticketSubscription;
   bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _replyController = TextEditingController(
-      text: widget.ticket.adminResponse ?? '',
-    );
-    _status = widget.ticket.status;
+    _ticket = widget.ticket;
+    _replyController = TextEditingController(text: _ticket.adminResponse ?? '')
+      ..addListener(_onDraftChanged);
+    _status = _ticket.status;
+    _owner = _loadOwner();
+    _ticketSubscription = widget.service
+        .watchTicket(_ticket.ticketId)
+        .listen(_onRemoteTicket, onError: (Object _) {});
   }
 
   @override
   void dispose() {
-    _replyController.dispose();
+    unawaited(_ticketSubscription?.cancel());
+    _replyController
+      ..removeListener(_onDraftChanged)
+      ..dispose();
     super.dispose();
   }
 
+  Future<AdminUserRecord?> _loadOwner() async {
+    try {
+      return await widget.service.loadUserRecord(widget.ticket.userId);
+    } on Object catch (_) {
+      return null;
+    }
+  }
+
+  void _onDraftChanged() {
+    if (mounted) setState(() {});
+  }
+
+  TicketReplyStatus get _replyStatus => resolveTicketReplyStatus(
+    savedResponse: _ticket.adminResponse,
+    savedStatus: _ticket.status.firestoreValue,
+    draftResponse: _replyController.text,
+    draftStatus: _status.firestoreValue,
+    repliedAt: _ticket.repliedAt,
+    updatedAt: _ticket.updatedAtKnown ? _ticket.updatedAt : null,
+    responseReadAt: _ticket.responseReadAt,
+  );
+
+  void _onRemoteTicket(TicketModel? remote) {
+    if (remote == null || !mounted || _saving) return;
+    final wasDirty = _replyStatus.isDirty;
+    final sameReply =
+        (remote.adminResponse ?? '').trim() ==
+        (_ticket.adminResponse ?? '').trim();
+    // Pending local writes report server timestamps as null; keep the
+    // optimistic send date until the server value arrives.
+    final merged = remote.repliedAt == null && sameReply
+        ? remote.copyWith(repliedAt: _ticket.repliedAt)
+        : remote;
+    setState(() {
+      _ticket = merged;
+      if (!wasDirty) _status = merged.status;
+    });
+    if (!wasDirty &&
+        _replyController.text.trim() != (merged.adminResponse ?? '').trim()) {
+      _replyController.text = merged.adminResponse ?? '';
+    }
+  }
+
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final previous = _ticket.adminResponse;
+    final response = _replyController.text.trim();
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
       await widget.service.updateTicket(
-        ticketId: widget.ticket.ticketId,
+        ticketId: _ticket.ticketId,
         status: _status,
         adminResponse: _replyController.text,
+        previousResponse: previous,
       );
       if (!mounted) return;
-      context.showAppSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.adminTicketSaved)),
-      );
-      Navigator.pop(context);
+      final now = DateTime.now();
+      final replyChanged =
+          response.isNotEmpty && response != (previous ?? '').trim();
+      setState(() {
+        _ticket = _ticket.copyWith(
+          status: _status,
+          adminResponse: response,
+          updatedAt: now,
+          repliedAt: replyChanged ? now : null,
+          clearRepliedAt: response.isEmpty,
+        );
+      });
+      context.showAppSnackBar(SnackBar(content: Text(l10n.adminTicketSaved)));
     } on Object catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -1202,30 +1271,33 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ticket = _ticket;
+    final replyStatus = _replyStatus;
+    final dirty = replyStatus.isDirty;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.adminTicketDetails)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            widget.ticket.subject,
+            ticket.subject,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
           _InfoLine(
             label: l10n.adminTicketEmail,
-            value: widget.ticket.userEmail,
+            value: ticket.userEmail,
             icon: Icons.alternate_email,
           ),
           _InfoLine(
             label: l10n.adminTicketCategory,
             value:
-                '${widget.ticket.category.emoji} ${_categoryLabel(l10n, widget.ticket.category)}',
+                '${ticket.category.emoji} ${_categoryLabel(l10n, ticket.category)}',
             icon: Icons.sell_outlined,
           ),
           _InfoLine(
             label: l10n.adminTicketCreated(
-              _dateLabel(context, widget.ticket.createdAt),
+              _dateLabel(context, ticket.createdAt),
             ),
             value: '',
             icon: Icons.schedule,
@@ -1233,9 +1305,11 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           const SizedBox(height: 10),
           _AdminTextBlock(
             title: l10n.adminTicketDescription,
-            text: widget.ticket.description,
+            text: ticket.description,
           ),
-          if (widget.ticket.imageUrl?.trim().isNotEmpty == true) ...[
+          const SizedBox(height: 10),
+          _TicketCreatorInfoCard(ticket: ticket, owner: _owner),
+          if (ticket.imageUrl?.trim().isNotEmpty == true) ...[
             const SizedBox(height: 12),
             Text(
               l10n.adminTicketAttachment,
@@ -1245,7 +1319,7 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: Image.network(
-                widget.ticket.imageUrl!,
+                ticket.imageUrl!,
                 fit: BoxFit.cover,
                 loadingBuilder: (context, child, progress) => progress == null
                     ? child
@@ -1258,9 +1332,12 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
             ),
           ],
           const SizedBox(height: 16),
+          _TicketReplyStatusBanner(status: replyStatus),
+          const SizedBox(height: 12),
           DropdownButtonFormField<TicketStatus>(
+            key: ValueKey('adminTicketStatus-${_status.name}'),
             initialValue: _status,
-            decoration: InputDecoration(labelText: l10n.adminStatusOpen),
+            decoration: InputDecoration(labelText: l10n.adminTicketStatusField),
             items: TicketStatus.values
                 .map(
                   (status) => DropdownMenuItem(
@@ -1277,7 +1354,9 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('adminTicketReplyField'),
             controller: _replyController,
+            enabled: !_saving,
             minLines: 4,
             maxLines: 8,
             decoration: InputDecoration(
@@ -1292,14 +1371,15 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           ],
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: _saving ? null : _save,
+            key: const Key('adminTicketSaveButton'),
+            onPressed: _saving || !dirty ? null : _save,
             icon: _saving
                 ? const SizedBox.square(
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.save_outlined),
-            label: Text(l10n.adminSaveTicket),
+                : Icon(dirty ? Icons.save_outlined : Icons.check),
+            label: Text(dirty ? l10n.adminSaveTicket : l10n.adminTicketSavedState),
           ),
         ],
       ),
@@ -1307,19 +1387,190 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
   }
 }
 
-class _AdminUsersTab extends StatefulWidget {
-  const _AdminUsersTab({required this.service});
+class _TicketReplyStatusBanner extends StatelessWidget {
+  const _TicketReplyStatusBanner({required this.status});
+
+  final TicketReplyStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final (color, icon, title, hint) = switch (status.state) {
+      TicketReplyState.notSent => (
+        colors.outline,
+        Icons.outgoing_mail,
+        l10n.adminReplyNotSent,
+        l10n.adminReplyNotSentHint,
+      ),
+      TicketReplyState.unsavedChanges => (
+        Colors.amber,
+        Icons.edit_note,
+        l10n.adminReplyUnsaved,
+        l10n.adminReplyUnsavedHint,
+      ),
+      TicketReplyState.sent => (
+        Colors.green,
+        Icons.mark_email_read_outlined,
+        status.sentAt == null
+            ? l10n.adminReplySentAt(l10n.adminNoData)
+            : status.sentAtApproximate
+            ? l10n.adminReplySentApprox(_dateLabel(context, status.sentAt!))
+            : l10n.adminReplySentAt(_dateLabel(context, status.sentAt!)),
+        null,
+      ),
+    };
+    return Container(
+      key: const Key('adminTicketReplyStatus'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (hint != null) ...[
+                  const SizedBox(height: 2),
+                  Text(hint, style: Theme.of(context).textTheme.bodySmall),
+                ],
+                if (status.state == TicketReplyState.sent) ...[
+                  const SizedBox(height: 6),
+                  if (status.isRead)
+                    Row(
+                      key: const Key('adminTicketReadBadge'),
+                      children: [
+                        Icon(Icons.done_all, size: 16, color: colors.primary),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            l10n.adminReplyRead(
+                              _dateLabel(context, status.readAt!),
+                            ),
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      l10n.adminReplyUnread,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TicketCreatorInfoCard extends StatelessWidget {
+  const _TicketCreatorInfoCard({required this.ticket, required this.owner});
+
+  final TicketModel ticket;
+  final Future<AdminUserRecord?> owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    String info(String key) => ticket.deviceInfo[key]?.trim() ?? '';
+    final appVersion = info('appVersion');
+    final os = info('os');
+    final model = info('model');
+    return Card(
+      key: const Key('adminTicketCreatorInfo'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.adminTicketDevice,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            if (appVersion.isNotEmpty)
+              _InfoLine(
+                label: l10n.adminAppVersion,
+                value: _versionLabel(appVersion),
+                icon: Icons.new_releases_outlined,
+              ),
+            if (os.isNotEmpty)
+              _InfoLine(
+                label: l10n.adminPlatform,
+                value: os,
+                icon: Icons.devices_other_outlined,
+              ),
+            if (model.isNotEmpty)
+              _InfoLine(
+                label: l10n.adminDeviceModel,
+                value: model,
+                icon: Icons.smartphone_outlined,
+              ),
+            FutureBuilder<AdminUserRecord?>(
+              future: owner,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: LinearProgressIndicator(),
+                  );
+                }
+                final user = snapshot.data;
+                if (user == null) {
+                  return _InfoLine(
+                    label: l10n.adminTicketUserUnavailable,
+                    value: '',
+                    icon: Icons.person_off_outlined,
+                  );
+                }
+                return _InfoLine(
+                  label: l10n.adminUsageSummary,
+                  value: _usageSummary(context, user, DateTime.now()),
+                  icon: Icons.insights_outlined,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AdminUsersTab extends StatefulWidget {
+  const AdminUsersTab({required this.service, super.key});
 
   final AdminService service;
 
   @override
-  State<_AdminUsersTab> createState() => _AdminUsersTabState();
+  State<AdminUsersTab> createState() => _AdminUsersTabState();
 }
 
-class _AdminUsersTabState extends State<_AdminUsersTab> {
+class _AdminUsersTabState extends State<AdminUsersTab> {
   final _searchController = TextEditingController();
   late Future<List<AdminUserRecord>> _users;
   AdminUserSort _sort = AdminUserSort.lastActive;
+  UserActivitySegment? _segment;
 
   @override
   void initState() {
@@ -1353,8 +1604,9 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: MaterialLocalizations.of(context)
-                                .deleteButtonTooltip,
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).deleteButtonTooltip,
                             onPressed: _searchController.clear,
                             icon: const Icon(Icons.clear),
                           ),
@@ -1380,6 +1632,10 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
                     DropdownMenuItem(
                       value: AdminUserSort.alphabetical,
                       child: Text(l10n.adminSortAlphabetical),
+                    ),
+                    DropdownMenuItem(
+                      value: AdminUserSort.activity,
+                      child: Text(l10n.adminSortActivity),
                     ),
                   ],
                   onChanged: (value) {
@@ -1409,42 +1665,71 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
                   ),
                 );
               }
+              final now = DateTime.now();
+              final allUsers = snapshot.data ?? const <AdminUserRecord>[];
+              final summary = AdminActivitySummary.fromSegments(
+                allUsers.map((user) => user.activitySegmentAt(now)),
+              );
               final query = _searchController.text.trim().toLowerCase();
-              final users = (snapshot.data ?? const <AdminUserRecord>[])
-                  .where(
-                    (user) =>
-                        query.isEmpty ||
-                        user.email.toLowerCase().contains(query) ||
-                        user.displayName.toLowerCase().contains(query),
-                  )
-                  .toList();
-              if (users.isEmpty) return Center(child: Text(l10n.adminNoUsers));
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: users.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final user = users[index];
-                  return _AdminUserTile(
-                    user: user,
-                    onTap: () async {
-                      await Navigator.push<void>(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => AdminUserDetailScreen(
-                            service: widget.service,
-                            user: user,
+              final users =
+                  filterAdminUsersBySegment(allUsers, _segment, now: now)
+                      .where(
+                        (user) =>
+                            query.isEmpty ||
+                            user.email.toLowerCase().contains(query) ||
+                            user.displayName.toLowerCase().contains(query),
+                      )
+                      .toList();
+              return Column(
+                children: [
+                  _ActivitySummaryBar(
+                    summary: summary,
+                    selected: _segment,
+                    onSelected: (segment) =>
+                        setState(() => _segment = segment),
+                  ),
+                  Expanded(
+                    child: users.isEmpty
+                        ? Center(
+                            child: Text(
+                              _segment == null || allUsers.isEmpty
+                                  ? l10n.adminNoUsers
+                                  : l10n.adminNoUsersInSegment,
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            itemCount: users.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final user = users[index];
+                              return _AdminUserTile(
+                                user: user,
+                                now: now,
+                                onTap: () async {
+                                  await Navigator.push<void>(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => AdminUserDetailScreen(
+                                        service: widget.service,
+                                        user: user,
+                                      ),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    setState(
+                                      () => _users = widget.service.loadUsers(
+                                        sort: _sort,
+                                      ),
+                                    );
+                                  }
+                                },
+                              );
+                            },
                           ),
-                        ),
-                      );
-                      if (mounted) {
-                        setState(
-                          () => _users = widget.service.loadUsers(sort: _sort),
-                        );
-                      }
-                    },
-                  );
-                },
+                  ),
+                ],
               );
             },
           ),
@@ -1454,22 +1739,187 @@ class _AdminUsersTabState extends State<_AdminUsersTab> {
   }
 }
 
+class _ActivitySummaryBar extends StatelessWidget {
+  const _ActivitySummaryBar({
+    required this.summary,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final AdminActivitySummary summary;
+  final UserActivitySegment? selected;
+  final ValueChanged<UserActivitySegment?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final entries = <(UserActivitySegment?, String, int)>[
+      (null, l10n.adminSummaryAll, summary.total),
+      (UserActivitySegment.regular, l10n.adminSummaryRegular, summary.regular),
+      (
+        UserActivitySegment.occasional,
+        l10n.adminSummaryOccasional,
+        summary.occasional,
+      ),
+      (UserActivitySegment.oneTime, l10n.adminSummaryOneTime, summary.oneTime),
+      (UserActivitySegment.newUser, l10n.adminSummaryNew, summary.newUsers),
+      if (summary.unknown > 0)
+        (
+          UserActivitySegment.unknown,
+          l10n.adminSegmentUnknown,
+          summary.unknown,
+        ),
+    ];
+    return Padding(
+      key: const Key('adminActivitySummary'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (segment, label, count) in entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _SegmentStat(
+                        key: Key('adminSegmentFilter-${segment?.name ?? 'all'}'),
+                        label: label,
+                        count: count,
+                        color: segment == null
+                            ? Theme.of(context).colorScheme.primary
+                            : _segmentColor(segment),
+                        selected: selected == segment,
+                        onTap: () => onSelected(segment),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Tooltip(
+            message: l10n.adminSegmentLegend(
+              kActivityNewUserDays,
+              kActivityRegularMinDays,
+              kActivityRegularRecentDays,
+            ),
+            triggerMode: TooltipTriggerMode.tap,
+            showDuration: const Duration(seconds: 8),
+            child: const Padding(
+              padding: EdgeInsets.all(6),
+              child: Icon(Icons.info_outline, size: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentStat extends StatelessWidget {
+  const _SegmentStat({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          constraints: const BoxConstraints(minWidth: 78),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: selected ? 0.24 : 0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: color.withValues(alpha: selected ? 0.9 : 0.25),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$count',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(label, style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentBadge extends StatelessWidget {
+  const _SegmentBadge({required this.segment});
+
+  final UserActivitySegment segment;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _segmentColor(segment);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        _segmentLabel(AppLocalizations.of(context)!, segment),
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _AdminUserTile extends StatelessWidget {
-  const _AdminUserTile({required this.user, required this.onTap});
+  const _AdminUserTile({
+    required this.user,
+    required this.now,
+    required this.onTap,
+  });
 
   final AdminUserRecord user;
+  final DateTime now;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isPro = user.isProActiveAt(DateTime.now());
+    final isPro = user.isProActiveAt(now);
     final name = user.displayName.trim().isEmpty
         ? user.email
         : user.displayName;
     final email = user.email.trim();
     final showEmailRow =
         email.isNotEmpty && name.trim().toLowerCase() != email.toLowerCase();
+    final segment = user.activitySegmentAt(now);
+    final meta = _userMetaLine(l10n, user);
     return Card(
       child: ListTile(
         onTap: onTap,
@@ -1485,11 +1935,7 @@ class _AdminUserTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (showEmailRow)
-              Text(
-                email,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(email, maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(
               '${l10n.adminRegisteredAt}: ${_optionalDateLabel(context, user.createdAt, l10n.adminNoData)}',
               maxLines: 1,
@@ -1500,9 +1946,30 @@ class _AdminUserTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _SegmentBadge(segment: segment),
+                if (segment != UserActivitySegment.unknown)
+                  Text(
+                    _activeDaysLabel(l10n, user),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+            if (meta.isNotEmpty)
+              Text(
+                meta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
           ],
         ),
-        isThreeLine: showEmailRow,
+        isThreeLine: true,
         trailing: _PlanBadge(isPro: isPro),
       ),
     );
@@ -1814,6 +2281,36 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                     ),
                     icon: Icons.schedule_outlined,
                   ),
+                  _InfoLine(
+                    label: l10n.adminActivitySegment,
+                    value: [
+                      _segmentLabel(
+                        l10n,
+                        widget.user.activitySegmentAt(DateTime.now()),
+                      ),
+                      if (widget.user.activeDaysEstimate > 0)
+                        _activeDaysLabel(l10n, widget.user),
+                    ].join(' · '),
+                    icon: Icons.insights_outlined,
+                  ),
+                  if (widget.user.appVersion.isNotEmpty)
+                    _InfoLine(
+                      label: l10n.adminAppVersion,
+                      value: _versionLabel(widget.user.appVersion),
+                      icon: Icons.new_releases_outlined,
+                    ),
+                  if (widget.user.platform.isNotEmpty)
+                    _InfoLine(
+                      label: l10n.adminPlatform,
+                      value: widget.user.platform,
+                      icon: Icons.devices_other_outlined,
+                    ),
+                  if (widget.user.tanksCount != null)
+                    _InfoLine(
+                      label: l10n.adminTanksCount(widget.user.tanksCount!),
+                      value: '',
+                      icon: Icons.water_outlined,
+                    ),
                   _InfoLine(
                     label: l10n.adminSubscriptionPlan,
                     value: _plan.isEmpty
@@ -2447,3 +2944,52 @@ String _optionalDateLabel(
   DateTime? date,
   String fallback,
 ) => date == null ? fallback : _dateLabel(context, date);
+
+Color _segmentColor(UserActivitySegment segment) => switch (segment) {
+  UserActivitySegment.regular => Colors.green,
+  UserActivitySegment.occasional => Colors.lightBlue,
+  UserActivitySegment.oneTime => Colors.orange,
+  UserActivitySegment.newUser => Colors.purpleAccent,
+  UserActivitySegment.unknown => Colors.grey,
+};
+
+String _segmentLabel(AppLocalizations l10n, UserActivitySegment segment) =>
+    switch (segment) {
+      UserActivitySegment.regular => l10n.adminSegmentRegular,
+      UserActivitySegment.occasional => l10n.adminSegmentOccasional,
+      UserActivitySegment.oneTime => l10n.adminSegmentOneTime,
+      UserActivitySegment.newUser => l10n.adminSegmentNew,
+      UserActivitySegment.unknown => l10n.adminSegmentUnknown,
+    };
+
+String _activeDaysLabel(AppLocalizations l10n, AdminUserRecord user) =>
+    user.hasExactActiveDays
+    ? l10n.adminActiveDays(user.activeDaysEstimate)
+    : l10n.adminActiveDaysEstimated(user.activeDaysEstimate);
+
+String _versionLabel(String version) {
+  final trimmed = version.trim();
+  return trimmed.toLowerCase().startsWith('v') ? trimmed : 'v$trimmed';
+}
+
+String _userMetaLine(AppLocalizations l10n, AdminUserRecord user) => [
+  if (user.appVersion.isNotEmpty) _versionLabel(user.appVersion),
+  if (user.platform.isNotEmpty) user.platform,
+  if (user.tanksCount != null) l10n.adminTanksCount(user.tanksCount!),
+].join(' · ');
+
+String _usageSummary(
+  BuildContext context,
+  AdminUserRecord user,
+  DateTime now,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  return [
+    user.isProActiveAt(now) ? l10n.adminProPlan : l10n.adminFreePlan,
+    if (user.tanksCount != null) l10n.adminTanksCount(user.tanksCount!),
+    _segmentLabel(l10n, user.activitySegmentAt(now)),
+    if (user.activeDaysEstimate > 0) _activeDaysLabel(l10n, user),
+    if (user.appVersion.isNotEmpty && user.platform.isNotEmpty)
+      '${_versionLabel(user.appVersion)} (${user.platform})',
+  ].join(' · ');
+}

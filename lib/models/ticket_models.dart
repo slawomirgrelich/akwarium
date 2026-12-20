@@ -79,6 +79,9 @@ class TicketModel {
     required this.updatedAt,
     this.adminResponse,
     this.imageUrl,
+    this.repliedAt,
+    this.responseReadAt,
+    this.updatedAtKnown = true,
   });
 
   final String ticketId;
@@ -94,28 +97,84 @@ class TicketModel {
   final String? adminResponse;
   final String? imageUrl;
 
+  /// When the support reply was last sent. Missing on older tickets.
+  final DateTime? repliedAt;
+
+  /// When the user opened the reply in the app. Missing on older tickets.
+  final DateTime? responseReadAt;
+
+  /// False when the document had no `updatedAt` and [updatedAt] is a fallback.
+  final bool updatedAtKnown;
+
+  bool get hasResponse => (adminResponse ?? '').trim().isNotEmpty;
+
+  bool get hasUnreadResponse {
+    if (!hasResponse) return false;
+    final readAt = responseReadAt;
+    if (readAt == null) return true;
+    final sentAt = repliedAt;
+    return sentAt != null && readAt.isBefore(sentAt);
+  }
+
+  TicketModel copyWith({
+    TicketStatus? status,
+    String? adminResponse,
+    DateTime? updatedAt,
+    DateTime? repliedAt,
+    bool clearRepliedAt = false,
+    DateTime? responseReadAt,
+  }) {
+    return TicketModel(
+      ticketId: ticketId,
+      userId: userId,
+      userEmail: userEmail,
+      category: category,
+      subject: subject,
+      description: description,
+      status: status ?? this.status,
+      deviceInfo: deviceInfo,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedAtKnown: updatedAt != null || updatedAtKnown,
+      adminResponse: adminResponse ?? this.adminResponse,
+      imageUrl: imageUrl,
+      repliedAt: clearRepliedAt ? null : (repliedAt ?? this.repliedAt),
+      responseReadAt: responseReadAt ?? this.responseReadAt,
+    );
+  }
+
   factory TicketModel.fromDocument(
     DocumentSnapshot<Map<String, dynamic>> document,
   ) {
-    final data = document.data() ?? const <String, dynamic>{};
-    final rawDeviceInfo = data['deviceInfo'] as Map<String, dynamic>?;
+    return TicketModel.fromMap(
+      document.id,
+      document.data() ?? const <String, dynamic>{},
+    );
+  }
+
+  factory TicketModel.fromMap(String id, Map<String, dynamic> data) {
+    final rawDeviceInfo = data['deviceInfo'];
+    final updatedAt = _dateFromValue(data['updatedAt']);
     return TicketModel(
-      ticketId: data['ticketId'] as String? ?? document.id,
+      ticketId: data['ticketId'] as String? ?? id,
       userId: data['userId'] as String? ?? '',
       userEmail: data['userEmail'] as String? ?? '',
       category: TicketCategory.fromValue(data['category'] as String?),
       subject: data['subject'] as String? ?? '',
       description: data['description'] as String? ?? '',
       status: TicketStatus.fromValue(data['status'] as String?),
-      deviceInfo: rawDeviceInfo == null
-          ? const <String, String>{}
-          : rawDeviceInfo.map(
-              (key, value) => MapEntry(key, value?.toString() ?? ''),
-            ),
+      deviceInfo: rawDeviceInfo is Map
+          ? rawDeviceInfo.map(
+              (key, value) => MapEntry(key.toString(), value?.toString() ?? ''),
+            )
+          : const <String, String>{},
       createdAt: _dateFromValue(data['createdAt']) ?? DateTime.now().toUtc(),
-      updatedAt: _dateFromValue(data['updatedAt']) ?? DateTime.now().toUtc(),
+      updatedAt: updatedAt ?? DateTime.now().toUtc(),
+      updatedAtKnown: updatedAt != null,
       adminResponse: data['adminResponse'] as String?,
       imageUrl: data['imageUrl'] as String?,
+      repliedAt: _dateFromValue(data['repliedAt']),
+      responseReadAt: _dateFromValue(data['responseReadAt']),
     );
   }
 }
