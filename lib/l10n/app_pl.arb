@@ -1938,4 +1938,11 @@
   ,"reviewPromptsToggleTitle": "Prośby o opinię"
   ,"reviewPromptsToggleSubtitle": "Rzadko, po udanej akcji (najwyżej raz na 90 dni). Wyłącz, aby nie pytać ponownie."
   ,"reviewStoreOpenFailed": "Nie udało się otworzyć sklepu. Spróbuj ponownie później."
+  ,"reactivationReminderToggleTitle": "Przypomnienie po dłuższej przerwie"
+  ,"reactivationReminderToggleSubtitle": "Jedno delikatne przypomnienie o opiece nad zbiornikiem po ok. 18 dniach bez zaglądania do aplikacji — najwyżej raz na 30 dni, a po 2 nieotwartych milkniemy."
+  ,"reactivationNotificationTitle": "{tank}: czas na przegląd akwarium"
+  ,"@reactivationNotificationTitle": {"placeholders": {"tank": {"type": "String"}}}
+  ,"reactivationNotificationBodyWaterChange": "Od ostatniej podmiany minęło {days} dni. Sprawdź parametry wody i zaplanuj podmianę."
+  ,"@reactivationNotificationBodyWaterChange": {"placeholders": {"days": {"type": "int"}}}
+  ,"reactivationNotificationBodyGeneric": "Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany."
 }

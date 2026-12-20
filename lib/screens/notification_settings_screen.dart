@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/pro_access_service.dart';
 import '../local_reminder_service.dart';
+import '../services/reactivation_reminder_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../l10n/app_localizations.dart';
@@ -28,6 +29,7 @@ class _NotificationSettingsScreenState
   bool _remindersEnabled = true;
   bool _waterTestsEnabled = true;
   bool _weeklySummaryEnabled = false;
+  bool _reactivationEnabled = true;
   NotificationDiagnostics? _diagnostics;
   bool _diagnosticsLoading = false;
 
@@ -54,12 +56,15 @@ class _NotificationSettingsScreenState
 
   Future<void> _loadPreferences() async {
     final preferences = await SharedPreferences.getInstance();
+    final reactivation = await ReactivationReminderService.instance
+        .isEnabled();
     if (!mounted) return;
 
     setState(() {
       _remindersEnabled = preferences.getBool(_remindersKey) ?? true;
       _waterTestsEnabled = preferences.getBool(_waterTestsKey) ?? true;
       _weeklySummaryEnabled = preferences.getBool(_weeklySummaryKey) ?? false;
+      _reactivationEnabled = reactivation;
     });
   }
 
@@ -80,6 +85,11 @@ class _NotificationSettingsScreenState
       await preferences.setBool(key, value);
     }
     if (mounted) await _loadDiagnostics();
+  }
+
+  Future<void> _setReactivation(bool value) async {
+    setState(() => _reactivationEnabled = value);
+    await ReactivationReminderService.instance.setEnabled(value);
   }
 
   Future<void> _loadDiagnostics() async {
@@ -259,6 +269,18 @@ class _NotificationSettingsScreenState
                   },
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Free for everyone and independent of the PRO switches above.
+          Card(
+            child: SwitchListTile(
+              key: const Key('reactivationReminderSwitch'),
+              secondary: const Icon(Icons.spa_outlined),
+              title: Text(l10n.reactivationReminderToggleTitle),
+              subtitle: Text(l10n.reactivationReminderToggleSubtitle),
+              value: _reactivationEnabled,
+              onChanged: _setReactivation,
             ),
           ),
           const SizedBox(height: 12),

@@ -10650,6 +10650,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie udało się otworzyć sklepu. Spróbuj ponownie później.'**
   String get reviewStoreOpenFailed;
+
+  /// No description provided for @reactivationReminderToggleTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienie po dłuższej przerwie'**
+  String get reactivationReminderToggleTitle;
+
+  /// No description provided for @reactivationReminderToggleSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jedno delikatne przypomnienie o opiece nad zbiornikiem po ok. 18 dniach bez zaglądania do aplikacji — najwyżej raz na 30 dni, a po 2 nieotwartych milkniemy.'**
+  String get reactivationReminderToggleSubtitle;
+
+  /// No description provided for @reactivationNotificationTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'{tank}: czas na przegląd akwarium'**
+  String reactivationNotificationTitle(String tank);
+
+  /// No description provided for @reactivationNotificationBodyWaterChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Od ostatniej podmiany minęło {days} dni. Sprawdź parametry wody i zaplanuj podmianę.'**
+  String reactivationNotificationBodyWaterChange(int days);
+
+  /// No description provided for @reactivationNotificationBodyGeneric.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany.'**
+  String get reactivationNotificationBodyGeneric;
 }
 
 class _AppLocalizationsDelegate

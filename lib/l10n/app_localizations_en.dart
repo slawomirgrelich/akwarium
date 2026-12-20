@@ -6028,4 +6028,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reviewStoreOpenFailed =>
       'Could not open the store. Please try again later.';
+
+  @override
+  String get reactivationReminderToggleTitle => 'Reminder after a longer break';
+
+  @override
+  String get reactivationReminderToggleSubtitle =>
+      'One gentle tank-care reminder after about 18 days away from the app — at most once every 30 days, and it goes quiet after 2 unopened ones.';
+
+  @override
+  String reactivationNotificationTitle(String tank) {
+    return '$tank: time for a tank check-up';
+  }
+
+  @override
+  String reactivationNotificationBodyWaterChange(int days) {
+    return 'It has been $days days since the last water change. Check the water parameters and plan a water change.';
+  }
+
+  @override
+  String get reactivationNotificationBodyGeneric =>
+      'Take a look at your tank: check the water parameters, plant condition and the next water change.';
 }

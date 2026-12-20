@@ -6062,4 +6062,26 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get reviewStoreOpenFailed =>
       'Nie udało się otworzyć sklepu. Spróbuj ponownie później.';
+
+  @override
+  String get reactivationReminderToggleTitle =>
+      'Przypomnienie po dłuższej przerwie';
+
+  @override
+  String get reactivationReminderToggleSubtitle =>
+      'Jedno delikatne przypomnienie o opiece nad zbiornikiem po ok. 18 dniach bez zaglądania do aplikacji — najwyżej raz na 30 dni, a po 2 nieotwartych milkniemy.';
+
+  @override
+  String reactivationNotificationTitle(String tank) {
+    return '$tank: czas na przegląd akwarium';
+  }
+
+  @override
+  String reactivationNotificationBodyWaterChange(int days) {
+    return 'Od ostatniej podmiany minęło $days dni. Sprawdź parametry wody i zaplanuj podmianę.';
+  }
+
+  @override
+  String get reactivationNotificationBodyGeneric =>
+      'Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany.';
 }

@@ -1938,4 +1938,9 @@
   ,"reviewPromptsToggleTitle": "Review requests"
   ,"reviewPromptsToggleSubtitle": "Rarely, after a successful action (at most once every 90 days). Turn off to never be asked again."
   ,"reviewStoreOpenFailed": "Could not open the store. Please try again later."
+  ,"reactivationReminderToggleTitle": "Reminder after a longer break"
+  ,"reactivationReminderToggleSubtitle": "One gentle tank-care reminder after about 18 days away from the app — at most once every 30 days, and it goes quiet after 2 unopened ones."
+  ,"reactivationNotificationTitle": "{tank}: time for a tank check-up"
+  ,"reactivationNotificationBodyWaterChange": "It has been {days} days since the last water change. Check the water parameters and plan a water change."
+  ,"reactivationNotificationBodyGeneric": "Take a look at your tank: check the water parameters, plant condition and the next water change."
 }

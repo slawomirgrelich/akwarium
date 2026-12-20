@@ -256,6 +256,14 @@ Lekkie liczniki otwarć i kliknięć paywalla PRO, bez zewnętrznego SDK anality
 - Profil: „Oceń aplikację” (strona sklepu, fallback do URL Google Play) oraz przełącznik „Prośby o opinię” (wyłączenie = „Nie pytaj ponownie”).
 - Stan: `SharedPreferences` (dotychczasowe klucze zachowane) + opcjonalnie `users/{uid}.reviewPrompt` (`attempts`, `optedOut`, `lastRequestAt`, `ratedAt`); scalanie wybiera bardziej restrykcyjną wartość.
 
+## Przypomnienie po dłuższej przerwie (reaktywacja)
+
+- Wyłącznie lokalne powiadomienie (`flutter_local_notifications`) — bez FCM i bez SDK analitycznych/reklamowych; treść dotyczy opieki nad zbiornikiem (parametry, podmiana), nigdy zakupu PRO. Tap otwiera symulator podmiany danego zbiornika.
+- Planowane, gdy użytkownik opuszcza aplikację (`AppLifecycleState.paused` w `CareReminderHost`); każde otwarcie/wznowienie anuluje zaległe przypomnienia i zeruje licznik zignorowanych prób.
+- `ReactivationPolicy`: pierwsze po 18 dniach (godz. 18:00) od ostatniej aktywności (otwarcie lub wpis w dzienniku), min. 30 dni między przypomnieniami (także między sesjami), maks. 2 kolejne bez otwarcia aplikacji.
+- Bezpieczniki: osobny, bezpłatny przełącznik w Ustawieniach powiadomień (wyłączenie anuluje zaplanowane), wymagany co najmniej jeden aktywny zbiornik, brak planowania w sesji z paywallem lub błędem krytycznym (sygnały `ReviewPromptService`).
+- Stan w `SharedPreferences`: `notifications_reactivation_enabled` (domyślnie włączone), `reactivation_last_open_at`, `reactivation_last_sent_at`, `reactivation_ignored_streak`, `reactivation_pending_v1`; istniejące klucze przypomnień nie są zmieniane.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
