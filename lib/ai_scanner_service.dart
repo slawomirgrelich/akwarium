@@ -128,6 +128,7 @@ enum AiDiagnosisFailure {
   invalidApiKey,
   authenticationRequired,
   proRequired,
+  freeLimitReached,
   backendConfiguration,
   network,
   timeout,
@@ -144,10 +145,13 @@ enum AiDiagnosisFailure {
 }
 
 class AiDiagnosisException implements Exception {
-  const AiDiagnosisException(this.failure, {this.debugDetails});
+  const AiDiagnosisException(this.failure, {this.debugDetails, this.renewsAt});
 
   final AiDiagnosisFailure failure;
   final String? debugDetails;
+
+  /// Set for [AiDiagnosisFailure.freeLimitReached]: when the Free scan renews.
+  final DateTime? renewsAt;
 
   @override
   String toString() {
@@ -496,6 +500,12 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
     if (code == 'invalid-argument' && providerStatus is num) {
       return AiDiagnosisFailure.requestFailed;
     }
+    final reason = detailMap['reason'];
+    if (code == 'permission-denied' &&
+        reason is String &&
+        reason.startsWith('free-quota')) {
+      return AiDiagnosisFailure.freeLimitReached;
+    }
     return switch (code) {
       'permission-denied' => AiDiagnosisFailure.proRequired,
       'unauthenticated' => AiDiagnosisFailure.authenticationRequired,
@@ -560,6 +570,18 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
     return true;
   }
 
+  /// Renewal time of the weekly Free scan carried by a `free-quota` error.
+  static DateTime? freeQuotaRenewsAt(Object? details) {
+    if (details is! Map) return null;
+    final value = details['renewsAt'];
+    if (value is! num || value <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+  }
+
+  /// Validates picked image bytes and returns the detected MIME type.
+  static String validateImageInput(Uint8List imageBytes, String mimeType) =>
+      _validateImageInput(imageBytes, mimeType);
+
   static String _validateImageInput(
     Uint8List imageBytes,
     String mimeType,
@@ -609,10 +631,9 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
         final requestUrl =
             'https://generativelanguage.googleapis.com/v1beta/models/'
             '${_models[index]}:generateContent?key=$apiKey';
-        debugPrint(
-          'Requesting Gemini API via: '
-          '${requestUrl.replaceAll(apiKey, 'HIDDEN_KEY')}',
-        );
+        if (kDebugMode) {
+          debugPrint('Requesting Gemini model ${_models[index]}.');
+        }
         final response = await _client
             .post(
               Uri.parse(requestUrl),
@@ -652,8 +673,10 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
             );
             continue;
           }
+          // The provider body may echo request data, so it is never surfaced.
           throw AiScannerException(
-            'HTTP ${response.statusCode}:${response.body}',
+            'Analiza AI nie powiodła się (HTTP ${response.statusCode}). '
+            'Spróbuj ponownie później.',
           );
         }
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -677,8 +700,11 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
         );
       } on TimeoutException {
         throw const AiScannerException('Analiza Gemini trwała zbyt długo.');
-      } on http.ClientException catch (error) {
-        throw AiScannerException('Błąd połączenia z Gemini: ${error.message}');
+      } on http.ClientException {
+        // ClientException messages can contain the request URL with the key.
+        throw const AiScannerException(
+          'Brak połączenia z usługą AI. Sprawdź internet i spróbuj ponownie.',
+        );
       } on FormatException {
         throw const AiScannerException(
           'Gemini zwróciło nieprawidłowy format JSON.',

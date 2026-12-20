@@ -5507,4 +5507,204 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get careRemindersAction => 'Przypomnienia i podmiany';
+
+  @override
+  String get plantScanGoalLabel => 'Cel skanu';
+
+  @override
+  String get plantScanGoalIdentify => 'Identyfikacja gatunku';
+
+  @override
+  String get plantScanGoalDiagnose => 'Diagnostyka problemów';
+
+  @override
+  String get plantScanGoalBoth => 'Oba';
+
+  @override
+  String get plantScanGoalIdentifyHint =>
+      'AI rozpozna gatunek rośliny i poda możliwe alternatywy.';
+
+  @override
+  String get plantScanGoalDiagnoseHint =>
+      'AI oceni kondycję: niedobory, glony, gubienie liści.';
+
+  @override
+  String get plantScanGoalBothHint =>
+      'Gatunek i kondycja w osobnych sekcjach wyniku.';
+
+  @override
+  String get plantScanIntro =>
+      'Zrób wyraźne zdjęcie rośliny w dobrym świetle i wybierz cel skanu przed analizą.';
+
+  @override
+  String get plantScanSpeciesSection => 'Rozpoznany gatunek';
+
+  @override
+  String get plantScanDiagnosisSection => 'Diagnostyka i kondycja';
+
+  @override
+  String get plantScanQuickActionsSection => 'Szybkie akcje';
+
+  @override
+  String get plantScanAlternatives => 'Inne możliwe gatunki';
+
+  @override
+  String get plantScanNoSpecies =>
+      'Nie udało się pewnie rozpoznać gatunku. Spróbuj zdjęcia z bliska.';
+
+  @override
+  String get plantScanNoDiagnosis => 'Odpowiedź nie zawiera oceny kondycji.';
+
+  @override
+  String get plantScanConditionHealthy => 'Roślina wygląda zdrowo';
+
+  @override
+  String get plantScanConditionMinor => 'Drobne problemy';
+
+  @override
+  String get plantScanConditionAttention => 'Wymaga uwagi';
+
+  @override
+  String get plantScanConditionUnknown => 'Kondycja nieokreślona';
+
+  @override
+  String get plantScanIssueDeficiency => 'Niedobory';
+
+  @override
+  String get plantScanIssueAlgae => 'Glony';
+
+  @override
+  String get plantScanIssueLeafLoss => 'Gubienie liści';
+
+  @override
+  String get plantScanIssuePest => 'Szkodniki';
+
+  @override
+  String get plantScanIssueOther => 'Inne obserwacje';
+
+  @override
+  String get plantScanNoIssues => 'Nie wykryto wyraźnych problemów.';
+
+  @override
+  String get plantScanRecommendedActions => 'Zalecane działania';
+
+  @override
+  String get plantScanPinToTank => 'Przypnij do zbiornika';
+
+  @override
+  String get plantScanOpenCalculator => 'Kalkulator nawozów';
+
+  @override
+  String get plantScanOpenSchedule => 'Harmonogram nawożenia';
+
+  @override
+  String plantScanPinned(String tank) {
+    return 'Przypięto skan do zbiornika „$tank”.';
+  }
+
+  @override
+  String get plantScanPinMonitor =>
+      'Monitoruj problem (przypadek AI i przypomnienie)';
+
+  @override
+  String get plantScanNote => 'Notatka';
+
+  @override
+  String get plantScanDemoBadge => 'Wynik demonstracyjny';
+
+  @override
+  String plantScanQuotaFree(int remaining, int limit) {
+    return 'Plan Free: pozostało $remaining z $limit skanów w tym tygodniu';
+  }
+
+  @override
+  String plantScanQuotaRenews(String date) {
+    return 'Kolejny darmowy skan: $date';
+  }
+
+  @override
+  String get plantScanQuotaPro => 'PRO: skany bez limitu';
+
+  @override
+  String get plantScanQuotaExhaustedTitle =>
+      'Darmowy skan w tym tygodniu został wykorzystany';
+
+  @override
+  String get plantScanProBenefits =>
+      'PRO: skany bez limitu, pełna historia z miniaturami i porównanie zmian w czasie.';
+
+  @override
+  String get plantScanSeePro => 'Zobacz korzyści PRO';
+
+  @override
+  String plantScanFreeLimitReached(String date) {
+    return 'Darmowy skan w tym tygodniu został już wykorzystany. Kolejny: $date.';
+  }
+
+  @override
+  String get plantScanFreeLimitReachedNoDate =>
+      'Darmowy skan w tym tygodniu został już wykorzystany.';
+
+  @override
+  String get plantScanHistoryTitle => 'Historia skanów';
+
+  @override
+  String get plantScanHistoryEmpty =>
+      'Brak zapisanych skanów. Wyniki zapisują się automatycznie po zalogowaniu.';
+
+  @override
+  String get plantScanHistoryLoadError =>
+      'Nie udało się wczytać historii skanów.';
+
+  @override
+  String plantScanHistoryOlder(int count) {
+    return 'Starsze skany ($count)';
+  }
+
+  @override
+  String get plantScanHistoryFreeHint =>
+      'Plan Free pokazuje pełne karty 2 ostatnich skanów. Starsze otworzysz z listy poniżej.';
+
+  @override
+  String get plantScanHistoryAllTanks => 'Wszystkie zbiorniki';
+
+  @override
+  String get plantScanNoTank => 'Bez zbiornika';
+
+  @override
+  String get plantScanCompare => 'Porównaj w czasie';
+
+  @override
+  String get plantScanCompareTitle => 'Porównanie skanów';
+
+  @override
+  String get plantScanCompareNeedsTwo =>
+      'Do porównania potrzebne są co najmniej dwa skany.';
+
+  @override
+  String get plantScanEarlier => 'Wcześniej';
+
+  @override
+  String get plantScanLater => 'Później';
+
+  @override
+  String get plantScanEditNote => 'Edytuj notatkę';
+
+  @override
+  String get plantScanNoteSaved => 'Notatka zapisana.';
+
+  @override
+  String get plantScanResultUnavailable =>
+      'Wynik tego skanu jest niedostępny (starszy lub niekompletny zapis).';
+
+  @override
+  String get plantScanSaveFailed =>
+      'Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get plantScanLoginForHistory =>
+      'Zaloguj się, aby zapisywać historię skanów.';
+
+  @override
+  String get plantScanClose => 'Zamknij';
 }

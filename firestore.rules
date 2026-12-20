@@ -81,6 +81,12 @@ service cloud.firestore {
       allow read, write: if ownsUser(userId);
     }
 
+    // Free AI scan quota: written only by the analyzeAquariumImage function.
+    match /ai_scan_quota/{userId} {
+      allow read: if ownsUser(userId);
+      allow write: if false;
+    }
+
     match /community_posts/{postId} {
       allow read: if signedIn();
       allow create: if signedIn()

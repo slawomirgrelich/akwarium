@@ -237,78 +237,146 @@ export const onAuthUserCreated = auth.user().onCreate(async (user) => {
   });
 });
 
-export const analyzeAquariumImage = onCall({
-  region: 'us-central1',
-  secrets: [geminiApiKey],
-  timeoutSeconds: 90,
-  memory: '512MiB',
-}, async (request) => {
-  const uid = requireAuth(request);
-  const imageBase64 =
-    typeof request.data?.imageBase64 === 'string'
-      ? request.data.imageBase64.trim()
-      : '';
-  const mimeType =
-    typeof request.data?.mimeType === 'string'
-      ? request.data.mimeType.trim()
-      : 'image/jpeg';
-  const languageCode =
-    typeof request.data?.languageCode === 'string'
-      ? request.data.languageCode.trim()
-      : 'pl';
-  const mode = request.data?.mode === 'species' ? 'species' : 'diagnosis';
-  if (!imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
-    throw new HttpsError('invalid-argument', 'A valid imageBase64 is required.');
-  }
-  if (!SUPPORTED_IMAGE_MIME_TYPES.has(mimeType)) {
-    throw new HttpsError('invalid-argument', 'Unsupported image MIME type.');
-  }
-  const decodedImage = decodeImage(imageBase64, mimeType);
+const FREE_SCAN_PERIOD_DAYS = 7;
+const FREE_SCANS_PER_PERIOD = 1;
+const FREE_SCAN_PERIOD_MS = FREE_SCAN_PERIOD_DAYS * 24 * 60 * 60 * 1000;
+const SCAN_RESERVATION_MS = 3 * 60 * 1000;
+const PLANT_SCAN_GOALS = new Set(['identify', 'diagnose', 'both']);
 
-  const user = await db.collection('users').doc(uid).get();
-  const userData = user.data();
+type AiScanMode = 'species' | 'diagnosis' | 'plant';
+type PlantScanGoal = 'identify' | 'diagnose' | 'both';
+
+interface ScanQuota {
+  plan: 'free' | 'pro';
+  limit: number;
+  remaining: number;
+  periodDays: number;
+  renewsAt: number | null;
+}
+
+function hasActivePro(userData: FirebaseFirestore.DocumentData | undefined): boolean {
   const proUntil =
     (userData?.proUntil as Timestamp | undefined) ??
     (userData?.proExpiryDate as Timestamp | undefined);
-  const hasPro =
-    userData?.isPro === true &&
+  return userData?.isPro === true &&
     (!proUntil || proUntil.toDate() > new Date());
-  if (!hasPro) {
-    throw new HttpsError('permission-denied', 'An active PRO plan is required.');
-  }
+}
 
-  const apiKey = geminiApiKey.value().trim();
-  if (!apiKey) {
-    console.error('analyzeAquariumImage: GEMINI_API_KEY secret is missing.', {
-      model: GEMINI_MODEL,
-      uid,
-    });
-    throw new HttpsError(
-      'failed-precondition',
-      'Gemini API is not configured.',
-      { model: GEMINI_MODEL, secret: 'GEMINI_API_KEY' },
-    );
-  }
-  console.info('analyzeAquariumImage: Gemini request started.', {
-    uid,
-    mode,
-    model: GEMINI_MODEL,
-    mimeType,
-    imageBytes: decodedImage.length,
+/**
+ * Reserves the single weekly Free scan. The reservation is committed only
+ * after a valid model answer, so network/model failures never consume it.
+ * The quota document lives outside `users/` because clients may write there.
+ */
+async function reserveFreeScan(uid: string): Promise<void> {
+  const ref = db.collection('ai_scan_quota').doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const now = Date.now();
+    const lastScanAt = (snapshot.get('lastScanAt') as Timestamp | undefined)
+      ?.toMillis();
+    const reservedUntil = (snapshot.get('reservedUntil') as Timestamp | undefined)
+      ?.toMillis();
+    if (lastScanAt != null && now - lastScanAt < FREE_SCAN_PERIOD_MS) {
+      throw new HttpsError(
+        'permission-denied',
+        'The weekly Free scan has already been used.',
+        { reason: 'free-quota', renewsAt: lastScanAt + FREE_SCAN_PERIOD_MS },
+      );
+    }
+    if (reservedUntil != null && reservedUntil > now) {
+      throw new HttpsError(
+        'permission-denied',
+        'Another Free scan is already in progress.',
+        { reason: 'free-quota-busy' },
+      );
+    }
+    transaction.set(ref, {
+      reservedUntil: Timestamp.fromMillis(now + SCAN_RESERVATION_MS),
+    }, { merge: true });
   });
-  const prompt = mode === 'species'
+}
+
+async function commitFreeScan(uid: string): Promise<number> {
+  const now = Date.now();
+  await db.collection('ai_scan_quota').doc(uid).set({
+    lastScanAt: Timestamp.fromMillis(now),
+    reservedUntil: FieldValue.delete(),
+  }, { merge: true });
+  return now + FREE_SCAN_PERIOD_MS;
+}
+
+async function releaseFreeScan(uid: string): Promise<void> {
+  try {
+    await db.collection('ai_scan_quota').doc(uid).set({
+      reservedUntil: FieldValue.delete(),
+    }, { merge: true });
+  } catch (_) {
+    console.warn('analyzeAquariumImage: could not release scan reservation.');
+  }
+}
+
+function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
+  const language = languageCode.startsWith('pl') ? 'polsku' : 'angielsku';
+  const identification =
+    '"identification":{"commonName":"...","latinName":"...","confidence":0,' +
+    '"alternatives":[{"commonName":"...","latinName":"...","confidence":0}]}';
+  const diagnosis =
+    '"diagnosis":{"condition":"healthy|minor|attention|unknown","summary":"...",' +
+    '"issues":[{"type":"deficiency|algae|leaf_loss|pest|other","name":"...",' +
+    '"confidence":0,"details":"..."}],"actions":["..."]}';
+  const sections = goal === 'identify'
+    ? identification
+    : goal === 'diagnose'
+      ? diagnosis
+      : `${identification},${diagnosis}`;
+  const task = goal === 'identify'
+    ? 'Rozpoznaj gatunek rośliny akwariowej (maks. 3 alternatywy).'
+    : goal === 'diagnose'
+      ? 'Oceń kondycję rośliny: niedobory, glony, gubienie liści, szkodniki. Nie identyfikuj gatunku.'
+      : 'Rozpoznaj gatunek rośliny akwariowej (maks. 3 alternatywy) ORAZ oddzielnie oceń jej kondycję: niedobory, glony, gubienie liści, szkodniki.';
+  return 'Jesteś ostrożnym ekspertem od roślin akwariowych. ' +
+    `${task} Odpowiadaj po ${language}. Pewność podawaj w skali 0-100. ` +
+    'Jeśli nie masz pewności, obniż confidence zamiast zgadywać. ' +
+    `Zwróć WYŁĄCZNIE poprawny JSON: {${sections}}.`;
+}
+
+function legacyPrompt(mode: AiScanMode, languageCode: string): string {
+  return mode === 'species'
     ? 'Przeanalizuj zdjęcie akwarystyczne. Zwróć WYŁĄCZNIE poprawny JSON: {"namePl":"...","nameLatin":"...","category":"...","description":"...","phRange":"...","tempRange":"...","difficulty":"...","minTankVolume":50}.'
     : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
         languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
       }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
+}
+
+function isUsablePlantResult(value: unknown, goal: PlantScanGoal): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  const hasIdentification = !!record.identification &&
+    typeof record.identification === 'object';
+  const hasDiagnosis = !!record.diagnosis && typeof record.diagnosis === 'object';
+  if (goal === 'identify') return hasIdentification;
+  if (goal === 'diagnose') return hasDiagnosis;
+  return hasIdentification || hasDiagnosis;
+}
+
+async function callGemini(
+  apiKey: string,
+  prompt: string,
+  mimeType: string,
+  image: Buffer,
+  mode: AiScanMode,
+): Promise<unknown> {
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify({
             contents: [{
               parts: [
@@ -316,7 +384,7 @@ export const analyzeAquariumImage = onCall({
                 {
                   inline_data: {
                     mime_type: mimeType,
-                    data: decodedImage.toString('base64'),
+                    data: image.toString('base64'),
                   },
                 },
               ],
@@ -329,10 +397,11 @@ export const analyzeAquariumImage = onCall({
         },
       );
     } catch (error) {
+      // Only the error class is logged: messages may echo request details.
       console.error('analyzeAquariumImage: Gemini network request failed.', {
         model: GEMINI_MODEL,
         attempt: attempt + 1,
-        error,
+        errorType: error instanceof Error ? error.name : typeof error,
       });
       throw new HttpsError(
         'unavailable',
@@ -398,10 +467,10 @@ export const analyzeAquariumImage = onCall({
   }
   try {
     return JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
-  } catch (error) {
+  } catch (_) {
     console.error('analyzeAquariumImage: Gemini returned invalid JSON.', {
       model: GEMINI_MODEL,
-      error,
+      mode,
       responseLength: text.length,
     });
     throw new HttpsError(
@@ -410,6 +479,104 @@ export const analyzeAquariumImage = onCall({
       { model: GEMINI_MODEL },
     );
   }
+}
+
+export const analyzeAquariumImage = onCall({
+  region: 'us-central1',
+  secrets: [geminiApiKey],
+  timeoutSeconds: 90,
+  memory: '512MiB',
+}, async (request) => {
+  const uid = requireAuth(request);
+  const imageBase64 =
+    typeof request.data?.imageBase64 === 'string'
+      ? request.data.imageBase64.trim()
+      : '';
+  const mimeType =
+    typeof request.data?.mimeType === 'string'
+      ? request.data.mimeType.trim()
+      : 'image/jpeg';
+  const languageCode =
+    typeof request.data?.languageCode === 'string'
+      ? request.data.languageCode.trim()
+      : 'pl';
+  const mode: AiScanMode = request.data?.mode === 'species'
+    ? 'species'
+    : request.data?.mode === 'plant'
+      ? 'plant'
+      : 'diagnosis';
+  const goal: PlantScanGoal = PLANT_SCAN_GOALS.has(request.data?.goal)
+    ? request.data.goal as PlantScanGoal
+    : 'both';
+  if (!imageBase64 || imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
+    throw new HttpsError('invalid-argument', 'A valid imageBase64 is required.');
+  }
+  if (!SUPPORTED_IMAGE_MIME_TYPES.has(mimeType)) {
+    throw new HttpsError('invalid-argument', 'Unsupported image MIME type.');
+  }
+  const decodedImage = decodeImage(imageBase64, mimeType);
+
+  const apiKey = geminiApiKey.value().trim();
+  if (!apiKey) {
+    console.error('analyzeAquariumImage: GEMINI_API_KEY secret is missing.', {
+      model: GEMINI_MODEL,
+    });
+    throw new HttpsError(
+      'failed-precondition',
+      'Gemini API is not configured.',
+      { model: GEMINI_MODEL, secret: 'GEMINI_API_KEY' },
+    );
+  }
+
+  const user = await db.collection('users').doc(uid).get();
+  const isPro = hasActivePro(user.data());
+  if (!isPro) await reserveFreeScan(uid);
+
+  console.info('analyzeAquariumImage: Gemini request started.', {
+    mode,
+    goal: mode === 'plant' ? goal : undefined,
+    plan: isPro ? 'pro' : 'free',
+    model: GEMINI_MODEL,
+    mimeType,
+    imageBytes: decodedImage.length,
+  });
+  let result: unknown;
+  try {
+    result = await callGemini(
+      apiKey,
+      mode === 'plant'
+        ? plantScanPrompt(goal, languageCode)
+        : legacyPrompt(mode, languageCode),
+      mimeType,
+      decodedImage,
+      mode,
+    );
+    if (mode === 'plant' && !isUsablePlantResult(result, goal)) {
+      console.error('analyzeAquariumImage: plant result is missing sections.', {
+        model: GEMINI_MODEL,
+        goal,
+      });
+      throw new HttpsError(
+        'internal',
+        'Gemini returned an incomplete plant scan.',
+        { model: GEMINI_MODEL },
+      );
+    }
+  } catch (error) {
+    if (!isPro) await releaseFreeScan(uid);
+    throw error;
+  }
+
+  const renewsAt = isPro ? null : await commitFreeScan(uid);
+  if (mode !== 'plant') return result;
+  const quota: ScanQuota = {
+    plan: isPro ? 'pro' : 'free',
+    limit: isPro ? -1 : FREE_SCANS_PER_PERIOD,
+    remaining: isPro ? -1 : 0,
+    periodDays: FREE_SCAN_PERIOD_DAYS,
+    renewsAt,
+  };
+  return { goal, result, quota };
 });
 
 export const adminGetUserAuthProviders = onCall(async (request) => {

@@ -1,0 +1,308 @@
+import 'dart:typed_data';
+
+import 'package:akwarium/ai_scanner_service.dart';
+import 'package:akwarium/l10n/app_localizations.dart';
+import 'package:akwarium/models/plant_scan.dart';
+import 'package:akwarium/models/user_data_model.dart';
+import 'package:akwarium/screens/plant_scanner_screen.dart';
+import 'package:akwarium/screens/tank_fertilizer_schedule_screen.dart';
+import 'package:akwarium/services/plant_scan_service.dart';
+import 'package:akwarium/services/pro_access_service.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class FakeQuotaSource implements PlantScanQuotaSource {
+  FakeQuotaSource([this.quota]);
+
+  final PlantScanQuota? quota;
+
+  @override
+  Future<PlantScanQuota?> load({required bool isPro}) async =>
+      isPro ? const PlantScanQuota.pro() : quota;
+}
+
+final _image = Uint8List.fromList(
+  img.encodePng(img.Image(width: 8, height: 8)),
+);
+
+Map<String, dynamic> _response(String goal) => {
+  'goal': goal,
+  'result': {
+    if (goal != 'diagnose')
+      'identification': {
+        'commonName': 'Rotala',
+        'latinName': 'Rotala rotundifolia',
+        'confidence': 91,
+        'alternatives': [
+          {'latinName': 'Rotala indica', 'confidence': 6},
+        ],
+      },
+    if (goal != 'identify')
+      'diagnosis': {
+        'condition': 'minor',
+        'summary': 'Lekki niedobór żelaza.',
+        'issues': [
+          {'type': 'deficiency', 'name': 'Niedobór żelaza', 'confidence': 70},
+        ],
+        'actions': ['Dodaj mikroelementy'],
+      },
+  },
+  'quota': {'plan': 'free', 'limit': 1, 'remaining': 0, 'periodDays': 7},
+};
+
+Widget _app(Widget child, {bool pro = false}) =>
+    ChangeNotifierProvider<ProAccessService>(
+      create: (_) => pro
+          ? ProAccessService(user: UserDataModel(uid: 'pro', isProUser: true))
+          : ProAccessService(),
+      child: MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: child,
+      ),
+    );
+
+PlantScannerScreen _screen({
+  PlantScanBackendCall? backend,
+  PlantScanQuota? quota,
+  InMemoryPlantScanHistoryRepository? history,
+}) => PlantScannerScreen(
+  service: PlantScanService(
+    useMock: false,
+    backendCall: backend ?? (payload) async => _response('both'),
+  ),
+  historyRepository: history ?? InMemoryPlantScanHistoryRepository(),
+  quotaSource: FakeQuotaSource(quota),
+  tanks: const [ScheduleTankRef('tank-a', 'Roślinniak')],
+  thumbnailBuilder: (_) async => '',
+  initialImageBytes: _image,
+  clock: () => DateTime(2025, 3, 10, 12),
+);
+
+List<PlantScanRecord> _records(int count) => [
+  for (var i = 1; i <= count; i++)
+    PlantScanRecord(
+      id: 'r$i',
+      goal: PlantScanGoal.both,
+      createdAt: DateTime(2025, 3, i),
+      result: PlantScanResult.fromJson(
+        _response('both')['result'] as Map<String, dynamic>,
+        goal: PlantScanGoal.both,
+      ),
+    ),
+];
+
+Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester
+    .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Future<void> pump(WidgetTester tester, Widget widget) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(widget);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('goal switch sends the selected goal and shows only species', (
+    tester,
+  ) async {
+    final payloads = <Map<String, Object?>>[];
+    await pump(
+      tester,
+      _app(
+        _screen(
+          backend: (payload) async {
+            payloads.add(payload);
+            return _response(payload['goal']! as String);
+          },
+        ),
+      ),
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('pl'));
+
+    await tester.tap(find.text(l10n.plantScanGoalIdentify));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(payloads.single['goal'], 'identify');
+    expect(payloads.single['mode'], 'plant');
+    expect(find.byKey(const Key('plantScanSpeciesSection')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanDiagnosisSection')), findsNothing);
+    expect(find.text('Rotala rotundifolia'), findsWidgets);
+    expect(find.byKey(const Key('plantScanQuickActions')), findsOneWidget);
+  });
+
+  testWidgets('"both" renders species and diagnosis as separate sections', (
+    tester,
+  ) async {
+    final history = InMemoryPlantScanHistoryRepository();
+    await pump(tester, _app(_screen(history: history), pro: true));
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plantScanSpeciesSection')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanDiagnosisSection')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('plantScanSpeciesSection')),
+        matching: find.textContaining('Niedobór żelaza'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('plantScanDiagnosisSection')),
+        matching: find.textContaining('Niedobór żelaza'),
+      ),
+      findsOneWidget,
+    );
+    expect(history.records, hasLength(1));
+  });
+
+  testWidgets('backend errors show a localized message without leaking data', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _app(
+        _screen(
+          backend: (_) => throw FirebaseFunctionsException(
+            code: 'unavailable',
+            message: 'socket to 10.0.0.5 failed for user@example.com',
+            details: const {'providerError': 'raw model body'},
+          ),
+        ),
+        pro: true,
+      ),
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('pl'));
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plantScanError')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('plantScanErrorMessage'))).data,
+      localizedAiScannerFailure(l10n, AiDiagnosisFailure.network),
+    );
+    expect(find.textContaining('user@example.com'), findsNothing);
+    expect(find.textContaining('raw model body'), findsNothing);
+    expect(find.byKey(const Key('plantScanResult')), findsNothing);
+  });
+
+  testWidgets('Free limit reached disables analysis and explains PRO', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _app(
+        _screen(
+          quota: PlantScanQuota.fromLastScan(
+            DateTime(2025, 3, 8),
+            DateTime(2025, 3, 10, 12),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('plantScanQuotaExhausted')), findsOneWidget);
+    expect(find.textContaining(formatPlantScanDate(DateTime(2025, 3, 15), 'pl')), findsWidgets);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('plantScanAnalyze')),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('Free counter shows remaining scan and the server limit error', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _app(
+        _screen(
+          quota: PlantScanQuota.fromLastScan(null, DateTime(2025, 3, 10)),
+          backend: (_) => throw FirebaseFunctionsException(
+            code: 'permission-denied',
+            message: 'limit',
+            details: {
+              'reason': 'free-quota',
+              'renewsAt': DateTime(2025, 3, 12).millisecondsSinceEpoch,
+            },
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('plantScanQuota')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plantScanError')), findsOneWidget);
+    expect(find.textContaining(formatPlantScanDate(DateTime(2025, 3, 12), 'pl')), findsWidgets);
+    expect(find.byKey(const Key('plantScanQuotaExhausted')), findsOneWidget);
+  });
+
+  testWidgets('Free history shows 2 full entries and opens older ones', (
+    tester,
+  ) async {
+    final history = InMemoryPlantScanHistoryRepository(_records(4));
+    await pump(tester, _app(_screen(history: history)));
+
+    await _scrollTo(
+      tester,
+      find.byKey(const Key('plantScanHistoryCompact_r1')),
+    );
+    expect(find.byKey(const Key('plantScanHistoryFull_r4')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanHistoryFull_r3')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanHistoryCompact_r2')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanHistoryFull_r1')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('plantScanHistoryCompact_r1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plantScanEditNote')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanSpeciesSection')), findsOneWidget);
+  });
+
+  testWidgets('PRO history shows all entries, edits notes and compares', (
+    tester,
+  ) async {
+    final history = InMemoryPlantScanHistoryRepository(_records(3));
+    await pump(tester, _app(_screen(history: history), pro: true));
+
+    await _scrollTo(tester, find.byKey(const Key('plantScanHistoryFull_r1')));
+    expect(find.byKey(const Key('plantScanHistoryFull_r3')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanHistoryFull_r2')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanQuota')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('plantScanHistoryFull_r1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plantScanEditNote')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('plantScanNoteField')),
+      'Po nawożeniu',
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('pl'));
+    await tester.tap(find.text(l10n.save));
+    await tester.pumpAndSettle();
+    expect(
+      history.records.firstWhere((record) => record.id == 'r1').note,
+      'Po nawożeniu',
+    );
+
+    await _scrollTo(tester, find.byKey(const Key('plantScanCompare')));
+    await tester.tap(find.byKey(const Key('plantScanCompare')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plantScanComparison')), findsOneWidget);
+  });
+}

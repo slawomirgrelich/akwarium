@@ -9696,6 +9696,354 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Przypomnienia i podmiany'**
   String get careRemindersAction;
+
+  /// No description provided for @plantScanGoalLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Cel skanu'**
+  String get plantScanGoalLabel;
+
+  /// No description provided for @plantScanGoalIdentify.
+  ///
+  /// In pl, this message translates to:
+  /// **'Identyfikacja gatunku'**
+  String get plantScanGoalIdentify;
+
+  /// No description provided for @plantScanGoalDiagnose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnostyka problemów'**
+  String get plantScanGoalDiagnose;
+
+  /// No description provided for @plantScanGoalBoth.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oba'**
+  String get plantScanGoalBoth;
+
+  /// No description provided for @plantScanGoalIdentifyHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'AI rozpozna gatunek rośliny i poda możliwe alternatywy.'**
+  String get plantScanGoalIdentifyHint;
+
+  /// No description provided for @plantScanGoalDiagnoseHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'AI oceni kondycję: niedobory, glony, gubienie liści.'**
+  String get plantScanGoalDiagnoseHint;
+
+  /// No description provided for @plantScanGoalBothHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gatunek i kondycja w osobnych sekcjach wyniku.'**
+  String get plantScanGoalBothHint;
+
+  /// No description provided for @plantScanIntro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zrób wyraźne zdjęcie rośliny w dobrym świetle i wybierz cel skanu przed analizą.'**
+  String get plantScanIntro;
+
+  /// No description provided for @plantScanSpeciesSection.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozpoznany gatunek'**
+  String get plantScanSpeciesSection;
+
+  /// No description provided for @plantScanDiagnosisSection.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnostyka i kondycja'**
+  String get plantScanDiagnosisSection;
+
+  /// No description provided for @plantScanQuickActionsSection.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szybkie akcje'**
+  String get plantScanQuickActionsSection;
+
+  /// No description provided for @plantScanAlternatives.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne możliwe gatunki'**
+  String get plantScanAlternatives;
+
+  /// No description provided for @plantScanNoSpecies.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się pewnie rozpoznać gatunku. Spróbuj zdjęcia z bliska.'**
+  String get plantScanNoSpecies;
+
+  /// No description provided for @plantScanNoDiagnosis.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odpowiedź nie zawiera oceny kondycji.'**
+  String get plantScanNoDiagnosis;
+
+  /// No description provided for @plantScanConditionHealthy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Roślina wygląda zdrowo'**
+  String get plantScanConditionHealthy;
+
+  /// No description provided for @plantScanConditionMinor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Drobne problemy'**
+  String get plantScanConditionMinor;
+
+  /// No description provided for @plantScanConditionAttention.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wymaga uwagi'**
+  String get plantScanConditionAttention;
+
+  /// No description provided for @plantScanConditionUnknown.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kondycja nieokreślona'**
+  String get plantScanConditionUnknown;
+
+  /// No description provided for @plantScanIssueDeficiency.
+  ///
+  /// In pl, this message translates to:
+  /// **'Niedobory'**
+  String get plantScanIssueDeficiency;
+
+  /// No description provided for @plantScanIssueAlgae.
+  ///
+  /// In pl, this message translates to:
+  /// **'Glony'**
+  String get plantScanIssueAlgae;
+
+  /// No description provided for @plantScanIssueLeafLoss.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gubienie liści'**
+  String get plantScanIssueLeafLoss;
+
+  /// No description provided for @plantScanIssuePest.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szkodniki'**
+  String get plantScanIssuePest;
+
+  /// No description provided for @plantScanIssueOther.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne obserwacje'**
+  String get plantScanIssueOther;
+
+  /// No description provided for @plantScanNoIssues.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie wykryto wyraźnych problemów.'**
+  String get plantScanNoIssues;
+
+  /// No description provided for @plantScanRecommendedActions.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zalecane działania'**
+  String get plantScanRecommendedActions;
+
+  /// No description provided for @plantScanPinToTank.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypnij do zbiornika'**
+  String get plantScanPinToTank;
+
+  /// No description provided for @plantScanOpenCalculator.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalkulator nawozów'**
+  String get plantScanOpenCalculator;
+
+  /// No description provided for @plantScanOpenSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram nawożenia'**
+  String get plantScanOpenSchedule;
+
+  /// No description provided for @plantScanPinned.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypięto skan do zbiornika „{tank}”.'**
+  String plantScanPinned(String tank);
+
+  /// No description provided for @plantScanPinMonitor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Monitoruj problem (przypadek AI i przypomnienie)'**
+  String get plantScanPinMonitor;
+
+  /// No description provided for @plantScanNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka'**
+  String get plantScanNote;
+
+  /// No description provided for @plantScanDemoBadge.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wynik demonstracyjny'**
+  String get plantScanDemoBadge;
+
+  /// No description provided for @plantScanQuotaFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan Free: pozostało {remaining} z {limit} skanów w tym tygodniu'**
+  String plantScanQuotaFree(int remaining, int limit);
+
+  /// No description provided for @plantScanQuotaRenews.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kolejny darmowy skan: {date}'**
+  String plantScanQuotaRenews(String date);
+
+  /// No description provided for @plantScanQuotaPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'PRO: skany bez limitu'**
+  String get plantScanQuotaPro;
+
+  /// No description provided for @plantScanQuotaExhaustedTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Darmowy skan w tym tygodniu został wykorzystany'**
+  String get plantScanQuotaExhaustedTitle;
+
+  /// No description provided for @plantScanProBenefits.
+  ///
+  /// In pl, this message translates to:
+  /// **'PRO: skany bez limitu, pełna historia z miniaturami i porównanie zmian w czasie.'**
+  String get plantScanProBenefits;
+
+  /// No description provided for @plantScanSeePro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zobacz korzyści PRO'**
+  String get plantScanSeePro;
+
+  /// No description provided for @plantScanFreeLimitReached.
+  ///
+  /// In pl, this message translates to:
+  /// **'Darmowy skan w tym tygodniu został już wykorzystany. Kolejny: {date}.'**
+  String plantScanFreeLimitReached(String date);
+
+  /// No description provided for @plantScanFreeLimitReachedNoDate.
+  ///
+  /// In pl, this message translates to:
+  /// **'Darmowy skan w tym tygodniu został już wykorzystany.'**
+  String get plantScanFreeLimitReachedNoDate;
+
+  /// No description provided for @plantScanHistoryTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Historia skanów'**
+  String get plantScanHistoryTitle;
+
+  /// No description provided for @plantScanHistoryEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak zapisanych skanów. Wyniki zapisują się automatycznie po zalogowaniu.'**
+  String get plantScanHistoryEmpty;
+
+  /// No description provided for @plantScanHistoryLoadError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wczytać historii skanów.'**
+  String get plantScanHistoryLoadError;
+
+  /// No description provided for @plantScanHistoryOlder.
+  ///
+  /// In pl, this message translates to:
+  /// **'Starsze skany ({count})'**
+  String plantScanHistoryOlder(int count);
+
+  /// No description provided for @plantScanHistoryFreeHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan Free pokazuje pełne karty 2 ostatnich skanów. Starsze otworzysz z listy poniżej.'**
+  String get plantScanHistoryFreeHint;
+
+  /// No description provided for @plantScanHistoryAllTanks.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie zbiorniki'**
+  String get plantScanHistoryAllTanks;
+
+  /// No description provided for @plantScanNoTank.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez zbiornika'**
+  String get plantScanNoTank;
+
+  /// No description provided for @plantScanCompare.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównaj w czasie'**
+  String get plantScanCompare;
+
+  /// No description provided for @plantScanCompareTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównanie skanów'**
+  String get plantScanCompareTitle;
+
+  /// No description provided for @plantScanCompareNeedsTwo.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do porównania potrzebne są co najmniej dwa skany.'**
+  String get plantScanCompareNeedsTwo;
+
+  /// No description provided for @plantScanEarlier.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wcześniej'**
+  String get plantScanEarlier;
+
+  /// No description provided for @plantScanLater.
+  ///
+  /// In pl, this message translates to:
+  /// **'Później'**
+  String get plantScanLater;
+
+  /// No description provided for @plantScanEditNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj notatkę'**
+  String get plantScanEditNote;
+
+  /// No description provided for @plantScanNoteSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka zapisana.'**
+  String get plantScanNoteSaved;
+
+  /// No description provided for @plantScanResultUnavailable.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wynik tego skanu jest niedostępny (starszy lub niekompletny zapis).'**
+  String get plantScanResultUnavailable;
+
+  /// No description provided for @plantScanSaveFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.'**
+  String get plantScanSaveFailed;
+
+  /// No description provided for @plantScanLoginForHistory.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaloguj się, aby zapisywać historię skanów.'**
+  String get plantScanLoginForHistory;
+
+  /// No description provided for @plantScanClose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zamknij'**
+  String get plantScanClose;
 }
 
 class _AppLocalizationsDelegate

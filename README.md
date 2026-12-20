@@ -135,22 +135,39 @@ test/care_schedule_widgets_test.dart`.
 
 ## Skaner AI
 
-Skaner wysyła zdjęcie do serwerowego endpointu, dzięki czemu klucz dostawcy AI
-nie znajduje się w aplikacji mobilnej. Endpoint powinien przyjąć JSON:
-`image_base64`, `mime_type` i `system_prompt`, a zwrócić wymagany JSON gatunku
-(opcjonalnie opakowany w pole `result`). Dla nierozpoznanego gatunku zwraca `422`.
+Ekran `PlantScannerScreen` (`lib/screens/plant_scanner_screen.dart`, dostępny
+jako `AiScannerPage`) wysyła zdjęcie do Cloud Function `analyzeAquariumImage`
+w trybie `mode: 'plant'` z celem `goal`: `identify` (identyfikacja gatunku),
+`diagnose` (diagnostyka problemów) lub `both`. Klucz Gemini istnieje wyłącznie
+po stronie serwera (nagłówek `x-goog-api-key`), a logi nie zawierają uid, treści
+odpowiedzi modelu ani komunikatów błędów — tylko kod/klasę błędu.
 
-Domyślnie, gdy endpoint nie jest ustawiony albo jest niedostępny, aplikacja
-korzysta z `MockAiScannerService`, aby można było testować cały widok wyniku.
-Wynik jest oznaczony w UI jako demonstracyjny. Mock można wyłączyć w buildzie
-produkcyjnym przez `AI_SCANNER_ALLOW_MOCK=false`.
+Odpowiedź: `{goal, result, quota}`. `result` zawiera sekcje `identification`
+(`commonName`, `latinName`, `confidence`, `alternatives`) oraz `diagnosis`
+(`condition`, `summary`, `issues[{type: deficiency|algae|leaf_loss|pest|other}]`,
+`actions`). Parser (`lib/models/plant_scan.dart`) akceptuje też starsze kształty
+(`namePl`/`nameLatin`, `problemName`/`category`), a brak wymaganej sekcji kończy
+się czytelnym błędem `invalidResponse`. Starsze tryby `species`/`diagnosis`
+nadal zwracają surowy wynik.
 
-Konfiguracja znajduje się w `AiScannerService` i korzysta z `String.fromEnvironment`.
-Uruchomienie z własnym endpointem:
+Plany:
 
-```text
-flutter run --dart-define=AI_SCANNER_ENDPOINT=https://example.com/api/aquarium-scan --dart-define=AI_SCANNER_ALLOW_MOCK=false
-```
+- **Free** — 1 skan na 7 dni, egzekwowany w funkcji (dokument
+  `ai_scan_quota/{uid}`: `lastScanAt`, `reservedUntil`; tylko do odczytu dla
+  właściciela). Nieudane skany (sieć/model) nie zużywają limitu. Po wyczerpaniu
+  funkcja zwraca `permission-denied` z `details.reason = 'free-quota'` i
+  `renewsAt`; UI pokazuje datę odnowienia i korzyści PRO. Historia: 2 najnowsze
+  wpisy w pełnej karcie, starsze jako kompaktowa lista (nadal do otwarcia).
+- **PRO** — bez limitu, pełna historia, filtr po zbiorniku i porównanie w czasie.
+
+Historia skanów: `users/{uid}/plant_scans` (`goal`, `result`, miniatura JPEG
+~160 px w base64, `tankId`, `tankName`, `note`, `createdAt`, `updatedAt`).
+Zapis działa offline (cache Firestore). Szybkie akcje wyniku: przypięcie do
+zbiornika (z opcjonalnym monitorowaniem przypadku), kalkulator nawozów i
+harmonogram nawożenia zbiornika.
+
+Tryb demonstracyjny (tylko debug): `--dart-define=AI_SCANNER_MOCK=true`.
+Po zmianach wdroż: `firebase deploy --only functions,firestore:rules`.
 
 Asystent glonów korzysta z analogicznych zmiennych:
 `ALGAE_ASSISTANT_ENDPOINT` i `ALGAE_ASSISTANT_ALLOW_MOCK`. Endpoint otrzymuje

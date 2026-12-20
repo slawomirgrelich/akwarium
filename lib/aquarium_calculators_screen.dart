@@ -15,9 +15,16 @@ const _calculatorAccent = Color(0xFF10B981);
 final _savedNetLitersNotifier = ValueNotifier<double?>(null);
 
 class AquariumCalculatorsScreen extends StatefulWidget {
-  const AquariumCalculatorsScreen({this.solutionPicker = false, super.key});
+  const AquariumCalculatorsScreen({
+    this.solutionPicker = false,
+    this.initialTab = 0,
+    super.key,
+  });
 
   final bool solutionPicker;
+
+  /// 0 = volume, 1 = CO2, 2 = fertilizers (PRO).
+  final int initialTab;
 
   @override
   State<AquariumCalculatorsScreen> createState() =>
@@ -29,9 +36,10 @@ class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
   late final TabController _tabs = TabController(
     length: 3,
     vsync: this,
-    initialIndex: widget.solutionPicker ? 2 : 0,
+    initialIndex: widget.solutionPicker ? 2 : widget.initialTab.clamp(0, 2),
   );
-  int _lastAllowedTab = 0;
+  late int _lastAllowedTab =
+      widget.solutionPicker ? 0 : widget.initialTab.clamp(0, 2);
 
   @override
   void dispose() {
