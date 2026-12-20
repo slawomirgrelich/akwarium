@@ -6,6 +6,8 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/paywall_telemetry_models.dart';
+import '../services/paywall_telemetry.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
 import 'plan_comparison_table.dart';
@@ -48,6 +50,8 @@ class ProBadge extends StatelessWidget {
 
 class ProPaywallDialog extends StatefulWidget {
   const ProPaywallDialog({
+    this.source = PaywallSource.other,
+    this.trackView = true,
     this.headline,
     this.restoreOnOpen = false,
     this.store,
@@ -56,6 +60,12 @@ class ProPaywallDialog extends StatefulWidget {
   });
 
   final String? headline;
+
+  /// Entry point, used for lightweight open/click counters.
+  final PaywallSource source;
+
+  /// False when the opening screen has already counted the view.
+  final bool trackView;
 
   /// Starts restoring purchases as soon as the store is ready.
   final bool restoreOnOpen;
@@ -70,6 +80,8 @@ class ProPaywallDialog extends StatefulWidget {
 
   static Future<void> show(
     BuildContext context, {
+    required PaywallSource source,
+    bool trackView = true,
     String? headline,
     bool restoreOnOpen = false,
     ProStoreGateway? store,
@@ -78,6 +90,8 @@ class ProPaywallDialog extends StatefulWidget {
       context: context,
       barrierDismissible: false,
       builder: (_) => ProPaywallDialog(
+        source: source,
+        trackView: trackView,
         headline: headline,
         restoreOnOpen: restoreOnOpen,
         store: store,
@@ -137,6 +151,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   @override
   void initState() {
     super.initState();
+    if (widget.trackView) PaywallTelemetry.instance.recordView(widget.source);
     if (widget.store == null && !_storePlatformSupported) {
       _loadingProducts = false;
       _purchaseMessage = _PurchaseMessage.storeUnavailable;
@@ -382,6 +397,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     final product = _selectedProduct;
     final store = _store;
     if (!_canPurchase || product == null || store == null) return;
+    PaywallTelemetry.instance.recordClick(widget.source);
 
     setState(() {
       _purchasePending = true;
@@ -570,6 +586,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
               ),
               if (!showProActive)
                 FilledButton.icon(
+                  key: const Key('proPurchaseButton'),
                   onPressed: _canPurchase ? _startPurchase : null,
                   icon: _purchasePending || _activating
                       ? const SizedBox(

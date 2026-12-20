@@ -10524,6 +10524,102 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nowy: konto młodsze niż {newDays} dni. Regularny: co najmniej {regularDays} dni aktywności i aktywność w ostatnich {recentDays} dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali.'**
   String adminSegmentLegend(int newDays, int regularDays, int recentDays);
+
+  /// No description provided for @adminPaywallStatsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Paywall PRO: otwarcia i kliknięcia'**
+  String get adminPaywallStatsTitle;
+
+  /// No description provided for @adminPaywallRangeDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'{days} dni'**
+  String adminPaywallRangeDays(int days);
+
+  /// No description provided for @adminPaywallLoadError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wczytać statystyk paywalla. Sprawdź połączenie i spróbuj ponownie.'**
+  String get adminPaywallLoadError;
+
+  /// No description provided for @adminPaywallEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak otwarć paywalla w wybranym okresie.'**
+  String get adminPaywallEmpty;
+
+  /// No description provided for @adminPaywallFootnote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dni liczone w UTC. Kliknięcie = rozpoczęcie zakupu PRO. CTR = kliknięcia / otwarcia.'**
+  String get adminPaywallFootnote;
+
+  /// No description provided for @adminPaywallSource.
+  ///
+  /// In pl, this message translates to:
+  /// **'Źródło'**
+  String get adminPaywallSource;
+
+  /// No description provided for @adminPaywallViews.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwarcia'**
+  String get adminPaywallViews;
+
+  /// No description provided for @adminPaywallClicks.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kliknięcia'**
+  String get adminPaywallClicks;
+
+  /// No description provided for @adminPaywallCtr.
+  ///
+  /// In pl, this message translates to:
+  /// **'CTR'**
+  String get adminPaywallCtr;
+
+  /// No description provided for @adminPaywallTotal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Razem'**
+  String get adminPaywallTotal;
+
+  /// No description provided for @adminPaywallSourceAiScanner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skaner AI'**
+  String get adminPaywallSourceAiScanner;
+
+  /// No description provided for @adminPaywallSourceFertilizerCatalog.
+  ///
+  /// In pl, this message translates to:
+  /// **'Katalog nawozów'**
+  String get adminPaywallSourceFertilizerCatalog;
+
+  /// No description provided for @adminPaywallSourceFertilizerSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram nawożenia'**
+  String get adminPaywallSourceFertilizerSchedule;
+
+  /// No description provided for @adminPaywallSourceWaterChangeSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram podmian'**
+  String get adminPaywallSourceWaterChangeSchedule;
+
+  /// No description provided for @adminPaywallSourceProfileBanner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Profil / baner PRO'**
+  String get adminPaywallSourceProfileBanner;
+
+  /// No description provided for @adminPaywallSourceOther.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne'**
+  String get adminPaywallSourceOther;
 }
 
 class _AppLocalizationsDelegate

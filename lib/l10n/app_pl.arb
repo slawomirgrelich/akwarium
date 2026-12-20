@@ -1916,4 +1916,21 @@
   ,"adminNoUsersInSegment": "Brak użytkowników w tym segmencie."
   ,"adminSegmentLegend": "Nowy: konto młodsze niż {newDays} dni. Regularny: co najmniej {regularDays} dni aktywności i aktywność w ostatnich {recentDays} dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali."
   ,"@adminSegmentLegend": {"placeholders": {"newDays": {"type": "int"}, "regularDays": {"type": "int"}, "recentDays": {"type": "int"}}}
+  ,"adminPaywallStatsTitle": "Paywall PRO: otwarcia i kliknięcia"
+  ,"adminPaywallRangeDays": "{days} dni"
+  ,"@adminPaywallRangeDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"adminPaywallLoadError": "Nie udało się wczytać statystyk paywalla. Sprawdź połączenie i spróbuj ponownie."
+  ,"adminPaywallEmpty": "Brak otwarć paywalla w wybranym okresie."
+  ,"adminPaywallFootnote": "Dni liczone w UTC. Kliknięcie = rozpoczęcie zakupu PRO. CTR = kliknięcia / otwarcia."
+  ,"adminPaywallSource": "Źródło"
+  ,"adminPaywallViews": "Otwarcia"
+  ,"adminPaywallClicks": "Kliknięcia"
+  ,"adminPaywallCtr": "CTR"
+  ,"adminPaywallTotal": "Razem"
+  ,"adminPaywallSourceAiScanner": "Skaner AI"
+  ,"adminPaywallSourceFertilizerCatalog": "Katalog nawozów"
+  ,"adminPaywallSourceFertilizerSchedule": "Harmonogram nawożenia"
+  ,"adminPaywallSourceWaterChangeSchedule": "Harmonogram podmian"
+  ,"adminPaywallSourceProfileBanner": "Profil / baner PRO"
+  ,"adminPaywallSourceOther": "Inne"
 }

@@ -235,6 +235,18 @@ flutter run --dart-define=ALGAE_ASSISTANT_ENDPOINT=https://example.com/api/algae
 
 A new Flutter project.
 
+## Telemetria paywalla
+
+Lekkie liczniki otwarć i kliknięć paywalla PRO, bez zewnętrznego SDK analitycznego.
+
+- Każde otwarcie `ProPaywallDialog.show(context, source: ...)` / `ProBenefitsScreen(source: ...)` podaje `PaywallSource`: `ai_scanner`, `fertilizer_catalog` (katalog i kalkulator nawozów), `fertilizer_schedule`, `water_change_schedule`, `profile_banner`, `other` (pozostałe wejścia).
+- Otwarcie = widok, „Wybierz plan / Kup” = kliknięcie. Ekran korzyści liczy widok raz, a dialog otwarty z niego nie dubluje widoku.
+- `PaywallTelemetry` zapisuje „fire-and-forget”: nigdy nie rzuca wyjątku i nie blokuje UI ani zakupu. Lokalny debounce wynosi 30 s dla widoków i 3 s dla kliknięć (per źródło). Błędy sieci/reguł są pomijane, a log zawiera tylko typ błędu.
+- Agregat dzienny `telemetry_paywall_daily/{YYYY-MM-DD}` (dzień UTC) jest zapisywany przez `set(merge)` z `FieldValue.increment`. Pola: `date`, `updatedAt`, `totalViews`, `totalClicks`, `bySource.<source>.{views,clicks}`.
+- Opcjonalne podsumowanie na `users/{uid}.paywallStats`: `lastSource`, `lastSeenAt`, `viewsCount`, `clicksCount`. Starsze dokumenty bez tego pola działają bez zmian.
+- Reguły: agregaty czyta tylko admin. Zalogowani klienci mogą jedynie zwiększać liczniki o 0–1 na zapis, ze znanymi kluczami źródeł; usuwanie jest zablokowane.
+- Panel admina → Przegląd: karta z otwarciami, kliknięciami i CTR per źródło (7/30 dni), z bezpiecznym stanem pustym i błędu.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

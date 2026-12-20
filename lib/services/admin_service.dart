@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/admin_insights.dart';
 import '../models/partner_model.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../models/ticket_models.dart';
 
 class AdminService {
@@ -135,6 +136,27 @@ class AdminService {
     final data = document.data();
     if (!document.exists || data == null) return null;
     return AdminUserRecord.fromMap(document.id, data);
+  }
+
+  /// Paywall opens/clicks per source for the last [days] UTC days.
+  Future<PaywallStatsSummary> loadPaywallStats({
+    required int days,
+    DateTime? now,
+  }) async {
+    await _requireAdmin();
+    final reference = now ?? DateTime.now();
+    final firstKey = paywallDayKey(
+      reference.subtract(Duration(days: days - 1)),
+    );
+    final snapshot = await _firestore
+        .collection(kPaywallDailyCollection)
+        .where(FieldPath.documentId, isGreaterThanOrEqualTo: firstKey)
+        .get();
+    return PaywallStatsSummary.fromDailyDocuments(
+      {for (final document in snapshot.docs) document.id: document.data()},
+      days: days,
+      now: reference,
+    );
   }
 
   Stream<List<Partner>> watchPartners() async* {

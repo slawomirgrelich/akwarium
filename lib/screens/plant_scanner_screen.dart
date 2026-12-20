@@ -22,6 +22,7 @@ import '../services/review_prompt_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../widgets/share_summary_card.dart';
 import 'tank_fertilizer_schedule_screen.dart';
 
@@ -513,7 +514,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
 
   Future<void> _openPaywall(AppLocalizations l10n) async {
     try {
-      await ProPaywallDialog.show(context, headline: l10n.plantScanProBenefits);
+      await ProPaywallDialog.show(context, source: PaywallSource.aiScanner, headline: l10n.plantScanProBenefits);
     } on Object catch (error) {
       if (kDebugMode) debugPrint('Paywall failed: ${error.runtimeType}');
     }

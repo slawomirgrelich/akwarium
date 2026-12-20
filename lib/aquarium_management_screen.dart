@@ -22,6 +22,7 @@ import 'services/experience_mode_controller.dart';
 import 'services/pro_access_service.dart';
 import 'widgets/confirm_livestock_removal_dialog.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'models/paywall_telemetry_models.dart';
 import 'widgets/water_parameter_config_dialog.dart';
 import 'widgets/species_autocomplete_field.dart';
 import 'utils/localized_labels.dart';
@@ -1654,7 +1655,7 @@ class _AddAquariumModalState extends State<AddAquariumModal> {
     if (widget.initial == null &&
         !isProUser &&
         provider.aquariums.length >= ProAccessService.freeAquariumLimit) {
-      await ProPaywallDialog.show(context, headline: 'Nielimitowane akwaria');
+      await ProPaywallDialog.show(context, source: PaywallSource.other, headline: 'Nielimitowane akwaria');
       return;
     }
     final profile = AquariumProfile(

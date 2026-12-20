@@ -18,6 +18,7 @@ import '../utils/localized_labels.dart';
 import '../widgets/maintenance_schedule_section.dart';
 import '../widgets/ai_diagnostic_cases_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../widgets/report_range_selector.dart';
 import 'water_parameters_chart_screen.dart';
 import 'water_change_simulator_screen.dart';
@@ -247,8 +248,7 @@ class _AquariumDetailsScreenState extends State<AquariumDetailsScreen> {
     List<JournalEntryModel>? entries,
   }) async {
     if (!context.read<ProAccessService>().isProUser) {
-      await ProPaywallDialog.show(
-        context,
+      await ProPaywallDialog.show(context, source: PaywallSource.other,
         headline: AppLocalizations.of(context)!.reportProHeadline,
       );
       return;

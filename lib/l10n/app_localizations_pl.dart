@@ -5992,4 +5992,56 @@ class AppLocalizationsPl extends AppLocalizations {
   String adminSegmentLegend(int newDays, int regularDays, int recentDays) {
     return 'Nowy: konto młodsze niż $newDays dni. Regularny: co najmniej $regularDays dni aktywności i aktywność w ostatnich $recentDays dniach. Jednorazowy: 1 dzień aktywności. Sporadyczny: pozostali.';
   }
+
+  @override
+  String get adminPaywallStatsTitle => 'Paywall PRO: otwarcia i kliknięcia';
+
+  @override
+  String adminPaywallRangeDays(int days) {
+    return '$days dni';
+  }
+
+  @override
+  String get adminPaywallLoadError =>
+      'Nie udało się wczytać statystyk paywalla. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get adminPaywallEmpty => 'Brak otwarć paywalla w wybranym okresie.';
+
+  @override
+  String get adminPaywallFootnote =>
+      'Dni liczone w UTC. Kliknięcie = rozpoczęcie zakupu PRO. CTR = kliknięcia / otwarcia.';
+
+  @override
+  String get adminPaywallSource => 'Źródło';
+
+  @override
+  String get adminPaywallViews => 'Otwarcia';
+
+  @override
+  String get adminPaywallClicks => 'Kliknięcia';
+
+  @override
+  String get adminPaywallCtr => 'CTR';
+
+  @override
+  String get adminPaywallTotal => 'Razem';
+
+  @override
+  String get adminPaywallSourceAiScanner => 'Skaner AI';
+
+  @override
+  String get adminPaywallSourceFertilizerCatalog => 'Katalog nawozów';
+
+  @override
+  String get adminPaywallSourceFertilizerSchedule => 'Harmonogram nawożenia';
+
+  @override
+  String get adminPaywallSourceWaterChangeSchedule => 'Harmonogram podmian';
+
+  @override
+  String get adminPaywallSourceProfileBanner => 'Profil / baner PRO';
+
+  @override
+  String get adminPaywallSourceOther => 'Inne';
 }

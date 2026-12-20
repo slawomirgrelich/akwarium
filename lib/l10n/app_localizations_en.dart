@@ -5958,4 +5958,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String adminSegmentLegend(int newDays, int regularDays, int recentDays) {
     return 'New: account younger than $newDays days. Regular: at least $regularDays active days and activity within the last $recentDays days. One-time: 1 active day. Occasional: everyone else.';
   }
+
+  @override
+  String get adminPaywallStatsTitle => 'PRO paywall: opens and clicks';
+
+  @override
+  String adminPaywallRangeDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get adminPaywallLoadError =>
+      'Could not load paywall statistics. Check your connection and try again.';
+
+  @override
+  String get adminPaywallEmpty => 'No paywall opens in the selected period.';
+
+  @override
+  String get adminPaywallFootnote =>
+      'Days are counted in UTC. Click = PRO purchase started. CTR = clicks / opens.';
+
+  @override
+  String get adminPaywallSource => 'Source';
+
+  @override
+  String get adminPaywallViews => 'Opens';
+
+  @override
+  String get adminPaywallClicks => 'Clicks';
+
+  @override
+  String get adminPaywallCtr => 'CTR';
+
+  @override
+  String get adminPaywallTotal => 'Total';
+
+  @override
+  String get adminPaywallSourceAiScanner => 'AI scanner';
+
+  @override
+  String get adminPaywallSourceFertilizerCatalog => 'Fertilizer catalog';
+
+  @override
+  String get adminPaywallSourceFertilizerSchedule => 'Fertilizer schedule';
+
+  @override
+  String get adminPaywallSourceWaterChangeSchedule => 'Water change schedule';
+
+  @override
+  String get adminPaywallSourceProfileBanner => 'Profile / PRO banner';
+
+  @override
+  String get adminPaywallSourceOther => 'Other';
 }

@@ -6,6 +6,7 @@ import 'l10n/app_localizations.dart';
 import 'services/aquarium_calculators_service.dart';
 import 'services/pro_access_service.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'models/paywall_telemetry_models.dart';
 import 'widgets/share_summary_card.dart';
 import 'models/fertilizer_item.dart';
 import 'screens/fertilizer_catalog_screen.dart';
@@ -98,7 +99,7 @@ class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
           onTap: (index) {
             if (index == 2 && !isProUser) {
               _tabs.animateTo(_lastAllowedTab);
-              ProPaywallDialog.show(context);
+              ProPaywallDialog.show(context, source: PaywallSource.fertilizerCatalog);
               return;
             }
             _lastAllowedTab = index;
@@ -127,7 +128,7 @@ class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
             else
               Center(
                 child: TextButton(
-                  onPressed: () => ProPaywallDialog.show(context),
+                  onPressed: () => ProPaywallDialog.show(context, source: PaywallSource.fertilizerCatalog),
                   child: Text(l10n.fertilizerCatalogProDetails),
                 ),
               ),

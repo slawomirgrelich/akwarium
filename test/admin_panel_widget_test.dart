@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:akwarium/l10n/app_localizations.dart';
+import 'package:akwarium/models/paywall_telemetry_models.dart';
 import 'package:akwarium/models/ticket_models.dart';
 import 'package:akwarium/screens/admin_dashboard_screen.dart';
 import 'package:akwarium/services/admin_service.dart';
@@ -40,6 +41,24 @@ class _FakeAdminService extends Fake implements AdminService {
   Future<List<AdminUserRecord>> loadUsers({
     AdminUserSort sort = AdminUserSort.lastActive,
   }) async => sortAdminUsers(users, sort);
+
+  Map<String, Map<String, dynamic>> paywallDocs = const {};
+  bool failPaywall = false;
+  final List<int> paywallRequests = [];
+
+  @override
+  Future<PaywallStatsSummary> loadPaywallStats({
+    required int days,
+    DateTime? now,
+  }) async {
+    paywallRequests.add(days);
+    if (failPaywall) throw StateError('permission-denied: secret');
+    return PaywallStatsSummary.fromDailyDocuments(
+      paywallDocs,
+      days: days,
+      now: now ?? DateTime.utc(2026, 1, 10, 12),
+    );
+  }
 }
 
 final _l10n = lookupAppLocalizations(const Locale('pl'));
@@ -298,6 +317,71 @@ void main() {
       await tester.tap(find.byKey(const Key('adminSegmentFilter-all')));
       await tester.pumpAndSettle();
       expect(find.text('occasionalUser'), findsOneWidget);
+    });
+  });
+
+  group('admin paywall stats', () {
+    final now = DateTime.utc(2026, 1, 10, 12);
+
+    testWidgets('shows per-source opens, clicks and CTR for 7/30 days', (
+      tester,
+    ) async {
+      final service = _FakeAdminService()
+        ..paywallDocs = {
+          '2026-01-10': {
+            'totalViews': 4,
+            'totalClicks': 1,
+            'bySource': {
+              'ai_scanner': {'views': 4, 'clicks': 1},
+            },
+          },
+          '2026-01-01': {
+            'totalViews': 2,
+            'bySource': {
+              'profile_banner': {'views': 2},
+            },
+          },
+        };
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: AdminPaywallStatsCard(service: service, now: now),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.adminPaywallSourceAiScanner), findsOneWidget);
+      expect(find.text(_l10n.adminPaywallSourceProfileBanner), findsNothing);
+      expect(find.text('25.0%'), findsNWidgets(2));
+
+      await tester.tap(find.text(_l10n.adminPaywallRangeDays(30)));
+      await tester.pumpAndSettle();
+      expect(service.paywallRequests, [7, 30]);
+      expect(find.text(_l10n.adminPaywallSourceProfileBanner), findsOneWidget);
+      expect(find.text('0.0%'), findsOneWidget);
+      expect(find.text('16.7%'), findsOneWidget);
+    });
+
+    testWidgets('empty and error states never leak details', (tester) async {
+      final service = _FakeAdminService();
+      await tester.pumpWidget(
+        _app(Scaffold(body: AdminPaywallStatsCard(service: service, now: now))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.adminPaywallEmpty), findsOneWidget);
+
+      service.failPaywall = true;
+      await tester.tap(find.text(_l10n.adminPaywallRangeDays(30)));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.adminPaywallLoadError), findsOneWidget);
+      expect(find.textContaining('secret'), findsNothing);
+
+      service.failPaywall = false;
+      await tester.tap(find.text(_l10n.adminRetry));
+      await tester.pumpAndSettle();
+      expect(find.text(_l10n.adminPaywallEmpty), findsOneWidget);
     });
   });
 }

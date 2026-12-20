@@ -42,6 +42,41 @@ service cloud.firestore {
             && data.tanksCount <= 1000));
     }
 
+    function paywallSourceKeys() {
+      return [
+        'ai_scanner', 'fertilizer_catalog', 'fertilizer_schedule',
+        'water_change_schedule', 'profile_banner', 'other'
+      ];
+    }
+
+    // Optional per-user paywall summary (lightweight, no analytics SDK).
+    function validPaywallStats(data) {
+      return !('paywallStats' in data)
+        || (data.paywallStats is map
+          && data.paywallStats.keys().hasOnly([
+            'lastSource', 'lastSeenAt', 'viewsCount', 'clicksCount'
+          ])
+          && (!('lastSource' in data.paywallStats)
+            || data.paywallStats.lastSource in paywallSourceKeys())
+          && (!('lastSeenAt' in data.paywallStats)
+            || data.paywallStats.lastSeenAt is timestamp)
+          && (!('viewsCount' in data.paywallStats)
+            || (data.paywallStats.viewsCount is int
+              && data.paywallStats.viewsCount >= 0))
+          && (!('clicksCount' in data.paywallStats)
+            || (data.paywallStats.clicksCount is int
+              && data.paywallStats.clicksCount >= 0)));
+    }
+
+    // Daily counters may only grow by 0 or 1 per write.
+    function paywallCounterStep(field) {
+      return request.resource.data.get(field, 0) is int
+        && request.resource.data.get(field, 0)
+          - (resource == null ? 0 : resource.data.get(field, 0)) >= 0
+        && request.resource.data.get(field, 0)
+          - (resource == null ? 0 : resource.data.get(field, 0)) <= 1;
+    }
+
     match /users/{userId} {
       allow read: if ownsUser(userId) || isAdmin();
       allow create: if ownsUser(userId)
@@ -66,7 +101,7 @@ service cloud.firestore {
             .hasOnly([
               'displayName', 'photoUrl', 'locale', 'lastActiveAt',
               'blockedUserIds', 'activeDaysCount', 'lastActiveDay',
-              'appVersion', 'platform', 'tanksCount'
+              'appVersion', 'platform', 'tanksCount', 'paywallStats'
             ])
           && (!('activeDaysCount' in request.resource.data)
             || (request.resource.data.activeDaysCount is int
@@ -74,6 +109,7 @@ service cloud.firestore {
               && request.resource.data.activeDaysCount
                 <= resource.data.get('activeDaysCount', 2) + 1))
           && validActivityMeta(request.resource.data)
+          && validPaywallStats(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(entitlementFields())
           && (!('lastActiveAt' in request.resource.data)
@@ -103,6 +139,25 @@ service cloud.firestore {
 
     match /users/{userId}/{document=**} {
       allow read, write: if ownsUser(userId);
+    }
+
+    // Paywall telemetry aggregates: clients only increment, admins read.
+    match /telemetry_paywall_daily/{day} {
+      allow read: if isAdmin();
+      allow create, update: if signedIn()
+        && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly([
+          'date', 'totalViews', 'totalClicks', 'bySource', 'updatedAt'
+        ])
+        && request.resource.data.date == day
+        && request.resource.data.updatedAt == request.time
+        && paywallCounterStep('totalViews')
+        && paywallCounterStep('totalClicks')
+        && (!('bySource' in request.resource.data)
+          || (request.resource.data.bySource is map
+            && request.resource.data.bySource.keys()
+              .hasOnly(paywallSourceKeys())));
+      allow delete: if false;
     }
 
     // Free AI scan quota: written only by the analyzeAquariumImage function.

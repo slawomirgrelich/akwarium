@@ -1,3 +1,4 @@
+import 'package:akwarium/models/paywall_telemetry_models.dart';
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/widgets/pro_paywall_dialog.dart';
@@ -29,7 +30,10 @@ void main() {
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
-                  onPressed: () => ProPaywallDialog.show(context),
+                  onPressed: () => ProPaywallDialog.show(
+                    context,
+                    source: PaywallSource.other,
+                  ),
                   child: const Text('Otwórz PRO'),
                 ),
               ),

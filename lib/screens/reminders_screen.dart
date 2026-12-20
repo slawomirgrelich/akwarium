@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/pro_access_service.dart';
 import '../widgets/firestore_reminders_widget.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 
 class RemindersScreen extends StatelessWidget {
   const RemindersScreen({super.key});
@@ -22,7 +23,7 @@ class RemindersScreen extends StatelessWidget {
             )
           : Center(
               child: FilledButton.icon(
-                onPressed: () => ProPaywallDialog.show(context),
+                onPressed: () => ProPaywallDialog.show(context, source: PaywallSource.other),
                 icon: const Icon(Icons.lock_outline),
                 label: Text(l10n.activateProForReminders),
               ),

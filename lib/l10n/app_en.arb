@@ -1916,4 +1916,21 @@
   ,"adminNoUsersInSegment": "No users in this segment."
   ,"adminSegmentLegend": "New: account younger than {newDays} days. Regular: at least {regularDays} active days and activity within the last {recentDays} days. One-time: 1 active day. Occasional: everyone else."
   ,"@adminSegmentLegend": {"placeholders": {"newDays": {"type": "int"}, "regularDays": {"type": "int"}, "recentDays": {"type": "int"}}}
+  ,"adminPaywallStatsTitle": "PRO paywall: opens and clicks"
+  ,"adminPaywallRangeDays": "{days} days"
+  ,"@adminPaywallRangeDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"adminPaywallLoadError": "Could not load paywall statistics. Check your connection and try again."
+  ,"adminPaywallEmpty": "No paywall opens in the selected period."
+  ,"adminPaywallFootnote": "Days are counted in UTC. Click = PRO purchase started. CTR = clicks / opens."
+  ,"adminPaywallSource": "Source"
+  ,"adminPaywallViews": "Opens"
+  ,"adminPaywallClicks": "Clicks"
+  ,"adminPaywallCtr": "CTR"
+  ,"adminPaywallTotal": "Total"
+  ,"adminPaywallSourceAiScanner": "AI scanner"
+  ,"adminPaywallSourceFertilizerCatalog": "Fertilizer catalog"
+  ,"adminPaywallSourceFertilizerSchedule": "Fertilizer schedule"
+  ,"adminPaywallSourceWaterChangeSchedule": "Water change schedule"
+  ,"adminPaywallSourceProfileBanner": "Profile / PRO banner"
+  ,"adminPaywallSourceOther": "Other"
 }

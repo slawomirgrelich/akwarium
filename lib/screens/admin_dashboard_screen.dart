@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_localizations.dart';
 import '../models/admin_insights.dart';
 import '../models/partner_model.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../models/ticket_models.dart';
 import '../services/admin_service.dart';
 
@@ -904,53 +905,61 @@ class _AdminOverviewTabState extends State<_AdminOverviewTab> {
                 : constraints.maxWidth >= 580
                 ? 3
                 : 2;
-            return GridView.count(
+            return ListView(
               padding: const EdgeInsets.all(16),
-              crossAxisCount: columns,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.45,
               children: [
-                _AdminStatTile(
-                  icon: Icons.people_outline,
-                  title: l10n.adminTotalUsers,
-                  value: '${data.totalUsers}',
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.45,
+                  children: [
+                    _AdminStatTile(
+                      icon: Icons.people_outline,
+                      title: l10n.adminTotalUsers,
+                      value: '${data.totalUsers}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.workspace_premium_outlined,
+                      title: l10n.adminActivePro,
+                      value: '${data.activePro}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.calendar_month_outlined,
+                      title: l10n.adminMonthlyPlans,
+                      value: '${data.monthlyPlans}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.event_repeat_outlined,
+                      title: l10n.adminYearlyPlans,
+                      value: '${data.yearlyPlans}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.admin_panel_settings_outlined,
+                      title: l10n.adminManualGrants,
+                      value: '${data.manualGrants}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.forum_outlined,
+                      title: l10n.adminTotalTickets,
+                      value: '${data.totalTickets}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.mark_email_unread_outlined,
+                      title: l10n.adminOpenTickets,
+                      value: '${data.openTickets}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.card_giftcard_outlined,
+                      title: l10n.adminSuccessfulReferrals,
+                      value: '${data.successfulReferrals}',
+                    ),
+                  ],
                 ),
-                _AdminStatTile(
-                  icon: Icons.workspace_premium_outlined,
-                  title: l10n.adminActivePro,
-                  value: '${data.activePro}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: l10n.adminMonthlyPlans,
-                  value: '${data.monthlyPlans}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.event_repeat_outlined,
-                  title: l10n.adminYearlyPlans,
-                  value: '${data.yearlyPlans}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.admin_panel_settings_outlined,
-                  title: l10n.adminManualGrants,
-                  value: '${data.manualGrants}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.forum_outlined,
-                  title: l10n.adminTotalTickets,
-                  value: '${data.totalTickets}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.mark_email_unread_outlined,
-                  title: l10n.adminOpenTickets,
-                  value: '${data.openTickets}',
-                ),
-                _AdminStatTile(
-                  icon: Icons.card_giftcard_outlined,
-                  title: l10n.adminSuccessfulReferrals,
-                  value: '${data.successfulReferrals}',
-                ),
+                const SizedBox(height: 16),
+                AdminPaywallStatsCard(service: widget.service),
               ],
             );
           },
@@ -958,6 +967,218 @@ class _AdminOverviewTabState extends State<_AdminOverviewTab> {
       },
     );
   }
+}
+
+/// Paywall opens, purchase clicks and CTR per source (7 / 30 days).
+class AdminPaywallStatsCard extends StatefulWidget {
+  const AdminPaywallStatsCard({required this.service, this.now, super.key});
+
+  final AdminService service;
+  final DateTime? now;
+
+  @override
+  State<AdminPaywallStatsCard> createState() => _AdminPaywallStatsCardState();
+}
+
+class _AdminPaywallStatsCardState extends State<AdminPaywallStatsCard> {
+  int _days = 7;
+  late Future<PaywallStatsSummary> _stats;
+
+  @override
+  void initState() {
+    super.initState();
+    _stats = _load();
+  }
+
+  // FutureBuilder subscribes on the next frame; mark early failures handled.
+  Future<PaywallStatsSummary> _load() =>
+      widget.service.loadPaywallStats(days: _days, now: widget.now)..ignore();
+
+  void _setDays(int days) {
+    if (days == _days) return;
+    setState(() {
+      _days = days;
+      _stats = _load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.insights_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.adminPaywallStatsTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: 7,
+                      label: Text(l10n.adminPaywallRangeDays(7)),
+                    ),
+                    ButtonSegment(
+                      value: 30,
+                      label: Text(l10n.adminPaywallRangeDays(30)),
+                    ),
+                  ],
+                  selected: {_days},
+                  onSelectionChanged: (value) => _setDays(value.first),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FutureBuilder<PaywallStatsSummary>(
+              future: _stats,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError || !snapshot.hasData) {
+                  return Row(
+                    children: [
+                      Expanded(child: Text(l10n.adminPaywallLoadError)),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _stats = _load();
+                        }),
+                        child: Text(l10n.adminRetry),
+                      ),
+                    ],
+                  );
+                }
+                final stats = snapshot.data!;
+                if (stats.isEmpty) return Text(l10n.adminPaywallEmpty);
+                return _PaywallStatsTable(stats: stats);
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.adminPaywallFootnote, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaywallStatsTable extends StatelessWidget {
+  const _PaywallStatsTable({required this.stats});
+
+  final PaywallStatsSummary stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final header = textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700);
+    final bold = textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700);
+
+    TableRow row(
+      String label,
+      int views,
+      int clicks,
+      double? ctr, {
+      TextStyle? style,
+    }) {
+      Widget cell(String text, {bool end = true}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          text,
+          style: style,
+          textAlign: end ? TextAlign.end : TextAlign.start,
+        ),
+      );
+      return TableRow(
+        children: [
+          cell(label, end: false),
+          cell('$views'),
+          cell('$clicks'),
+          cell(formatPaywallCtr(ctr)),
+        ],
+      );
+    }
+
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(2.4),
+        1: FlexColumnWidth(),
+        2: FlexColumnWidth(),
+        3: FlexColumnWidth(),
+      },
+      children: [
+        TableRow(
+          children: [
+            Text(l10n.adminPaywallSource, style: header),
+            for (final label in [
+              l10n.adminPaywallViews,
+              l10n.adminPaywallClicks,
+              l10n.adminPaywallCtr,
+            ])
+              Text(label, style: header, textAlign: TextAlign.end),
+          ],
+        ),
+        for (final MapEntry(key: source, value: value)
+            in stats.bySource.entries)
+          row(
+            paywallSourceLabel(l10n, source),
+            value.views,
+            value.clicks,
+            value.ctr,
+          ),
+        row(
+          l10n.adminPaywallTotal,
+          stats.totalViews,
+          stats.totalClicks,
+          stats.ctr,
+          style: bold,
+        ),
+      ],
+    );
+  }
+}
+
+/// CTR as a percentage with one decimal, or a dash without views.
+String formatPaywallCtr(double? ctr) =>
+    ctr == null ? '–' : '${(ctr * 100).toStringAsFixed(1)}%';
+
+String paywallSourceLabel(AppLocalizations l10n, PaywallSource source) {
+  return switch (source) {
+    PaywallSource.aiScanner => l10n.adminPaywallSourceAiScanner,
+    PaywallSource.fertilizerCatalog => l10n.adminPaywallSourceFertilizerCatalog,
+    PaywallSource.fertilizerSchedule =>
+      l10n.adminPaywallSourceFertilizerSchedule,
+    PaywallSource.waterChangeSchedule =>
+      l10n.adminPaywallSourceWaterChangeSchedule,
+    PaywallSource.profileBanner => l10n.adminPaywallSourceProfileBanner,
+    PaywallSource.other => l10n.adminPaywallSourceOther,
+  };
 }
 
 class _AdminStatTile extends StatelessWidget {
@@ -1379,7 +1600,9 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(dirty ? Icons.save_outlined : Icons.check),
-            label: Text(dirty ? l10n.adminSaveTicket : l10n.adminTicketSavedState),
+            label: Text(
+              dirty ? l10n.adminSaveTicket : l10n.adminTicketSavedState,
+            ),
           ),
         ],
       ),
@@ -1439,9 +1662,8 @@ class _TicketReplyStatusBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (hint != null) ...[
                   const SizedBox(height: 2),
@@ -1604,9 +1826,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: MaterialLocalizations.of(
-                              context,
-                            ).deleteButtonTooltip,
+                            tooltip: MaterialLocalizations.of(context)
+                                .deleteButtonTooltip,
                             onPressed: _searchController.clear,
                             icon: const Icon(Icons.clear),
                           ),
@@ -1685,8 +1906,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                   _ActivitySummaryBar(
                     summary: summary,
                     selected: _segment,
-                    onSelected: (segment) =>
-                        setState(() => _segment = segment),
+                    onSelected: (segment) => setState(() => _segment = segment),
                   ),
                   Expanded(
                     child: users.isEmpty
@@ -1784,7 +2004,9 @@ class _ActivitySummaryBar extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: _SegmentStat(
-                        key: Key('adminSegmentFilter-${segment?.name ?? 'all'}'),
+                        key: Key(
+                          'adminSegmentFilter-${segment?.name ?? 'all'}',
+                        ),
                         label: label,
                         count: count,
                         color: segment == null
@@ -1857,10 +2079,8 @@ class _SegmentStat extends StatelessWidget {
             children: [
               Text(
                 '$count',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.w800),
               ),
               Text(label, style: Theme.of(context).textTheme.labelSmall),
             ],
@@ -2978,11 +3198,7 @@ String _userMetaLine(AppLocalizations l10n, AdminUserRecord user) => [
   if (user.tanksCount != null) l10n.adminTanksCount(user.tanksCount!),
 ].join(' · ');
 
-String _usageSummary(
-  BuildContext context,
-  AdminUserRecord user,
-  DateTime now,
-) {
+String _usageSummary(BuildContext context, AdminUserRecord user, DateTime now) {
   final l10n = AppLocalizations.of(context)!;
   return [
     user.isProActiveAt(now) ? l10n.adminProPlan : l10n.adminFreePlan,

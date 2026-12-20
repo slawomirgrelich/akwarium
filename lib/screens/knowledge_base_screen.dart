@@ -9,6 +9,7 @@ import '../services/aquarium_diagnostic_service.dart';
 import '../utils/aquarium_diagnostic_localization.dart';
 import '../services/pro_access_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../models/water_standards.dart';
 
 class KnowledgeBaseScreen extends StatefulWidget {
@@ -224,8 +225,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
     WaterTest? latestTest,
   ) {
     if (!context.read<ProAccessService>().isProUser) {
-      ProPaywallDialog.show(
-        context,
+      ProPaywallDialog.show(context, source: PaywallSource.other,
         headline: 'Zdiagnozuj i uratuj swoje akwarium z Akwarysta PRO',
       );
       return;

@@ -18,6 +18,7 @@ import '../widgets/fertilizer_due_doses_card.dart';
 import '../widgets/fertilizer_schedule_entry_form.dart';
 import '../widgets/fertilizer_schedule_style.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../widgets/tank_care_schedule_form.dart';
 
 class ScheduleTankRef {
@@ -265,7 +266,7 @@ class _TankFertilizerScheduleScreenState
   Future<void> _copyFromOtherTank() async {
     final l10n = AppLocalizations.of(context)!;
     if (!context.read<ProAccessService>().isProUser) {
-      await ProPaywallDialog.show(context, headline: l10n.fertScheduleCopy);
+      await ProPaywallDialog.show(context, source: PaywallSource.fertilizerSchedule, headline: l10n.fertScheduleCopy);
       return;
     }
     final sources = widget.otherTanks

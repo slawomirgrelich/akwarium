@@ -13,6 +13,7 @@ import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
 import '../widgets/fertilizer_item_form.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 
 class FertilizerCatalogScreen extends StatefulWidget {
   const FertilizerCatalogScreen({this.service, this.initialSolution, super.key});
@@ -148,7 +149,7 @@ class _CatalogState extends State<_Catalog> {
 
   Future<void> _fromCalculator() async {
     if (!context.read<ProAccessService>().isProUser) {
-      await ProPaywallDialog.show(context);
+      await ProPaywallDialog.show(context, source: PaywallSource.fertilizerCatalog);
       return;
     }
     final solution = await Navigator.of(context).push<FertilizerSolution>(
@@ -212,7 +213,7 @@ class _CatalogState extends State<_Catalog> {
                           ),
                         ],
                         TextButton(
-                          onPressed: () => ProPaywallDialog.show(context),
+                          onPressed: () => ProPaywallDialog.show(context, source: PaywallSource.fertilizerCatalog),
                           child: Text(l10n.fertilizerCatalogProDetails),
                         ),
                       ],

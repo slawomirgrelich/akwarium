@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../services/database_service.dart';
 import '../services/pro_access_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -120,6 +121,7 @@ class _TankPhotoJournalScreenState extends State<TankPhotoJournalScreen> {
           if (mounted) {
             await ProPaywallDialog.show(
               context,
+              source: PaywallSource.other,
               headline: AppLocalizations.of(context)!.unlimitedPhotoJournal,
             );
           }

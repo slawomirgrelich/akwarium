@@ -23,6 +23,7 @@ import '../utils/recurrence_interval.dart';
 import '../utils/recurrence_format.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../widgets/ai_diagnostic_cases_section.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -961,7 +962,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     // Existing PRO reminders stay editable in Free; only newly enabling a PRO
     // option on a reminder is gated.
     if (!isPro && edited.isProFeature && !existing.isProFeature) {
-      await ProPaywallDialog.show(context);
+      await ProPaywallDialog.show(context, source: PaywallSource.other);
       return;
     }
 
@@ -1112,7 +1113,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     final isPro = context.read<ProAccessService>().isProUser;
     final activeCount = reminders.where((item) => !item.isCompleted).length;
     if (!isPro && activeCount >= PlanLimits.freeActiveReminders) {
-      await ProPaywallDialog.show(context);
+      await ProPaywallDialog.show(context, source: PaywallSource.other);
       return;
     }
 
@@ -1122,7 +1123,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     );
     if (reminder == null || !context.mounted) return;
     if (!isPro && reminder.isProFeature) {
-      await ProPaywallDialog.show(context);
+      await ProPaywallDialog.show(context, source: PaywallSource.other);
       return;
     }
 

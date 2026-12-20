@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/pro_access_service.dart';
 import '../local_reminder_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 import '../l10n/app_localizations.dart';
 import 'reminders_screen.dart';
 
@@ -185,8 +186,7 @@ class _NotificationSettingsScreenState
     );
   }
 
-  void _showProRequiredDialog() => ProPaywallDialog.show(
-    context,
+  void _showProRequiredDialog() => ProPaywallDialog.show(context, source: PaywallSource.other,
     headline: AppLocalizations.of(context)!.proFeatureTrialHeadline,
   );
 

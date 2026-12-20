@@ -74,6 +74,7 @@ import 'services/tank_care_schedule_service.dart';
 import 'theme/app_theme.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'models/paywall_telemetry_models.dart';
 import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
 import 'widgets/care_reminder_host.dart';
@@ -2609,7 +2610,7 @@ class ProfilePage extends StatelessWidget {
     if (proService.trialExpired) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted || !proService.consumeTrialExpired()) return;
-        ProPaywallDialog.show(context);
+        ProPaywallDialog.show(context, source: PaywallSource.profileBanner);
       });
     }
 
@@ -3339,7 +3340,7 @@ class _ToolCard extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: premium && !isProUser
-                    ? () => ProPaywallDialog.show(context, headline: title)
+                    ? () => ProPaywallDialog.show(context, source: PaywallSource.other, headline: title)
                     : onTap,
                 child: Text(buttonLabel),
               ),

@@ -4,10 +4,12 @@ import 'package:akwarium/aquarium_calculators_screen.dart';
 import 'package:akwarium/aquarium_calculators_service.dart';
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/l10n/app_localizations_pl.dart';
+import 'package:akwarium/models/paywall_telemetry_models.dart';
 import 'package:akwarium/models/plant_scan.dart';
 import 'package:akwarium/models/user_data_model.dart';
 import 'package:akwarium/screens/plant_scanner_screen.dart';
 import 'package:akwarium/screens/pro_benefits_screen.dart';
+import 'package:akwarium/services/paywall_telemetry.dart';
 import 'package:akwarium/services/plan_limits.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/services/pro_store_gateway.dart';
@@ -242,6 +244,83 @@ void main() {
       await tester.tap(find.text(l10n.closeAction));
       await tester.pumpAndSettle();
       expect(find.byType(ProPaywallDialog), findsNothing);
+    });
+  });
+
+  group('paywall telemetry', () {
+    late List<(PaywallSource, PaywallEvent)> events;
+    late PaywallTelemetry previous;
+
+    setUp(() {
+      events = [];
+      previous = PaywallTelemetry.instance;
+      PaywallTelemetry.instance = PaywallTelemetry(
+        writer: (source, event, _) async => events.add((source, event)),
+      );
+    });
+    tearDown(() => PaywallTelemetry.instance = previous);
+
+    testWidgets('paywall records its source on open and purchase click', (
+      tester,
+    ) async {
+      await useLargeView(tester);
+      final store = FakeStore();
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ProPaywallDialog.show(
+                context,
+                source: PaywallSource.aiScanner,
+                store: store,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(events, [(PaywallSource.aiScanner, PaywallEvent.view)]);
+
+      final buy = find.byKey(const Key('proPurchaseButton'));
+      await tester.ensureVisible(buy);
+      await tester.tap(buy);
+      await tester.pump();
+      expect(events.last, (PaywallSource.aiScanner, PaywallEvent.click));
+    });
+
+    testWidgets('benefits screen counts one view and forwards its source', (
+      tester,
+    ) async {
+      await useLargeView(tester);
+      await tester.pumpWidget(
+        host(
+          ProBenefitsScreen(
+            source: PaywallSource.fertilizerCatalog,
+            store: FakeStore(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final choose = find.byKey(const Key('proBenefitsChoosePlan'));
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      expect(find.byType(ProPaywallDialog), findsOneWidget);
+      expect(events, [(PaywallSource.fertilizerCatalog, PaywallEvent.view)]);
+    });
+
+    testWidgets('telemetry failure never blocks the paywall', (tester) async {
+      await useLargeView(tester);
+      PaywallTelemetry.instance = PaywallTelemetry(
+        writer: (_, _, _) async => throw StateError('offline'),
+      );
+      await tester.pumpWidget(paywallHost(FakeStore()));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlanComparisonTable), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

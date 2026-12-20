@@ -9,6 +9,7 @@ import '../services/pro_access_service.dart';
 import '../services/tank_care_schedule_service.dart';
 import '../utils/app_snackbar.dart';
 import 'pro_paywall_dialog.dart';
+import '../models/paywall_telemetry_models.dart';
 
 /// Validates the water change interval field (1–30 days).
 String? validateCareInterval(String? value, AppLocalizations l10n) {
@@ -143,8 +144,7 @@ class _TankCareScheduleFormState extends State<TankCareScheduleForm> {
   Future<void> _toggleFixedCycle(bool value) async {
     // Turning the PRO rule off (or keeping existing data) is always allowed.
     if (value && !widget.isPro) {
-      await ProPaywallDialog.show(
-        context,
+      await ProPaywallDialog.show(context, source: PaywallSource.waterChangeSchedule,
         headline: AppLocalizations.of(context)!.careFixedCycle,
       );
       return;

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/paywall_telemetry_models.dart';
+import '../services/paywall_telemetry.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
 import '../widgets/plan_comparison_table.dart';
@@ -10,10 +12,26 @@ import '../widgets/pro_paywall_dialog.dart';
 /// Free vs PRO overview with purchase and restore entry points. Works fully
 /// offline: the comparison is static and store errors are handled by the
 /// paywall with safe fallbacks.
-class ProBenefitsScreen extends StatelessWidget {
-  const ProBenefitsScreen({this.store, super.key});
+class ProBenefitsScreen extends StatefulWidget {
+  const ProBenefitsScreen({
+    this.source = PaywallSource.profileBanner,
+    this.store,
+    super.key,
+  });
 
+  final PaywallSource source;
   final ProStoreGateway? store;
+
+  @override
+  State<ProBenefitsScreen> createState() => _ProBenefitsScreenState();
+}
+
+class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    PaywallTelemetry.instance.recordView(widget.source);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +129,13 @@ class ProBenefitsScreen extends StatelessWidget {
   }
 
   Future<void> _openPaywall(BuildContext context, {bool restore = false}) {
+    // The view was already counted when this screen opened.
     return ProPaywallDialog.show(
       context,
+      source: widget.source,
+      trackView: false,
       restoreOnOpen: restore,
-      store: store,
+      store: widget.store,
     );
   }
 }
