@@ -242,6 +242,7 @@ class _CatalogState extends State<_Catalog> {
                       label: Text(l10n.fertilizerCatalogFromCalculator),
                     ),
                   ]),
+                  const SizedBox(height: 16),
                   TextField(
                     decoration: InputDecoration(
                       labelText: l10n.fertilizerCatalogSearch,

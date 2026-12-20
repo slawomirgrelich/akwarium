@@ -1279,6 +1279,7 @@ class _DashboardConditionCard extends StatelessWidget {
             onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[
+            const SizedBox(height: 12),
             DashboardParameterStrip(test: latestTest!, enabled: enabled),
             const SizedBox(height: 12),
           ],

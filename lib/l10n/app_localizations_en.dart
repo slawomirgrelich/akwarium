@@ -855,7 +855,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dashboardWaterFreshness(int days) {
-    return 'Last water change: $days days ago';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Last water change: $days days ago',
+      one: 'Last water change: 1 day ago',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5477,10 +5483,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plantScanGoalLabel => 'Scan goal';
 
   @override
-  String get plantScanGoalIdentify => 'Identify species';
+  String get plantScanGoalIdentify => 'Species';
 
   @override
-  String get plantScanGoalDiagnose => 'Diagnose problems';
+  String get plantScanGoalDiagnose => 'Diagnosis';
 
   @override
   String get plantScanGoalBoth => 'Both';

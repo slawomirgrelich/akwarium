@@ -1581,7 +1581,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardWaterFreshness.
   ///
   /// In pl, this message translates to:
-  /// **'Ostatnia podmiana: {days} dni temu'**
+  /// **'{days, plural, =1{Ostatnia podmiana: 1 dzień temu} other{Ostatnia podmiana: {days} dni temu}}'**
   String dashboardWaterFreshness(int days);
 
   /// No description provided for @dashboardWaterStatusFresh.
@@ -9700,13 +9700,13 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanGoalIdentify.
   ///
   /// In pl, this message translates to:
-  /// **'Identyfikacja gatunku'**
+  /// **'Gatunek'**
   String get plantScanGoalIdentify;
 
   /// No description provided for @plantScanGoalDiagnose.
   ///
   /// In pl, this message translates to:
-  /// **'Diagnostyka problemów'**
+  /// **'Diagnoza'**
   String get plantScanGoalDiagnose;
 
   /// No description provided for @plantScanGoalBoth.

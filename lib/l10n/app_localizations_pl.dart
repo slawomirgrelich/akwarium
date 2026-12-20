@@ -857,7 +857,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String dashboardWaterFreshness(int days) {
-    return 'Ostatnia podmiana: $days dni temu';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Ostatnia podmiana: $days dni temu',
+      one: 'Ostatnia podmiana: 1 dzień temu',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5508,10 +5514,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get plantScanGoalLabel => 'Cel skanu';
 
   @override
-  String get plantScanGoalIdentify => 'Identyfikacja gatunku';
+  String get plantScanGoalIdentify => 'Gatunek';
 
   @override
-  String get plantScanGoalDiagnose => 'Diagnostyka problemów';
+  String get plantScanGoalDiagnose => 'Diagnoza';
 
   @override
   String get plantScanGoalBoth => 'Oba';

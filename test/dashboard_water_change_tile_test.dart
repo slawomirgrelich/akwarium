@@ -5,33 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('classifies the weekly water-change lifecycle', () {
-    expect(
-      dashboardWaterChangeState(2),
-      DashboardWaterChangeState.fresh,
-    );
-    expect(
-      dashboardWaterChangeState(5),
-      DashboardWaterChangeState.approaching,
-    );
+    expect(dashboardWaterChangeState(2), DashboardWaterChangeState.fresh);
+    expect(dashboardWaterChangeState(5), DashboardWaterChangeState.approaching);
     expect(dashboardWaterChangeState(7), DashboardWaterChangeState.due);
-    expect(
-      dashboardWaterChangeState(14),
-      DashboardWaterChangeState.overdue,
-    );
-    expect(
-      dashboardWaterChangeState(null),
-      DashboardWaterChangeState.due,
-    );
+    expect(dashboardWaterChangeState(14), DashboardWaterChangeState.overdue);
+    expect(dashboardWaterChangeState(null), DashboardWaterChangeState.due);
   });
 
   Future<void> pumpTile(
     WidgetTester tester, {
     required int? daysSinceChange,
     VoidCallback? onTap,
+    Locale locale = const Locale('pl'),
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('pl'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -50,11 +39,7 @@ void main() {
     tester,
   ) async {
     var tapped = false;
-    await pumpTile(
-      tester,
-      daysSinceChange: 2,
-      onTap: () => tapped = true,
-    );
+    await pumpTile(tester, daysSinceChange: 2, onTap: () => tapped = true);
 
     expect(find.byKey(const Key('dashboardWaterChangeTile')), findsOneWidget);
     expect(find.text('Woda świeża'), findsOneWidget);
@@ -79,5 +64,16 @@ void main() {
     await pumpTile(tester, daysSinceChange: 6);
     expect(find.text('Termin podmiany się zbliża'), findsOneWidget);
     expect(find.text('Planowana podmiana jutro.'), findsOneWidget);
+  });
+
+  testWidgets('uses singular form for a water change one day ago', (
+    tester,
+  ) async {
+    await pumpTile(tester, daysSinceChange: 1);
+    expect(find.text('Ostatnia podmiana: 1 dzień temu'), findsOneWidget);
+    expect(find.textContaining('1 dni'), findsNothing);
+
+    await pumpTile(tester, daysSinceChange: 1, locale: const Locale('en'));
+    expect(find.text('Last water change: 1 day ago'), findsOneWidget);
   });
 }

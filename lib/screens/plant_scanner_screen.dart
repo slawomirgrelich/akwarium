@@ -966,30 +966,55 @@ class _GoalSelector extends StatelessWidget {
       children: [
         Text(l10n.plantScanGoalLabel, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
-        SegmentedButton<PlantScanGoal>(
-          key: const Key('plantScanGoalSelector'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: PlantScanGoal.identify,
-              icon: const Icon(Icons.local_florist_outlined),
-              label: Text(l10n.plantScanGoalIdentify),
-            ),
-            ButtonSegment(
-              value: PlantScanGoal.diagnose,
-              icon: const Icon(Icons.healing_outlined),
-              label: Text(l10n.plantScanGoalDiagnose),
-            ),
-            ButtonSegment(
-              value: PlantScanGoal.both,
-              icon: const Icon(Icons.join_full_outlined),
-              label: Text(l10n.plantScanGoalBoth),
-            ),
-          ],
-          selected: {goal},
-          onSelectionChanged: enabled
-              ? (selection) => onChanged(selection.single)
-              : null,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Below ~400dp the icons would squeeze the labels; text only.
+            final showIcons = constraints.maxWidth >= 400;
+            ButtonSegment<PlantScanGoal> segment(
+              PlantScanGoal value,
+              IconData icon,
+              String label,
+            ) => ButtonSegment(
+              value: value,
+              icon: showIcons ? Icon(icon, size: 18) : null,
+              label: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+              ),
+            );
+            return SegmentedButton<PlantScanGoal>(
+              key: const Key('plantScanGoalSelector'),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                visualDensity: VisualDensity.compact,
+                textStyle: const TextStyle(fontSize: 13),
+              ),
+              segments: [
+                segment(
+                  PlantScanGoal.identify,
+                  Icons.local_florist_outlined,
+                  l10n.plantScanGoalIdentify,
+                ),
+                segment(
+                  PlantScanGoal.diagnose,
+                  Icons.healing_outlined,
+                  l10n.plantScanGoalDiagnose,
+                ),
+                segment(
+                  PlantScanGoal.both,
+                  Icons.join_full_outlined,
+                  l10n.plantScanGoalBoth,
+                ),
+              ],
+              selected: {goal},
+              onSelectionChanged: enabled
+                  ? (selection) => onChanged(selection.single)
+                  : null,
+            );
+          },
         ),
         const SizedBox(height: 6),
         Text(
