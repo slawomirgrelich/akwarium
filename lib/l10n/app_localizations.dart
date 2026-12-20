@@ -9031,6 +9031,503 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Przywróć wszystkie'**
   String get moduleVisibilityShowAll;
+
+  /// No description provided for @fertilizerCatalogTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moje nawozy'**
+  String get fertilizerCatalogTitle;
+
+  /// No description provided for @fertilizerCatalogDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Własne preparaty i receptury. Za darmo do 3 aktywnych pozycji; archiwizacja i edycja zawsze dostępne.'**
+  String get fertilizerCatalogDescription;
+
+  /// No description provided for @fertilizerCatalogOpen.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz katalog nawozów'**
+  String get fertilizerCatalogOpen;
+
+  /// No description provided for @fertilizerCatalogSearch.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szukaj nawozu'**
+  String get fertilizerCatalogSearch;
+
+  /// No description provided for @fertilizerCatalogAll.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie kategorie'**
+  String get fertilizerCatalogAll;
+
+  /// No description provided for @fertilizerCatalogEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak pasujących nawozów. Dodaj własny preparat lub utwórz go z kalkulatora.'**
+  String get fertilizerCatalogEmpty;
+
+  /// No description provided for @fertilizerCatalogNew.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowy nawóz'**
+  String get fertilizerCatalogNew;
+
+  /// No description provided for @fertilizerCatalogName.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa preparatu'**
+  String get fertilizerCatalogName;
+
+  /// No description provided for @fertilizerCatalogUnit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jednostka'**
+  String get fertilizerCatalogUnit;
+
+  /// No description provided for @fertilizerCatalogMode.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tryb'**
+  String get fertilizerCatalogMode;
+
+  /// No description provided for @fertilizerCatalogBottle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Gotowa butelka'**
+  String get fertilizerCatalogBottle;
+
+  /// No description provided for @fertilizerCatalogSolution.
+  ///
+  /// In pl, this message translates to:
+  /// **'Roztwór z kalkulatora'**
+  String get fertilizerCatalogSolution;
+
+  /// No description provided for @fertilizerCatalogFromCalculator.
+  ///
+  /// In pl, this message translates to:
+  /// **'Utwórz z kalkulatora roztworów'**
+  String get fertilizerCatalogFromCalculator;
+
+  /// No description provided for @fertilizerCatalogSaveCalculation.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz roztwór w Moich nawozach'**
+  String get fertilizerCatalogSaveCalculation;
+
+  /// No description provided for @fertilizerCatalogUseCalculation.
+  ///
+  /// In pl, this message translates to:
+  /// **'Użyj tego roztworu'**
+  String get fertilizerCatalogUseCalculation;
+
+  /// No description provided for @fertilizerCatalogMacro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Makro'**
+  String get fertilizerCatalogMacro;
+
+  /// No description provided for @fertilizerCatalogMicro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Mikro'**
+  String get fertilizerCatalogMicro;
+
+  /// No description provided for @fertilizerCatalogCarbon.
+  ///
+  /// In pl, this message translates to:
+  /// **'Węgiel'**
+  String get fertilizerCatalogCarbon;
+
+  /// No description provided for @fertilizerCatalogConditioner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzdatniacz'**
+  String get fertilizerCatalogConditioner;
+
+  /// No description provided for @fertilizerCatalogOther.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inny'**
+  String get fertilizerCatalogOther;
+
+  /// No description provided for @fertilizerCatalogArchive.
+  ///
+  /// In pl, this message translates to:
+  /// **'Archiwizuj'**
+  String get fertilizerCatalogArchive;
+
+  /// No description provided for @fertilizerCatalogRestore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przywróć'**
+  String get fertilizerCatalogRestore;
+
+  /// No description provided for @fertilizerCatalogShowArchived.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaż archiwalne'**
+  String get fertilizerCatalogShowArchived;
+
+  /// No description provided for @fertilizerCatalogDuplicate.
+  ///
+  /// In pl, this message translates to:
+  /// **'Duplikuj'**
+  String get fertilizerCatalogDuplicate;
+
+  /// No description provided for @fertilizerCatalogCopyName.
+  ///
+  /// In pl, this message translates to:
+  /// **'{name} (kopia)'**
+  String fertilizerCatalogCopyName(String name);
+
+  /// No description provided for @fertilizerCatalogDeletePrompt.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć „{name}”? Wpisy w dzienniku pozostaną bez zmian.'**
+  String fertilizerCatalogDeletePrompt(String name);
+
+  /// No description provided for @fertilizerCatalogRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wypełnij to pole.'**
+  String get fertilizerCatalogRequired;
+
+  /// No description provided for @fertilizerCatalogTooLong.
+  ///
+  /// In pl, this message translates to:
+  /// **'Maksymalnie {count} znaków.'**
+  String fertilizerCatalogTooLong(int count);
+
+  /// No description provided for @fertilizerCatalogFreeInfo.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan darmowy: {count}/{limit} aktywnych pozycji. Archiwalne nie zajmują limitu. PRO: nielimitowany katalog i kalkulator roztworów. Edycja i archiwizacja zawsze dostępne.'**
+  String fertilizerCatalogFreeInfo(int count, int limit);
+
+  /// No description provided for @fertilizerCatalogLimit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Osiągnięto limit aktywnych nawozów. Zarchiwizuj pozycję lub wybierz PRO. Nadal możesz edytować istniejące wpisy.'**
+  String get fertilizerCatalogLimit;
+
+  /// No description provided for @fertilizerCatalogProDetails.
+  ///
+  /// In pl, this message translates to:
+  /// **'Poznaj PRO'**
+  String get fertilizerCatalogProDetails;
+
+  /// No description provided for @fertilizerCatalogLocal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Katalog lokalny na tym urządzeniu. Dane gościa nie są automatycznie przenoszone na konto.'**
+  String get fertilizerCatalogLocal;
+
+  /// No description provided for @fertilizerCatalogPending.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano lokalnie. Zmiany oczekują na synchronizację.'**
+  String get fertilizerCatalogPending;
+
+  /// No description provided for @fertilizerCatalogSynced.
+  ///
+  /// In pl, this message translates to:
+  /// **'Katalog konta — brak oczekujących zmian.'**
+  String get fertilizerCatalogSynced;
+
+  /// No description provided for @fertilizerCatalogError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Błąd katalogu: {error}. Dane oczekujące na synchronizację pozostają na urządzeniu.'**
+  String fertilizerCatalogError(String error);
+
+  /// No description provided for @fertilizerCatalogConcentration.
+  ///
+  /// In pl, this message translates to:
+  /// **'Stężenie pierwiastka/jonu: {value} mg/ml roztworu'**
+  String fertilizerCatalogConcentration(String value);
+
+  /// No description provided for @fertilizerCatalogNormalized.
+  ///
+  /// In pl, this message translates to:
+  /// **'1 ml w 100 l podnosi stężenie o {value} mg/l'**
+  String fertilizerCatalogNormalized(String value);
+
+  /// No description provided for @fertilizerCatalogNoSolution.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak powiązanych obliczeń. Parametry można dołączyć przez akcję „Utwórz z kalkulatora roztworów”.'**
+  String get fertilizerCatalogNoSolution;
+
+  /// No description provided for @fertScheduleTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram nawożenia'**
+  String get fertScheduleTitle;
+
+  /// No description provided for @fertScheduleOpen.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz harmonogram'**
+  String get fertScheduleOpen;
+
+  /// No description provided for @fertScheduleTodayTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do podania dzisiaj'**
+  String get fertScheduleTodayTitle;
+
+  /// No description provided for @fertScheduleTodayAllDone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Na dziś wszystko podane.'**
+  String get fertScheduleTodayAllDone;
+
+  /// No description provided for @fertScheduleTodayDueCount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do podania dziś: {count}'**
+  String fertScheduleTodayDueCount(int count);
+
+  /// No description provided for @fertScheduleSkippedWaterChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pominięte — dzień podmiany wody'**
+  String get fertScheduleSkippedWaterChange;
+
+  /// No description provided for @fertScheduleRecord.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz podanie'**
+  String get fertScheduleRecord;
+
+  /// No description provided for @fertScheduleRecorded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano podanie w dzienniku.'**
+  String get fertScheduleRecorded;
+
+  /// No description provided for @fertScheduleQueued.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano offline — synchronizacja nastąpi po połączeniu.'**
+  String get fertScheduleQueued;
+
+  /// No description provided for @fertScheduleJournalTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie wg harmonogramu'**
+  String get fertScheduleJournalTitle;
+
+  /// No description provided for @fertScheduleWeeklyTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podsumowanie tygodnia'**
+  String get fertScheduleWeeklyTitle;
+
+  /// No description provided for @fertScheduleWeeklyRow.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count}× {dose} {unit} = {total} {unit}'**
+  String fertScheduleWeeklyRow(
+    int count,
+    String dose,
+    String unit,
+    String total,
+  );
+
+  /// No description provided for @fertScheduleWeeklyTotal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Razem: {value}'**
+  String fertScheduleWeeklyTotal(String value);
+
+  /// No description provided for @fertScheduleWeeklyNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan na 7 dni od dziś. Pominięcia w dniu podmiany nie są prognozowane.'**
+  String get fertScheduleWeeklyNote;
+
+  /// No description provided for @fertScheduleEntriesTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pozycje harmonogramu'**
+  String get fertScheduleEntriesTitle;
+
+  /// No description provided for @fertScheduleEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ten zbiornik nie ma jeszcze harmonogramu nawożenia. Dodaj pierwszą pozycję lub skopiuj harmonogram z innego zbiornika.'**
+  String get fertScheduleEmpty;
+
+  /// No description provided for @fertScheduleAdd.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj pozycję'**
+  String get fertScheduleAdd;
+
+  /// No description provided for @fertScheduleEdit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj pozycję'**
+  String get fertScheduleEdit;
+
+  /// No description provided for @fertScheduleCopy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kopiuj harmonogram z innego zbiornika'**
+  String get fertScheduleCopy;
+
+  /// No description provided for @fertScheduleCopyPick.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz zbiornik źródłowy'**
+  String get fertScheduleCopyPick;
+
+  /// No description provided for @fertScheduleCopyNoTanks.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak innych zbiorników do skopiowania.'**
+  String get fertScheduleCopyNoTanks;
+
+  /// No description provided for @fertScheduleCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skopiowano pozycje: {count}'**
+  String fertScheduleCopied(int count);
+
+  /// No description provided for @fertScheduleCadence.
+  ///
+  /// In pl, this message translates to:
+  /// **'Częstotliwość'**
+  String get fertScheduleCadence;
+
+  /// No description provided for @fertScheduleDaily.
+  ///
+  /// In pl, this message translates to:
+  /// **'Codziennie'**
+  String get fertScheduleDaily;
+
+  /// No description provided for @fertScheduleEveryNDaysOption.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co N dni'**
+  String get fertScheduleEveryNDaysOption;
+
+  /// No description provided for @fertScheduleEveryNDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co {count} dni'**
+  String fertScheduleEveryNDays(int count);
+
+  /// No description provided for @fertScheduleWeekdays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybrane dni tygodnia'**
+  String get fertScheduleWeekdays;
+
+  /// No description provided for @fertScheduleInterval.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co ile dni'**
+  String get fertScheduleInterval;
+
+  /// No description provided for @fertScheduleDose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dawka'**
+  String get fertScheduleDose;
+
+  /// No description provided for @fertScheduleFertilizer.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawóz z katalogu'**
+  String get fertScheduleFertilizer;
+
+  /// No description provided for @fertScheduleFertilizerManual.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inny — wpisz nazwę'**
+  String get fertScheduleFertilizerManual;
+
+  /// No description provided for @fertScheduleSkipOnWaterChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomijaj w dniu podmiany wody'**
+  String get fertScheduleSkipOnWaterChange;
+
+  /// No description provided for @fertScheduleInvalidDose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj dawkę większą od 0 (maks. 10000).'**
+  String get fertScheduleInvalidDose;
+
+  /// No description provided for @fertScheduleInvalidInterval.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj liczbę dni od 1 do 365.'**
+  String get fertScheduleInvalidInterval;
+
+  /// No description provided for @fertScheduleWeekdaysRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz co najmniej jeden dzień.'**
+  String get fertScheduleWeekdaysRequired;
+
+  /// No description provided for @fertScheduleQuickDose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szybka zmiana dawki'**
+  String get fertScheduleQuickDose;
+
+  /// No description provided for @fertSchedulePaused.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wstrzymana'**
+  String get fertSchedulePaused;
+
+  /// No description provided for @fertScheduleLastApplied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnio: {date}'**
+  String fertScheduleLastApplied(String date);
+
+  /// No description provided for @fertScheduleDeletePrompt.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć „{name}” z harmonogramu? Wpisy w dzienniku pozostaną.'**
+  String fertScheduleDeletePrompt(String name);
+
+  /// No description provided for @fertScheduleAllTanksTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie dziś'**
+  String get fertScheduleAllTanksTitle;
+
+  /// No description provided for @fertScheduleAllTanksDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dawki do podania dziś we wszystkich zbiornikach, z zapisem do dziennika.'**
+  String get fertScheduleAllTanksDescription;
+
+  /// No description provided for @fertScheduleNoTanks.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj akwarium, aby planować nawożenie.'**
+  String get fertScheduleNoTanks;
+
+  /// No description provided for @fertScheduleNothingToday.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak dawek do podania dziś.'**
+  String get fertScheduleNothingToday;
+
+  /// No description provided for @fertScheduleCopyProInfo.
+  ///
+  /// In pl, this message translates to:
+  /// **'PRO: skopiuj gotowy harmonogram do kolejnego zbiornika jednym dotknięciem.'**
+  String get fertScheduleCopyProInfo;
 }
 
 class _AppLocalizationsDelegate

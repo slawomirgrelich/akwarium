@@ -34,6 +34,7 @@ class ProAccessService extends ChangeNotifier {
   static const _deviceIdKey = 'trial_device_id';
   static const freeAquariumLimit = 1;
   static const freeTankPhotoLimit = 5;
+  static const freeFertilizerLimit = 3;
   static const _temporaryEmailDomains = <String>{
     '10minutemail.com',
     '10minutemail.net',

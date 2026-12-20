@@ -5108,4 +5108,300 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get moduleVisibilityShowAll => 'Przywróć wszystkie';
+
+  @override
+  String get fertilizerCatalogTitle => 'Moje nawozy';
+
+  @override
+  String get fertilizerCatalogDescription =>
+      'Własne preparaty i receptury. Za darmo do 3 aktywnych pozycji; archiwizacja i edycja zawsze dostępne.';
+
+  @override
+  String get fertilizerCatalogOpen => 'Otwórz katalog nawozów';
+
+  @override
+  String get fertilizerCatalogSearch => 'Szukaj nawozu';
+
+  @override
+  String get fertilizerCatalogAll => 'Wszystkie kategorie';
+
+  @override
+  String get fertilizerCatalogEmpty =>
+      'Brak pasujących nawozów. Dodaj własny preparat lub utwórz go z kalkulatora.';
+
+  @override
+  String get fertilizerCatalogNew => 'Nowy nawóz';
+
+  @override
+  String get fertilizerCatalogName => 'Nazwa preparatu';
+
+  @override
+  String get fertilizerCatalogUnit => 'Jednostka';
+
+  @override
+  String get fertilizerCatalogMode => 'Tryb';
+
+  @override
+  String get fertilizerCatalogBottle => 'Gotowa butelka';
+
+  @override
+  String get fertilizerCatalogSolution => 'Roztwór z kalkulatora';
+
+  @override
+  String get fertilizerCatalogFromCalculator =>
+      'Utwórz z kalkulatora roztworów';
+
+  @override
+  String get fertilizerCatalogSaveCalculation =>
+      'Zapisz roztwór w Moich nawozach';
+
+  @override
+  String get fertilizerCatalogUseCalculation => 'Użyj tego roztworu';
+
+  @override
+  String get fertilizerCatalogMacro => 'Makro';
+
+  @override
+  String get fertilizerCatalogMicro => 'Mikro';
+
+  @override
+  String get fertilizerCatalogCarbon => 'Węgiel';
+
+  @override
+  String get fertilizerCatalogConditioner => 'Uzdatniacz';
+
+  @override
+  String get fertilizerCatalogOther => 'Inny';
+
+  @override
+  String get fertilizerCatalogArchive => 'Archiwizuj';
+
+  @override
+  String get fertilizerCatalogRestore => 'Przywróć';
+
+  @override
+  String get fertilizerCatalogShowArchived => 'Pokaż archiwalne';
+
+  @override
+  String get fertilizerCatalogDuplicate => 'Duplikuj';
+
+  @override
+  String fertilizerCatalogCopyName(String name) {
+    return '$name (kopia)';
+  }
+
+  @override
+  String fertilizerCatalogDeletePrompt(String name) {
+    return 'Usunąć „$name”? Wpisy w dzienniku pozostaną bez zmian.';
+  }
+
+  @override
+  String get fertilizerCatalogRequired => 'Wypełnij to pole.';
+
+  @override
+  String fertilizerCatalogTooLong(int count) {
+    return 'Maksymalnie $count znaków.';
+  }
+
+  @override
+  String fertilizerCatalogFreeInfo(int count, int limit) {
+    return 'Plan darmowy: $count/$limit aktywnych pozycji. Archiwalne nie zajmują limitu. PRO: nielimitowany katalog i kalkulator roztworów. Edycja i archiwizacja zawsze dostępne.';
+  }
+
+  @override
+  String get fertilizerCatalogLimit =>
+      'Osiągnięto limit aktywnych nawozów. Zarchiwizuj pozycję lub wybierz PRO. Nadal możesz edytować istniejące wpisy.';
+
+  @override
+  String get fertilizerCatalogProDetails => 'Poznaj PRO';
+
+  @override
+  String get fertilizerCatalogLocal =>
+      'Katalog lokalny na tym urządzeniu. Dane gościa nie są automatycznie przenoszone na konto.';
+
+  @override
+  String get fertilizerCatalogPending =>
+      'Zapisano lokalnie. Zmiany oczekują na synchronizację.';
+
+  @override
+  String get fertilizerCatalogSynced =>
+      'Katalog konta — brak oczekujących zmian.';
+
+  @override
+  String fertilizerCatalogError(String error) {
+    return 'Błąd katalogu: $error. Dane oczekujące na synchronizację pozostają na urządzeniu.';
+  }
+
+  @override
+  String fertilizerCatalogConcentration(String value) {
+    return 'Stężenie pierwiastka/jonu: $value mg/ml roztworu';
+  }
+
+  @override
+  String fertilizerCatalogNormalized(String value) {
+    return '1 ml w 100 l podnosi stężenie o $value mg/l';
+  }
+
+  @override
+  String get fertilizerCatalogNoSolution =>
+      'Brak powiązanych obliczeń. Parametry można dołączyć przez akcję „Utwórz z kalkulatora roztworów”.';
+
+  @override
+  String get fertScheduleTitle => 'Harmonogram nawożenia';
+
+  @override
+  String get fertScheduleOpen => 'Otwórz harmonogram';
+
+  @override
+  String get fertScheduleTodayTitle => 'Do podania dzisiaj';
+
+  @override
+  String get fertScheduleTodayAllDone => 'Na dziś wszystko podane.';
+
+  @override
+  String fertScheduleTodayDueCount(int count) {
+    return 'Do podania dziś: $count';
+  }
+
+  @override
+  String get fertScheduleSkippedWaterChange =>
+      'Pominięte — dzień podmiany wody';
+
+  @override
+  String get fertScheduleRecord => 'Zapisz podanie';
+
+  @override
+  String get fertScheduleRecorded => 'Zapisano podanie w dzienniku.';
+
+  @override
+  String get fertScheduleQueued =>
+      'Zapisano offline — synchronizacja nastąpi po połączeniu.';
+
+  @override
+  String get fertScheduleJournalTitle => 'Nawożenie wg harmonogramu';
+
+  @override
+  String get fertScheduleWeeklyTitle => 'Podsumowanie tygodnia';
+
+  @override
+  String fertScheduleWeeklyRow(
+    int count,
+    String dose,
+    String unit,
+    String total,
+  ) {
+    return '$count× $dose $unit = $total $unit';
+  }
+
+  @override
+  String fertScheduleWeeklyTotal(String value) {
+    return 'Razem: $value';
+  }
+
+  @override
+  String get fertScheduleWeeklyNote =>
+      'Plan na 7 dni od dziś. Pominięcia w dniu podmiany nie są prognozowane.';
+
+  @override
+  String get fertScheduleEntriesTitle => 'Pozycje harmonogramu';
+
+  @override
+  String get fertScheduleEmpty =>
+      'Ten zbiornik nie ma jeszcze harmonogramu nawożenia. Dodaj pierwszą pozycję lub skopiuj harmonogram z innego zbiornika.';
+
+  @override
+  String get fertScheduleAdd => 'Dodaj pozycję';
+
+  @override
+  String get fertScheduleEdit => 'Edytuj pozycję';
+
+  @override
+  String get fertScheduleCopy => 'Kopiuj harmonogram z innego zbiornika';
+
+  @override
+  String get fertScheduleCopyPick => 'Wybierz zbiornik źródłowy';
+
+  @override
+  String get fertScheduleCopyNoTanks =>
+      'Brak innych zbiorników do skopiowania.';
+
+  @override
+  String fertScheduleCopied(int count) {
+    return 'Skopiowano pozycje: $count';
+  }
+
+  @override
+  String get fertScheduleCadence => 'Częstotliwość';
+
+  @override
+  String get fertScheduleDaily => 'Codziennie';
+
+  @override
+  String get fertScheduleEveryNDaysOption => 'Co N dni';
+
+  @override
+  String fertScheduleEveryNDays(int count) {
+    return 'Co $count dni';
+  }
+
+  @override
+  String get fertScheduleWeekdays => 'Wybrane dni tygodnia';
+
+  @override
+  String get fertScheduleInterval => 'Co ile dni';
+
+  @override
+  String get fertScheduleDose => 'Dawka';
+
+  @override
+  String get fertScheduleFertilizer => 'Nawóz z katalogu';
+
+  @override
+  String get fertScheduleFertilizerManual => 'Inny — wpisz nazwę';
+
+  @override
+  String get fertScheduleSkipOnWaterChange => 'Pomijaj w dniu podmiany wody';
+
+  @override
+  String get fertScheduleInvalidDose =>
+      'Podaj dawkę większą od 0 (maks. 10000).';
+
+  @override
+  String get fertScheduleInvalidInterval => 'Podaj liczbę dni od 1 do 365.';
+
+  @override
+  String get fertScheduleWeekdaysRequired => 'Wybierz co najmniej jeden dzień.';
+
+  @override
+  String get fertScheduleQuickDose => 'Szybka zmiana dawki';
+
+  @override
+  String get fertSchedulePaused => 'Wstrzymana';
+
+  @override
+  String fertScheduleLastApplied(String date) {
+    return 'Ostatnio: $date';
+  }
+
+  @override
+  String fertScheduleDeletePrompt(String name) {
+    return 'Usunąć „$name” z harmonogramu? Wpisy w dzienniku pozostaną.';
+  }
+
+  @override
+  String get fertScheduleAllTanksTitle => 'Nawożenie dziś';
+
+  @override
+  String get fertScheduleAllTanksDescription =>
+      'Dawki do podania dziś we wszystkich zbiornikach, z zapisem do dziennika.';
+
+  @override
+  String get fertScheduleNoTanks => 'Dodaj akwarium, aby planować nawożenie.';
+
+  @override
+  String get fertScheduleNothingToday => 'Brak dawek do podania dziś.';
+
+  @override
+  String get fertScheduleCopyProInfo =>
+      'PRO: skopiuj gotowy harmonogram do kolejnego zbiornika jednym dotknięciem.';
 }

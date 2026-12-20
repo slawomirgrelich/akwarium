@@ -21,6 +21,7 @@ import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/report_range_selector.dart';
 import 'water_parameters_chart_screen.dart';
 import 'water_change_simulator_screen.dart';
+import 'tank_fertilizer_schedule_screen.dart';
 import 'vacation_mode_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -393,6 +394,27 @@ class _DetailsContent extends StatelessWidget {
   final VoidCallback onShowChart;
   final VoidCallback onGenerateReport;
 
+  void _openFertilizerSchedule(BuildContext context) {
+    var otherTanks = const <ScheduleTankRef>[];
+    try {
+      otherTanks = context
+          .read<local_models.AquariumProvider>()
+          .aquariums
+          .map((tank) => ScheduleTankRef(tank.id, tank.name))
+          .toList();
+    } on ProviderNotFoundException {
+      // Opened outside the main shell; copying between tanks is unavailable.
+    }
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TankFertilizerScheduleScreen(
+          tank: ScheduleTankRef(aquarium.id, aquarium.name),
+          otherTanks: otherTanks,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -443,6 +465,16 @@ class _DetailsContent extends StatelessWidget {
             ),
             icon: const Icon(Icons.luggage_outlined),
             label: Text(l10n.vacationModeTitle),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const ValueKey('open-fertilizer-schedule'),
+            onPressed: () => _openFertilizerSchedule(context),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.event_repeat_outlined),
+            label: Text(l10n.fertScheduleTitle),
           ),
           const SizedBox(height: 16),
           _EquipmentCard(

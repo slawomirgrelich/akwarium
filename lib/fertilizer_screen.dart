@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'l10n/app_localizations.dart';
+import 'screens/fertilizer_catalog_screen.dart';
 
 /// Ekran obliczający rekomendowaną dzienną dawkę nawozu.
 class FertilizerScreen extends StatefulWidget {
@@ -70,6 +71,15 @@ class _FertilizerScreenState extends State<FertilizerScreen> {
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(l10n.fertilizerCalculatorTitle),
+        actions: [
+          IconButton(
+            tooltip: l10n.fertilizerCatalogTitle,
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const FertilizerCatalogScreen()),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(

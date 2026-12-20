@@ -132,6 +132,45 @@ void main() {
     expect(find.text('Testy wody'), findsNothing);
     expect(find.text('Akwaria i obsada'), findsOneWidget);
   });
+
+  testWidgets(
+    'free tools open fertilizer catalog independently of PRO calculators',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final visibility = ModuleVisibilityController(preferences: preferences);
+      final experience = ExperienceModeController(preferences: preferences);
+      addTearDown(visibility.dispose);
+      addTearDown(experience.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: visibility),
+            ChangeNotifierProvider.value(value: experience),
+            ChangeNotifierProvider(create: (_) => ProAccessService()),
+          ],
+          child: MaterialApp(
+            locale: const Locale('pl'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const ToolsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final open = find.text('Otwórz katalog nawozów');
+      await tester.scrollUntilVisible(open, 300);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('Moje nawozy'), findsOneWidget);
+      expect(find.text('Dodaj'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await visibility.setVisible(AppModule.calculators, false);
+      await tester.pumpAndSettle();
+      expect(open, findsNothing);
+    },
+  );
 }
 
 AdminUserRecord _user({

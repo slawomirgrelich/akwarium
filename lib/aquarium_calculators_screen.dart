@@ -6,6 +6,8 @@ import 'l10n/app_localizations.dart';
 import 'services/aquarium_calculators_service.dart';
 import 'services/pro_access_service.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'models/fertilizer_item.dart';
+import 'screens/fertilizer_catalog_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -13,7 +15,9 @@ const _calculatorAccent = Color(0xFF10B981);
 final _savedNetLitersNotifier = ValueNotifier<double?>(null);
 
 class AquariumCalculatorsScreen extends StatefulWidget {
-  const AquariumCalculatorsScreen({super.key});
+  const AquariumCalculatorsScreen({this.solutionPicker = false, super.key});
+
+  final bool solutionPicker;
 
   @override
   State<AquariumCalculatorsScreen> createState() =>
@@ -22,7 +26,11 @@ class AquariumCalculatorsScreen extends StatefulWidget {
 
 class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  late final TabController _tabs = TabController(
+    length: 3,
+    vsync: this,
+    initialIndex: widget.solutionPicker ? 2 : 0,
+  );
   int _lastAllowedTab = 0;
 
   @override
@@ -43,6 +51,18 @@ class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
         backgroundColor: theme.appBarTheme.backgroundColor,
         foregroundColor: theme.appBarTheme.foregroundColor,
         title: Text(l10n.calculatorsTitle),
+        actions: [
+          if (!widget.solutionPicker)
+          IconButton(
+            tooltip: l10n.fertilizerCatalogTitle,
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => const FertilizerCatalogScreen(),
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabs,
           indicatorColor: _calculatorAccent,
@@ -90,10 +110,18 @@ class _AquariumCalculatorsScreenState extends State<AquariumCalculatorsScreen>
         child: TabBarView(
           controller: _tabs,
           physics: isProUser ? null : const NeverScrollableScrollPhysics(),
-          children: const [
-            _VolumeCalculator(),
-            _Co2Calculator(),
-            _FertilizerCalculator(),
+          children: [
+            const _VolumeCalculator(),
+            const _Co2Calculator(),
+            if (isProUser)
+              _FertilizerCalculator(solutionPicker: widget.solutionPicker)
+            else
+              Center(
+                child: TextButton(
+                  onPressed: () => ProPaywallDialog.show(context),
+                  child: Text(l10n.fertilizerCatalogProDetails),
+                ),
+              ),
           ],
         ),
       ),
@@ -411,7 +439,8 @@ class _Co2CalculatorState extends State<_Co2Calculator> {
 }
 
 class _FertilizerCalculator extends StatefulWidget {
-  const _FertilizerCalculator();
+  const _FertilizerCalculator({required this.solutionPicker});
+  final bool solutionPicker;
 
   @override
   State<_FertilizerCalculator> createState() => _FertilizerCalculatorState();
@@ -577,6 +606,38 @@ class _FertilizerCalculatorState extends State<_FertilizerCalculator> {
                     color: theme.primaryColor,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed:
+                      !dose.ppmPerMl.isFinite ||
+                          !(dose.ppmPerMl * aquariumLiters!).isFinite
+                      ? null
+                      : () {
+                          final solution = FertilizerSolution.fromCalculator(
+                            recipe: _recipe,
+                            solutionMl: solutionMl!,
+                            saltGrams: saltGrams!,
+                            aquariumLiters: aquariumLiters,
+                            targetPpm: targetPpm!,
+                          );
+                          if (widget.solutionPicker) {
+                            Navigator.of(context).pop(solution);
+                          } else {
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute(
+                                builder: (_) => FertilizerCatalogScreen(
+                                  initialSolution: solution,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: Text(
+                    widget.solutionPicker
+                        ? l10n.fertilizerCatalogUseCalculation
+                        : l10n.fertilizerCatalogSaveCalculation,
                   ),
                 ),
                 const SizedBox(height: 8),

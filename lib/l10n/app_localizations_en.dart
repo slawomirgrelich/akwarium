@@ -5080,4 +5080,297 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moduleVisibilityShowAll => 'Show all';
+
+  @override
+  String get fertilizerCatalogTitle => 'My fertilizers';
+
+  @override
+  String get fertilizerCatalogDescription =>
+      'Your products and recipes. Up to 3 active items for free; archiving and editing remain available.';
+
+  @override
+  String get fertilizerCatalogOpen => 'Open fertilizer catalog';
+
+  @override
+  String get fertilizerCatalogSearch => 'Search fertilizers';
+
+  @override
+  String get fertilizerCatalogAll => 'All categories';
+
+  @override
+  String get fertilizerCatalogEmpty =>
+      'No matching fertilizers. Add a product or create one from the calculator.';
+
+  @override
+  String get fertilizerCatalogNew => 'New fertilizer';
+
+  @override
+  String get fertilizerCatalogName => 'Product name';
+
+  @override
+  String get fertilizerCatalogUnit => 'Unit';
+
+  @override
+  String get fertilizerCatalogMode => 'Mode';
+
+  @override
+  String get fertilizerCatalogBottle => 'Ready-made bottle';
+
+  @override
+  String get fertilizerCatalogSolution => 'Calculator solution';
+
+  @override
+  String get fertilizerCatalogFromCalculator =>
+      'Create from solution calculator';
+
+  @override
+  String get fertilizerCatalogSaveCalculation =>
+      'Save solution to My fertilizers';
+
+  @override
+  String get fertilizerCatalogUseCalculation => 'Use this solution';
+
+  @override
+  String get fertilizerCatalogMacro => 'Macro';
+
+  @override
+  String get fertilizerCatalogMicro => 'Micro';
+
+  @override
+  String get fertilizerCatalogCarbon => 'Carbon';
+
+  @override
+  String get fertilizerCatalogConditioner => 'Conditioner';
+
+  @override
+  String get fertilizerCatalogOther => 'Other';
+
+  @override
+  String get fertilizerCatalogArchive => 'Archive';
+
+  @override
+  String get fertilizerCatalogRestore => 'Restore';
+
+  @override
+  String get fertilizerCatalogShowArchived => 'Show archived';
+
+  @override
+  String get fertilizerCatalogDuplicate => 'Duplicate';
+
+  @override
+  String fertilizerCatalogCopyName(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String fertilizerCatalogDeletePrompt(String name) {
+    return 'Delete \"$name\"? Journal entries will remain unchanged.';
+  }
+
+  @override
+  String get fertilizerCatalogRequired => 'This field is required.';
+
+  @override
+  String fertilizerCatalogTooLong(int count) {
+    return 'Maximum $count characters.';
+  }
+
+  @override
+  String fertilizerCatalogFreeInfo(int count, int limit) {
+    return 'Free plan: $count/$limit active items. Archived items do not count. PRO: unlimited catalog and solution calculator. Editing and archiving remain available.';
+  }
+
+  @override
+  String get fertilizerCatalogLimit =>
+      'Active fertilizer limit reached. Archive an item or choose PRO. You can still edit existing entries.';
+
+  @override
+  String get fertilizerCatalogProDetails => 'Explore PRO';
+
+  @override
+  String get fertilizerCatalogLocal =>
+      'Local catalog on this device. Guest data is not automatically transferred to an account.';
+
+  @override
+  String get fertilizerCatalogPending =>
+      'Saved locally. Changes are waiting to sync.';
+
+  @override
+  String get fertilizerCatalogSynced => 'Account catalog — no pending changes.';
+
+  @override
+  String fertilizerCatalogError(String error) {
+    return 'Catalog error: $error. Changes waiting to sync remain on this device.';
+  }
+
+  @override
+  String fertilizerCatalogConcentration(String value) {
+    return 'Element/ion concentration: $value mg/ml of solution';
+  }
+
+  @override
+  String fertilizerCatalogNormalized(String value) {
+    return '1 ml in 100 l raises concentration by $value mg/l';
+  }
+
+  @override
+  String get fertilizerCatalogNoSolution =>
+      'No linked calculation. Attach parameters using Create from solution calculator.';
+
+  @override
+  String get fertScheduleTitle => 'Fertilizer schedule';
+
+  @override
+  String get fertScheduleOpen => 'Open schedule';
+
+  @override
+  String get fertScheduleTodayTitle => 'To dose today';
+
+  @override
+  String get fertScheduleTodayAllDone => 'All doses for today are done.';
+
+  @override
+  String fertScheduleTodayDueCount(int count) {
+    return 'Due today: $count';
+  }
+
+  @override
+  String get fertScheduleSkippedWaterChange => 'Skipped — water change day';
+
+  @override
+  String get fertScheduleRecord => 'Log dosing';
+
+  @override
+  String get fertScheduleRecorded => 'Dosing saved to the journal.';
+
+  @override
+  String get fertScheduleQueued =>
+      'Saved offline — it will sync once you are online.';
+
+  @override
+  String get fertScheduleJournalTitle => 'Scheduled fertilizing';
+
+  @override
+  String get fertScheduleWeeklyTitle => 'Weekly summary';
+
+  @override
+  String fertScheduleWeeklyRow(
+    int count,
+    String dose,
+    String unit,
+    String total,
+  ) {
+    return '$count× $dose $unit = $total $unit';
+  }
+
+  @override
+  String fertScheduleWeeklyTotal(String value) {
+    return 'Total: $value';
+  }
+
+  @override
+  String get fertScheduleWeeklyNote =>
+      'Plan for the next 7 days. Water change skips are not projected.';
+
+  @override
+  String get fertScheduleEntriesTitle => 'Schedule items';
+
+  @override
+  String get fertScheduleEmpty =>
+      'This tank has no fertilizer schedule yet. Add the first item or copy a schedule from another tank.';
+
+  @override
+  String get fertScheduleAdd => 'Add item';
+
+  @override
+  String get fertScheduleEdit => 'Edit item';
+
+  @override
+  String get fertScheduleCopy => 'Copy schedule from another tank';
+
+  @override
+  String get fertScheduleCopyPick => 'Choose the source tank';
+
+  @override
+  String get fertScheduleCopyNoTanks =>
+      'There are no other tanks to copy from.';
+
+  @override
+  String fertScheduleCopied(int count) {
+    return 'Items copied: $count';
+  }
+
+  @override
+  String get fertScheduleCadence => 'Frequency';
+
+  @override
+  String get fertScheduleDaily => 'Daily';
+
+  @override
+  String get fertScheduleEveryNDaysOption => 'Every N days';
+
+  @override
+  String fertScheduleEveryNDays(int count) {
+    return 'Every $count days';
+  }
+
+  @override
+  String get fertScheduleWeekdays => 'Selected weekdays';
+
+  @override
+  String get fertScheduleInterval => 'Interval in days';
+
+  @override
+  String get fertScheduleDose => 'Dose';
+
+  @override
+  String get fertScheduleFertilizer => 'Fertilizer from catalog';
+
+  @override
+  String get fertScheduleFertilizerManual => 'Other — type a name';
+
+  @override
+  String get fertScheduleSkipOnWaterChange => 'Skip on water change days';
+
+  @override
+  String get fertScheduleInvalidDose => 'Enter a dose above 0 (max 10000).';
+
+  @override
+  String get fertScheduleInvalidInterval => 'Enter 1 to 365 days.';
+
+  @override
+  String get fertScheduleWeekdaysRequired => 'Select at least one day.';
+
+  @override
+  String get fertScheduleQuickDose => 'Quick dose edit';
+
+  @override
+  String get fertSchedulePaused => 'Paused';
+
+  @override
+  String fertScheduleLastApplied(String date) {
+    return 'Last: $date';
+  }
+
+  @override
+  String fertScheduleDeletePrompt(String name) {
+    return 'Remove “$name” from the schedule? Journal entries stay.';
+  }
+
+  @override
+  String get fertScheduleAllTanksTitle => 'Fertilizing today';
+
+  @override
+  String get fertScheduleAllTanksDescription =>
+      'Today\'s doses across all tanks, logged to the journal.';
+
+  @override
+  String get fertScheduleNoTanks => 'Add an aquarium to plan fertilizing.';
+
+  @override
+  String get fertScheduleNothingToday => 'Nothing to dose today.';
+
+  @override
+  String get fertScheduleCopyProInfo =>
+      'PRO: copy a ready schedule to another tank in one tap.';
 }

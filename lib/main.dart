@@ -36,6 +36,9 @@ import 'utils/aquarium_model_conversion.dart';
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/calculators_screen.dart';
+import 'screens/fertilizer_catalog_screen.dart';
+import 'screens/fertilizing_today_screen.dart';
+import 'screens/tank_fertilizer_schedule_screen.dart' show ScheduleTankRef;
 import 'screens/help_center_screen.dart';
 import 'screens/journal_and_reminders_screen.dart';
 import 'screens/login_screen.dart';
@@ -1870,6 +1873,43 @@ class ToolsPage extends StatelessWidget {
                         onCreateAquarium: () =>
                             showCreateAquariumDialog(context),
                       ),
+                    ),
+                  );
+                },
+              ),
+            ],
+            if (visibility.isVisible(AppModule.calculators)) ...[
+              const SizedBox(height: 12),
+              _ToolCard(
+                icon: Icons.inventory_2_outlined,
+                color: Colors.teal,
+                title: l10n.fertilizerCatalogTitle,
+                description: l10n.fertilizerCatalogDescription,
+                buttonLabel: l10n.fertilizerCatalogOpen,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const FertilizerCatalogScreen(),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _ToolCard(
+                icon: Icons.event_repeat_outlined,
+                color: const Color(0xFF10B981),
+                title: l10n.fertScheduleAllTanksTitle,
+                description: l10n.fertScheduleAllTanksDescription,
+                buttonLabel: l10n.fertScheduleOpen,
+                onTap: () {
+                  final tanks = context
+                      .read<models.AquariumProvider>()
+                      .aquariums
+                      .map((tank) => ScheduleTankRef(tank.id, tank.name))
+                      .toList();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FertilizingTodayScreen(tanks: tanks),
                     ),
                   );
                 },
