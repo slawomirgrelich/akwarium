@@ -6168,4 +6168,7 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get adminReplyReadUnknown =>
       'Brak potwierdzenia odczytu (starsze zgłoszenie)';
+
+  @override
+  String get communityOpenImage => 'Otwórz zdjęcie na pełnym ekranie';
 }

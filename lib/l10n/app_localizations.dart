@@ -10818,6 +10818,12 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Brak potwierdzenia odczytu (starsze zgłoszenie)'**
   String get adminReplyReadUnknown;
+
+  /// No description provided for @communityOpenImage.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz zdjęcie na pełnym ekranie'**
+  String get communityOpenImage;
 }
 
 class _AppLocalizationsDelegate

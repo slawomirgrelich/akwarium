@@ -6132,4 +6132,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminReplyReadUnknown => 'No read receipt (older ticket)';
+
+  @override
+  String get communityOpenImage => 'Open photo in full screen';
 }

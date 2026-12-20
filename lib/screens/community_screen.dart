@@ -167,6 +167,143 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 }
 
+Widget _communityImage(
+  BuildContext context,
+  String imageUrl, {
+  BoxFit fit = BoxFit.cover,
+  Color? progressColor,
+}) {
+  return Image.network(
+    imageUrl,
+    fit: fit,
+    loadingBuilder: (context, child, progress) => progress == null
+        ? child
+        : Center(child: CircularProgressIndicator(color: progressColor)),
+    errorBuilder: (_, _, _) => Container(
+      key: const Key('communityImageError'),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(child: Icon(Icons.image_not_supported_outlined)),
+    ),
+  );
+}
+
+/// Post photo in the feed; tapping opens [CommunityImagePreview].
+class CommunityPostImage extends StatelessWidget {
+  const CommunityPostImage({
+    required this.postId,
+    required this.imageUrl,
+    super.key,
+  });
+
+  final String postId;
+  final String imageUrl;
+
+  static String heroTag(String postId) => 'communityPostImage-$postId';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      button: true,
+      label: l10n.communityOpenImage,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          key: Key('communityPostImage-$postId'),
+          onTap: () => CommunityImagePreview.open(
+            context,
+            postId: postId,
+            imageUrl: imageUrl,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Hero(
+                tag: heroTag(postId),
+                child: _communityImage(context, imageUrl),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen, zoomable preview of a community post photo.
+class CommunityImagePreview extends StatelessWidget {
+  const CommunityImagePreview({
+    required this.postId,
+    required this.imageUrl,
+    super.key,
+  });
+
+  final String postId;
+  final String imageUrl;
+
+  static Future<void> open(
+    BuildContext context, {
+    required String postId,
+    required String imageUrl,
+  }) {
+    return Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.black,
+        pageBuilder: (_, _, _) =>
+            CommunityImagePreview(postId: postId, imageUrl: imageUrl),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      key: const Key('communityImagePreview'),
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 4,
+              child: Center(
+                child: Hero(
+                  tag: CommunityPostImage.heroTag(postId),
+                  child: _communityImage(
+                    context,
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    progressColor: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: IconButton.filledTonal(
+                  key: const Key('communityImagePreviewClose'),
+                  tooltip: l10n.closeAction,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CommunityPostCard extends StatelessWidget {
   const _CommunityPostCard({required this.post, required this.blockedUserIds});
 
@@ -244,28 +381,7 @@ class _CommunityPostCard extends StatelessWidget {
             Text(post.description),
             if (post.imageUrl case final imageUrl?) ...[
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AspectRatio(
-                  aspectRatio: 16 / 10,
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null
-                        ? child
-                        : const Center(child: CircularProgressIndicator()),
-                    errorBuilder: (_, _, _) => Container(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      child: const Center(
-                        child: Icon(Icons.image_not_supported_outlined),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              CommunityPostImage(postId: post.id, imageUrl: imageUrl),
             ],
             if (snapshot != null) ...[
               const SizedBox(height: 12),
