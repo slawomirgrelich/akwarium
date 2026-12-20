@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../models/ticket_models.dart';
 import '../services/ticket_service.dart';
 import '../services/review_prompt_service.dart';
+import '../services/plan_limits.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -115,78 +116,70 @@ class _FaqSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final entries = <(String, IconData, String, String)>[
+      ('modes', Icons.tune_outlined, l10n.faqModesTitle, l10n.faqModesAnswer),
+      (
+        'aiScanner',
+        Icons.auto_awesome_outlined,
+        l10n.faqAiTitle,
+        l10n.faqAiAnswer(
+          PlanLimits.freeScansPerPeriod,
+          PlanLimits.freeScanPeriodDays,
+          PlanLimits.freeScanHistoryFullEntries,
+        ),
+      ),
+      (
+        'nitrate',
+        Icons.water_drop_outlined,
+        l10n.faqNo3Title,
+        l10n.faqNo3Answer,
+      ),
+      (
+        'reminders',
+        Icons.notifications_active_outlined,
+        l10n.faqRemindersTitle,
+        l10n.faqRemindersAnswer,
+      ),
+      (
+        'fertilizerCatalog',
+        Icons.inventory_2_outlined,
+        l10n.faqFertilizerCatalogTitle,
+        l10n.faqFertilizerCatalogAnswer(PlanLimits.freeFertilizerActiveItems),
+      ),
+      (
+        'aquariums',
+        Icons.water_outlined,
+        l10n.faqMultipleAquariumsTitle,
+        l10n.faqMultipleAquariumsAnswer(PlanLimits.freeAquariums),
+      ),
+      (
+        'subscription',
+        Icons.credit_card_outlined,
+        l10n.faqSubscriptionTitle,
+        l10n.faqSubscriptionAnswer,
+      ),
+      (
+        'transfer',
+        Icons.devices_other_outlined,
+        l10n.faqTransferTitle,
+        l10n.faqTransferAnswer,
+      ),
+    ];
     return Column(
       children: [
-        ExpansionTile(
-          leading: Icon(Icons.tune_outlined),
-          title: Text(l10n.faqModesTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqModesAnswer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.science_outlined),
-          title: Text(l10n.faqAiTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqAiAnswer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.water_drop_outlined),
-          title: Text(l10n.faqNo3Title),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqNo3Answer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.notifications_active_outlined),
-          title: Text(l10n.faqRemindersTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqRemindersAnswer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.devices_other_outlined),
-          title: Text(l10n.faqTransferTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqTransferAnswer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.credit_card_outlined),
-          title: Text(l10n.faqSubscriptionTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqSubscriptionAnswer),
-            ),
-          ],
-        ),
-        ExpansionTile(
-          leading: Icon(Icons.water_outlined),
-          title: Text(l10n.faqMultipleAquariumsTitle),
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Text(l10n.faqMultipleAquariumsAnswer),
-            ),
-          ],
-        ),
+        for (final (id, icon, title, answer) in entries)
+          ExpansionTile(
+            key: ValueKey('faq-$id'),
+            leading: Icon(icon),
+            title: Text(title),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Text(answer, style: const TextStyle(height: 1.4)),
+              ),
+            ],
+          ),
       ],
     );
   }

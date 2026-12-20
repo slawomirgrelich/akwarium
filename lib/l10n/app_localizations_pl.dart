@@ -3235,11 +3235,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get quickAnswers => 'Szybkie odpowiedzi';
 
   @override
-  String get faqAiTitle => 'Jak działa skaner AI i weryfikacja parametrów?';
+  String get faqAiTitle => 'Co potrafi skaner AI i jakie ma limity?';
 
   @override
-  String get faqAiAnswer =>
-      'Skaner AI pomaga rozpoznać problem na zdjęciu. Wyniki testów wody aplikacja porównuje z normami temperatury, pH i twardości dla wybranego akwarium.';
+  String faqAiAnswer(int scans, int days, int entries) {
+    return 'Przed wysłaniem zdjęcia wybierasz cel skanu: identyfikację gatunku, diagnostykę problemów (np. niedobory, glony, gubienie liści) albo oba naraz. W planie Free przysługuje $scans skan na $days dni, a historia pokazuje pełne karty $entries najnowszych skanów. Starsze skany nie są blokowane ani usuwane — otworzysz je z listy w historii. PRO znosi limit skanów i dodaje pełną historię z porównaniem w czasie.';
+  }
 
   @override
   String get faqNo3Title => 'Co zrobić, gdy azotany (NO3) są za wysokie?';
@@ -3249,12 +3250,11 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wykonaj częściową podmianę wody, ogranicz przekarmianie i sprawdź filtrację biologiczną. Powtarzaj pomiary po podmianie, zamiast obniżać NO3 gwałtownie.';
 
   @override
-  String get faqRemindersTitle =>
-      'Jak ustawić przypomnienia o podmianie i filtrze?';
+  String get faqRemindersTitle => 'Jak działają przypomnienia i powiadomienia?';
 
   @override
   String get faqRemindersAnswer =>
-      'Otwórz Dziennik i przypomnienia, wybierz dodanie zadania, ustaw termin oraz częstotliwość. Powiadomienia wymagają zgody systemu.';
+      'Przypomnienia o podmianie wody, nawożeniu i zadaniach z dziennika są planowane lokalnie na urządzeniu — wystarczy zgoda systemu na powiadomienia. Harmonogram podmian i nawożenia ustawisz osobno dla każdego zbiornika. W Ustawieniach powiadomień znajdziesz też osobny przełącznik „Przypomnienie po dłuższej przerwie” — możesz go w każdej chwili wyłączyć.';
 
   @override
   String get faqTransferTitle => 'Jak przenieść dane na nowe urządzenie?';
@@ -3264,19 +3264,19 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zaloguj się na nowym urządzeniu tym samym kontem. Dane zapisane w chmurze zostaną zsynchronizowane po chwili.';
 
   @override
-  String get faqSubscriptionTitle => 'Jak anulować lub zmienić plan PRO?';
+  String get faqSubscriptionTitle => 'Jak zarządzać subskrypcją PRO?';
 
   @override
   String get faqSubscriptionAnswer =>
-      'Subskrypcją zarządza się w ustawieniach Google Play lub App Store, zależnie od miejsca zakupu. Zmiany planu nie usuwają danych akwarium.';
+      'Subskrypcję PRO anulujesz lub zmienisz w Google Play (Płatności i subskrypcje → Subskrypcje). Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.';
 
   @override
-  String get faqMultipleAquariumsTitle =>
-      'Czy mogę zarządzać kilkoma akwariami?';
+  String get faqMultipleAquariumsTitle => 'Ile akwariów mogę prowadzić?';
 
   @override
-  String get faqMultipleAquariumsAnswer =>
-      'Tak. Przełączaj aktywne akwarium z poziomu zarządzania akwariami. Plan PRO nie ogranicza liczby zapisanych zbiorników.';
+  String faqMultipleAquariumsAnswer(int limit) {
+    return 'Plan Free obejmuje $limit zbiornik, PRO nie ogranicza ich liczby. Aktywne akwarium przełączasz w zarządzaniu akwariami. Jeśli masz więcej zbiorników niż pozwala plan Free (np. po zakończeniu PRO), wszystkie pozostają dostępne do podglądu, edycji i archiwizacji.';
+  }
 
   @override
   String get newTicketTitle => 'Nowe zgłoszenie';
@@ -6129,5 +6129,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String quickSlotSaved(String label) {
     return 'Zapisano skrót: $label';
+  }
+
+  @override
+  String get faqFertilizerCatalogTitle =>
+      'Ile nawozów mogę zapisać w katalogu?';
+
+  @override
+  String faqFertilizerCatalogAnswer(int limit) {
+    return 'W planie Free katalog „Moje nawozy” mieści $limit aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free.';
   }
 }

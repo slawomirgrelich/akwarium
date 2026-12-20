@@ -3217,11 +3217,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqAiTitle =>
-      'How do the AI scanner and parameter verification work?';
+      'What can the AI scanner do and what are its limits?';
 
   @override
-  String get faqAiAnswer =>
-      'The AI scanner helps identify problems from a photo. Water test results are compared with temperature, pH, and hardness standards for the selected aquarium.';
+  String faqAiAnswer(int scans, int days, int entries) {
+    return 'Before sending a photo you choose the scan goal: species identification, problem diagnosis (e.g. deficiencies, algae, leaf loss) or both. The Free plan includes $scans scan per $days days, and the history shows full cards for the $entries most recent scans. Older scans are never locked or deleted — open them from the history list. PRO removes the scan limit and adds full history with comparison over time.';
+  }
 
   @override
   String get faqNo3Title => 'What should I do when nitrate (NO3) is too high?';
@@ -3231,12 +3232,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Perform a partial water change, reduce overfeeding, and check biological filtration. Repeat measurements after the water change instead of lowering NO3 abruptly.';
 
   @override
-  String get faqRemindersTitle =>
-      'How do I set reminders for water changes and filter cleaning?';
+  String get faqRemindersTitle => 'How do reminders and notifications work?';
 
   @override
   String get faqRemindersAnswer =>
-      'Open Journal and reminders, add a task, and set its due date and frequency. Notifications require system permission.';
+      'Reminders for water changes, dosing and journal tasks are scheduled locally on your device — only the system notification permission is needed. Water change and dosing schedules are set per tank. Notification settings also have a separate “Reminder after a longer break” switch that you can turn off at any time.';
 
   @override
   String get faqTransferTitle => 'How do I move my data to a new device?';
@@ -3246,18 +3246,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in on the new device with the same account. Data saved in the cloud will sync shortly.';
 
   @override
-  String get faqSubscriptionTitle => 'How do I cancel or change my PRO plan?';
+  String get faqSubscriptionTitle => 'How do I manage my PRO subscription?';
 
   @override
   String get faqSubscriptionAnswer =>
-      'Manage your subscription in Google Play or App Store settings, depending on where you purchased it. Changing plans does not delete aquarium data.';
+      'Cancel or change your PRO subscription in Google Play (Payments & subscriptions → Subscriptions). The app shows no ads in either the Free or the PRO plan. If you go back to Free, your data stays: you can still view, edit and archive tanks, fertilizers, scans and entries — limits only apply to adding new items.';
 
   @override
-  String get faqMultipleAquariumsTitle => 'Can I manage multiple aquariums?';
+  String get faqMultipleAquariumsTitle => 'How many aquariums can I manage?';
 
   @override
-  String get faqMultipleAquariumsAnswer =>
-      'Yes. Switch the active aquarium from aquarium management. The PRO plan does not limit the number of saved aquariums.';
+  String faqMultipleAquariumsAnswer(int limit) {
+    return 'The Free plan includes $limit tank; PRO has no limit. Switch the active aquarium in aquarium management. If you have more tanks than the Free plan allows (e.g. after PRO ends), all of them stay available to view, edit and archive.';
+  }
 
   @override
   String get newTicketTitle => 'New ticket';
@@ -6094,5 +6095,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String quickSlotSaved(String label) {
     return 'Shortcut saved: $label';
+  }
+
+  @override
+  String get faqFertilizerCatalogTitle =>
+      'How many fertilizers can I save in the catalog?';
+
+  @override
+  String faqFertilizerCatalogAnswer(int limit) {
+    return 'In the Free plan the “My fertilizers” catalog holds $limit active items; archived items don\'t count towards the limit. PRO has no limit. You can always edit and archive existing fertilizers — even if you have more than the Free limit.';
   }
 }

@@ -1023,18 +1023,20 @@
   ,"myTicketsCount": "Moje zgłoszenia ({count})"
   ,"@myTicketsCount": {"placeholders": {"count": {"type": "int"}}}
   ,"quickAnswers": "Szybkie odpowiedzi"
-  ,"faqAiTitle": "Jak działa skaner AI i weryfikacja parametrów?"
-  ,"faqAiAnswer": "Skaner AI pomaga rozpoznać problem na zdjęciu. Wyniki testów wody aplikacja porównuje z normami temperatury, pH i twardości dla wybranego akwarium."
+  ,"faqAiTitle": "Co potrafi skaner AI i jakie ma limity?"
+  ,"faqAiAnswer": "Przed wysłaniem zdjęcia wybierasz cel skanu: identyfikację gatunku, diagnostykę problemów (np. niedobory, glony, gubienie liści) albo oba naraz. W planie Free przysługuje {scans} skan na {days} dni, a historia pokazuje pełne karty {entries} najnowszych skanów. Starsze skany nie są blokowane ani usuwane — otworzysz je z listy w historii. PRO znosi limit skanów i dodaje pełną historię z porównaniem w czasie."
+  ,"@faqAiAnswer": {"placeholders": {"scans": {"type": "int"}, "days": {"type": "int"}, "entries": {"type": "int"}}}
   ,"faqNo3Title": "Co zrobić, gdy azotany (NO3) są za wysokie?"
   ,"faqNo3Answer": "Wykonaj częściową podmianę wody, ogranicz przekarmianie i sprawdź filtrację biologiczną. Powtarzaj pomiary po podmianie, zamiast obniżać NO3 gwałtownie."
-  ,"faqRemindersTitle": "Jak ustawić przypomnienia o podmianie i filtrze?"
-  ,"faqRemindersAnswer": "Otwórz Dziennik i przypomnienia, wybierz dodanie zadania, ustaw termin oraz częstotliwość. Powiadomienia wymagają zgody systemu."
+  ,"faqRemindersTitle": "Jak działają przypomnienia i powiadomienia?"
+  ,"faqRemindersAnswer": "Przypomnienia o podmianie wody, nawożeniu i zadaniach z dziennika są planowane lokalnie na urządzeniu — wystarczy zgoda systemu na powiadomienia. Harmonogram podmian i nawożenia ustawisz osobno dla każdego zbiornika. W Ustawieniach powiadomień znajdziesz też osobny przełącznik „Przypomnienie po dłuższej przerwie” — możesz go w każdej chwili wyłączyć."
   ,"faqTransferTitle": "Jak przenieść dane na nowe urządzenie?"
   ,"faqTransferAnswer": "Zaloguj się na nowym urządzeniu tym samym kontem. Dane zapisane w chmurze zostaną zsynchronizowane po chwili."
-  ,"faqSubscriptionTitle": "Jak anulować lub zmienić plan PRO?"
-  ,"faqSubscriptionAnswer": "Subskrypcją zarządza się w ustawieniach Google Play lub App Store, zależnie od miejsca zakupu. Zmiany planu nie usuwają danych akwarium."
-  ,"faqMultipleAquariumsTitle": "Czy mogę zarządzać kilkoma akwariami?"
-  ,"faqMultipleAquariumsAnswer": "Tak. Przełączaj aktywne akwarium z poziomu zarządzania akwariami. Plan PRO nie ogranicza liczby zapisanych zbiorników."
+  ,"faqSubscriptionTitle": "Jak zarządzać subskrypcją PRO?"
+  ,"faqSubscriptionAnswer": "Subskrypcję PRO anulujesz lub zmienisz w Google Play (Płatności i subskrypcje → Subskrypcje). Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji."
+  ,"faqMultipleAquariumsTitle": "Ile akwariów mogę prowadzić?"
+  ,"faqMultipleAquariumsAnswer": "Plan Free obejmuje {limit} zbiornik, PRO nie ogranicza ich liczby. Aktywne akwarium przełączasz w zarządzaniu akwariami. Jeśli masz więcej zbiorników niż pozwala plan Free (np. po zakończeniu PRO), wszystkie pozostają dostępne do podglądu, edycji i archiwizacji."
+  ,"@faqMultipleAquariumsAnswer": {"placeholders": {"limit": {"type": "int"}}}
   ,"newTicketTitle": "Nowe zgłoszenie"
   ,"ticketCategory": "Kategoria"
   ,"adminDashboardTitle": "Panel administratora"
@@ -1960,4 +1962,7 @@
   ,"quickSlotProHeadline": "Personalizuj Szybkie akcje z PRO"
   ,"quickSlotSaved": "Zapisano skrót: {label}"
   ,"@quickSlotSaved": {"placeholders": {"label": {"type": "String"}}}
+  ,"faqFertilizerCatalogTitle": "Ile nawozów mogę zapisać w katalogu?"
+  ,"faqFertilizerCatalogAnswer": "W planie Free katalog „Moje nawozy” mieści {limit} aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free."
+  ,"@faqFertilizerCatalogAnswer": {"placeholders": {"limit": {"type": "int"}}}
 }

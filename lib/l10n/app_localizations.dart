@@ -5720,14 +5720,14 @@ abstract class AppLocalizations {
   /// No description provided for @faqAiTitle.
   ///
   /// In pl, this message translates to:
-  /// **'Jak działa skaner AI i weryfikacja parametrów?'**
+  /// **'Co potrafi skaner AI i jakie ma limity?'**
   String get faqAiTitle;
 
   /// No description provided for @faqAiAnswer.
   ///
   /// In pl, this message translates to:
-  /// **'Skaner AI pomaga rozpoznać problem na zdjęciu. Wyniki testów wody aplikacja porównuje z normami temperatury, pH i twardości dla wybranego akwarium.'**
-  String get faqAiAnswer;
+  /// **'Przed wysłaniem zdjęcia wybierasz cel skanu: identyfikację gatunku, diagnostykę problemów (np. niedobory, glony, gubienie liści) albo oba naraz. W planie Free przysługuje {scans} skan na {days} dni, a historia pokazuje pełne karty {entries} najnowszych skanów. Starsze skany nie są blokowane ani usuwane — otworzysz je z listy w historii. PRO znosi limit skanów i dodaje pełną historię z porównaniem w czasie.'**
+  String faqAiAnswer(int scans, int days, int entries);
 
   /// No description provided for @faqNo3Title.
   ///
@@ -5744,13 +5744,13 @@ abstract class AppLocalizations {
   /// No description provided for @faqRemindersTitle.
   ///
   /// In pl, this message translates to:
-  /// **'Jak ustawić przypomnienia o podmianie i filtrze?'**
+  /// **'Jak działają przypomnienia i powiadomienia?'**
   String get faqRemindersTitle;
 
   /// No description provided for @faqRemindersAnswer.
   ///
   /// In pl, this message translates to:
-  /// **'Otwórz Dziennik i przypomnienia, wybierz dodanie zadania, ustaw termin oraz częstotliwość. Powiadomienia wymagają zgody systemu.'**
+  /// **'Przypomnienia o podmianie wody, nawożeniu i zadaniach z dziennika są planowane lokalnie na urządzeniu — wystarczy zgoda systemu na powiadomienia. Harmonogram podmian i nawożenia ustawisz osobno dla każdego zbiornika. W Ustawieniach powiadomień znajdziesz też osobny przełącznik „Przypomnienie po dłuższej przerwie” — możesz go w każdej chwili wyłączyć.'**
   String get faqRemindersAnswer;
 
   /// No description provided for @faqTransferTitle.
@@ -5768,26 +5768,26 @@ abstract class AppLocalizations {
   /// No description provided for @faqSubscriptionTitle.
   ///
   /// In pl, this message translates to:
-  /// **'Jak anulować lub zmienić plan PRO?'**
+  /// **'Jak zarządzać subskrypcją PRO?'**
   String get faqSubscriptionTitle;
 
   /// No description provided for @faqSubscriptionAnswer.
   ///
   /// In pl, this message translates to:
-  /// **'Subskrypcją zarządza się w ustawieniach Google Play lub App Store, zależnie od miejsca zakupu. Zmiany planu nie usuwają danych akwarium.'**
+  /// **'Subskrypcję PRO anulujesz lub zmienisz w Google Play (Płatności i subskrypcje → Subskrypcje). Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.'**
   String get faqSubscriptionAnswer;
 
   /// No description provided for @faqMultipleAquariumsTitle.
   ///
   /// In pl, this message translates to:
-  /// **'Czy mogę zarządzać kilkoma akwariami?'**
+  /// **'Ile akwariów mogę prowadzić?'**
   String get faqMultipleAquariumsTitle;
 
   /// No description provided for @faqMultipleAquariumsAnswer.
   ///
   /// In pl, this message translates to:
-  /// **'Tak. Przełączaj aktywne akwarium z poziomu zarządzania akwariami. Plan PRO nie ogranicza liczby zapisanych zbiorników.'**
-  String get faqMultipleAquariumsAnswer;
+  /// **'Plan Free obejmuje {limit} zbiornik, PRO nie ogranicza ich liczby. Aktywne akwarium przełączasz w zarządzaniu akwariami. Jeśli masz więcej zbiorników niż pozwala plan Free (np. po zakończeniu PRO), wszystkie pozostają dostępne do podglądu, edycji i archiwizacji.'**
+  String faqMultipleAquariumsAnswer(int limit);
 
   /// No description provided for @newTicketTitle.
   ///
@@ -10764,6 +10764,18 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zapisano skrót: {label}'**
   String quickSlotSaved(String label);
+
+  /// No description provided for @faqFertilizerCatalogTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ile nawozów mogę zapisać w katalogu?'**
+  String get faqFertilizerCatalogTitle;
+
+  /// No description provided for @faqFertilizerCatalogAnswer.
+  ///
+  /// In pl, this message translates to:
+  /// **'W planie Free katalog „Moje nawozy” mieści {limit} aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free.'**
+  String faqFertilizerCatalogAnswer(int limit);
 }
 
 class _AppLocalizationsDelegate
