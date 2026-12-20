@@ -8,6 +8,7 @@ import '../services/firestore_service.dart';
 import '../utils/localized_labels.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
+import '../services/review_prompt_service.dart';
 
 class FirestoreAquariumsSection extends StatefulWidget {
   const FirestoreAquariumsSection({super.key});
@@ -283,7 +284,8 @@ class _AquariumFormDialog extends StatefulWidget {
   State<_AquariumFormDialog> createState() => _AquariumFormDialogState();
 }
 
-class _AquariumFormDialogState extends State<_AquariumFormDialog> {
+class _AquariumFormDialogState extends State<_AquariumFormDialog>
+    with ReviewPromptFormGuard {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _capacityController;

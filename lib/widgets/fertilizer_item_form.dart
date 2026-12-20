@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/fertilizer_item.dart';
 import '../services/fertilizer_catalog_service.dart';
 import '../utils/app_snackbar.dart';
+import '../services/review_prompt_service.dart';
 
 String fertilizerCategoryLabel(AppLocalizations l10n, FertilizerCategory category) =>
     switch (category) {
@@ -27,7 +28,8 @@ class FertilizerItemForm extends StatefulWidget {
   State<FertilizerItemForm> createState() => _FertilizerItemFormState();
 }
 
-class _FertilizerItemFormState extends State<FertilizerItemForm> {
+class _FertilizerItemFormState extends State<FertilizerItemForm>
+    with ReviewPromptFormGuard {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.item.name);
   late final _unit = TextEditingController(text: widget.item.unit);

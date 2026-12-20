@@ -10,6 +10,7 @@ import '../services/tank_care_schedule_service.dart';
 import '../utils/app_snackbar.dart';
 import 'pro_paywall_dialog.dart';
 import '../models/paywall_telemetry_models.dart';
+import '../services/review_prompt_service.dart';
 
 /// Validates the water change interval field (1–30 days).
 String? validateCareInterval(String? value, AppLocalizations l10n) {
@@ -82,7 +83,8 @@ class TankCareScheduleForm extends StatefulWidget {
   State<TankCareScheduleForm> createState() => _TankCareScheduleFormState();
 }
 
-class _TankCareScheduleFormState extends State<TankCareScheduleForm> {
+class _TankCareScheduleFormState extends State<TankCareScheduleForm>
+    with ReviewPromptFormGuard {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _interval;
   late bool _noSchedule;

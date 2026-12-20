@@ -6044,4 +6044,22 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get adminPaywallSourceOther => 'Inne';
+
+  @override
+  String get reviewRateAppTitle => 'Oceń aplikację';
+
+  @override
+  String get reviewRateAppSubtitle =>
+      'Podziel się szczerą opinią w sklepie — każda pomaga nam ulepszać aplikację';
+
+  @override
+  String get reviewPromptsToggleTitle => 'Prośby o opinię';
+
+  @override
+  String get reviewPromptsToggleSubtitle =>
+      'Rzadko, po udanej akcji (najwyżej raz na 90 dni). Wyłącz, aby nie pytać ponownie.';
+
+  @override
+  String get reviewStoreOpenFailed =>
+      'Nie udało się otworzyć sklepu. Spróbuj ponownie później.';
 }

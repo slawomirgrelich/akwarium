@@ -10,6 +10,7 @@ import '../models/tank_care_schedule.dart';
 import '../services/care_reminder_sync.dart';
 import '../services/care_schedule_engine.dart';
 import '../services/fertilizer_schedule_engine.dart';
+import '../services/review_prompt_service.dart';
 import '../services/tank_care_schedule_service.dart';
 import '../services/tank_fertilizer_schedule_service.dart';
 import '../services/water_change_simulator_service.dart';
@@ -344,6 +345,7 @@ class _WaterChangeSimulatorScreenState
       );
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     final savedAt = _now();
     try {
@@ -365,7 +367,9 @@ class _WaterChangeSimulatorScreenState
       );
       CareReminderCoordinator.instance.requestSync();
       unawaited(_showOutcome(aquarium.id, savedAt));
+      unawaited(ReviewPromptService.instance.recordPositiveAction());
     } on Object catch (error) {
+      ReviewPromptService.instance.markCriticalFailure();
       if (mounted) {
         context.showAppSnackBar(
           SnackBar(content: Text(l10n.waterChangeSaveFailed('$error'))),

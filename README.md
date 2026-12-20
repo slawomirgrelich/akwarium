@@ -247,6 +247,15 @@ Lekkie liczniki otwarć i kliknięć paywalla PRO, bez zewnętrznego SDK anality
 - Reguły: agregaty czyta tylko admin. Zalogowani klienci mogą jedynie zwiększać liczniki o 0–1 na zapis, ze znanymi kluczami źródeł; usuwanie jest zablokowane.
 - Panel admina → Przegląd: karta z otwarciami, kliknięciami i CTR per źródło (7/30 dni), z bezpiecznym stanem pustym i błędu.
 
+## Prośba o opinię
+
+- Automatycznie wyświetlana jest wyłącznie natywna karta oceny sklepu (`in_app_review`) — bez własnego pytania „czy podoba Ci się aplikacja?”, bez sugerowania liczby gwiazdek i bez filtrowania negatywnych ocen.
+- Wyzwalacze po realnym sukcesie: zapis testu wody, wpisu w dzienniku, podmiany w symulatorze, raport PDF, udany (nie-demo) skan AI.
+- Reguły (`ReviewPromptPolicy`): min. 5 udanych akcji od ostatniej prośby, 3 dni od pierwszego uruchomienia, twardy cooldown 90 dni, maks. 3 prośby łącznie; karta pojawia się po 2 s i tylko gdy warunki nadal są spełnione.
+- Nigdy w trakcie: błędu krytycznego w sesji, po wyświetleniu paywalla / limitu Free w sesji, przy otwartym formularzu (`ReviewPromptFormGuard`), podczas pisania lub gdy aplikacja jest w tle.
+- Profil: „Oceń aplikację” (strona sklepu, fallback do URL Google Play) oraz przełącznik „Prośby o opinię” (wyłączenie = „Nie pytaj ponownie”).
+- Stan: `SharedPreferences` (dotychczasowe klucze zachowane) + opcjonalnie `users/{uid}.reviewPrompt` (`attempts`, `optedOut`, `lastRequestAt`, `ratedAt`); scalanie wybiera bardziej restrykcyjną wartość.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

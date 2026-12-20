@@ -74,6 +74,7 @@ import 'services/tank_care_schedule_service.dart';
 import 'theme/app_theme.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'widgets/review_settings_section.dart';
 import 'models/paywall_telemetry_models.dart';
 import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
@@ -2675,6 +2676,8 @@ class ProfilePage extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
               ),
             ),
+            const SizedBox(height: 10),
+            const ReviewSettingsSection(),
             const SizedBox(height: 24),
             _SectionHeader(title: l10n.activeAquariumSection),
             const SizedBox(height: 12),

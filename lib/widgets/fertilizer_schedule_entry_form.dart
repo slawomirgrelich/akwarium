@@ -5,6 +5,7 @@ import '../models/fertilizer_item.dart';
 import '../models/tank_fertilizer_schedule.dart';
 import '../utils/app_snackbar.dart';
 import 'fertilizer_schedule_style.dart';
+import '../services/review_prompt_service.dart';
 
 const maxScheduleDose = 10000.0;
 
@@ -47,7 +48,8 @@ class FertilizerScheduleEntryForm extends StatefulWidget {
 }
 
 class _FertilizerScheduleEntryFormState
-    extends State<FertilizerScheduleEntryForm> {
+    extends State<FertilizerScheduleEntryForm>
+    with ReviewPromptFormGuard {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(
     text: widget.entry.fertilizerNameSnapshot,

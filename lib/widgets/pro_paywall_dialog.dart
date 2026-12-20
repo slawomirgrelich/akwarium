@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../services/paywall_telemetry.dart';
+import '../services/review_prompt_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
 import 'plan_comparison_table.dart';
@@ -152,6 +153,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   void initState() {
     super.initState();
     if (widget.trackView) PaywallTelemetry.instance.recordView(widget.source);
+    ReviewPromptService.instance.markPaywallShown();
     if (widget.store == null && !_storePlatformSupported) {
       _loadingProducts = false;
       _purchaseMessage = _PurchaseMessage.storeUnavailable;

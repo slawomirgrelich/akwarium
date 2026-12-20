@@ -68,6 +68,25 @@ service cloud.firestore {
               && data.paywallStats.clicksCount >= 0)));
     }
 
+    // In-app review prompt state (cooldown / "don't ask again" sync).
+    function validReviewPrompt(data) {
+      return !('reviewPrompt' in data)
+        || (data.reviewPrompt is map
+          && data.reviewPrompt.keys().hasOnly([
+            'attempts', 'optedOut', 'lastRequestAt', 'ratedAt'
+          ])
+          && (!('attempts' in data.reviewPrompt)
+            || (data.reviewPrompt.attempts is int
+              && data.reviewPrompt.attempts >= 0
+              && data.reviewPrompt.attempts <= 20))
+          && (!('optedOut' in data.reviewPrompt)
+            || data.reviewPrompt.optedOut is bool)
+          && (!('lastRequestAt' in data.reviewPrompt)
+            || data.reviewPrompt.lastRequestAt is timestamp)
+          && (!('ratedAt' in data.reviewPrompt)
+            || data.reviewPrompt.ratedAt is timestamp));
+    }
+
     // Daily counters may only grow by 0 or 1 per write.
     function paywallCounterStep(field) {
       return request.resource.data.get(field, 0) is int
@@ -101,7 +120,8 @@ service cloud.firestore {
             .hasOnly([
               'displayName', 'photoUrl', 'locale', 'lastActiveAt',
               'blockedUserIds', 'activeDaysCount', 'lastActiveDay',
-              'appVersion', 'platform', 'tanksCount', 'paywallStats'
+              'appVersion', 'platform', 'tanksCount', 'paywallStats',
+              'reviewPrompt'
             ])
           && (!('activeDaysCount' in request.resource.data)
             || (request.resource.data.activeDaysCount is int
@@ -110,6 +130,7 @@ service cloud.firestore {
                 <= resource.data.get('activeDaysCount', 2) + 1))
           && validActivityMeta(request.resource.data)
           && validPaywallStats(request.resource.data)
+          && validReviewPrompt(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(entitlementFields())
           && (!('lastActiveAt' in request.resource.data)

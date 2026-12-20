@@ -856,7 +856,8 @@ class _EquipmentFormDialog extends StatefulWidget {
   State<_EquipmentFormDialog> createState() => _EquipmentFormDialogState();
 }
 
-class _EquipmentFormDialogState extends State<_EquipmentFormDialog> {
+class _EquipmentFormDialogState extends State<_EquipmentFormDialog>
+    with ReviewPromptFormGuard {
   final _formKey = GlobalKey<FormState>();
   late final _lightingModel = TextEditingController(
     text: widget.initial?.lightingModel ?? '',

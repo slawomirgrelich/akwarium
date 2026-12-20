@@ -6010,4 +6010,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPaywallSourceOther => 'Other';
+
+  @override
+  String get reviewRateAppTitle => 'Rate the app';
+
+  @override
+  String get reviewRateAppSubtitle =>
+      'Share your honest feedback in the store — every review helps us improve';
+
+  @override
+  String get reviewPromptsToggleTitle => 'Review requests';
+
+  @override
+  String get reviewPromptsToggleSubtitle =>
+      'Rarely, after a successful action (at most once every 90 days). Turn off to never be asked again.';
+
+  @override
+  String get reviewStoreOpenFailed =>
+      'Could not open the store. Please try again later.';
 }

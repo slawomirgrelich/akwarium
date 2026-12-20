@@ -22,6 +22,7 @@ import '../widgets/experience_mode_banner.dart';
 import '../widgets/measurement_date_time_field.dart';
 import '../widgets/report_range_selector.dart';
 import '../models/water_parameter_config.dart';
+import '../services/review_prompt_service.dart';
 
 typedef WaterChartShareHandler = Future<void> Function({
   required GlobalKey boundaryKey,
@@ -1537,7 +1538,8 @@ class FirestoreWaterParametersFormScreen extends StatefulWidget {
 }
 
 class _FirestoreWaterParametersFormScreenState
-    extends State<FirestoreWaterParametersFormScreen> {
+    extends State<FirestoreWaterParametersFormScreen>
+    with ReviewPromptFormGuard {
   static const _beginnerParameterKeys = {
     'pH',
     'NO3',

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../services/paywall_telemetry.dart';
+import '../services/review_prompt_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
 import '../widgets/plan_comparison_table.dart';
@@ -31,6 +32,7 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
   void initState() {
     super.initState();
     PaywallTelemetry.instance.recordView(widget.source);
+    ReviewPromptService.instance.markPaywallShown();
   }
 
   @override

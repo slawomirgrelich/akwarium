@@ -1933,4 +1933,9 @@
   ,"adminPaywallSourceWaterChangeSchedule": "Water change schedule"
   ,"adminPaywallSourceProfileBanner": "Profile / PRO banner"
   ,"adminPaywallSourceOther": "Other"
+  ,"reviewRateAppTitle": "Rate the app"
+  ,"reviewRateAppSubtitle": "Share your honest feedback in the store — every review helps us improve"
+  ,"reviewPromptsToggleTitle": "Review requests"
+  ,"reviewPromptsToggleSubtitle": "Rarely, after a successful action (at most once every 90 days). Turn off to never be asked again."
+  ,"reviewStoreOpenFailed": "Could not open the store. Please try again later."
 }

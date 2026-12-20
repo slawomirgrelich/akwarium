@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -300,10 +302,8 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     ];
   }
 
-  String? _activeTankId(BuildContext context) => Provider.of<AquariumProvider?>(
-    context,
-    listen: false,
-  )?.activeAquariumId;
+  String? _activeTankId(BuildContext context) =>
+      Provider.of<AquariumProvider?>(context, listen: false)?.activeAquariumId;
 
   @override
   Widget build(BuildContext context) {
@@ -483,7 +483,11 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     );
   }
 
-  Widget _buildHistory(BuildContext context, AppLocalizations l10n, bool isPro) {
+  Widget _buildHistory(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool isPro,
+  ) {
     if (_history == null) {
       return _HistoryFrame(
         child: Text(
@@ -506,15 +510,18 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       tankFilter: _tankFilter,
       onTankFilterChanged: (tankId) => setState(() => _tankFilter = tankId),
       onOpen: (record) => _openRecord(l10n, record),
-      onCompare: (records) => isPro
-          ? _openComparison(l10n, records)
-          : _openPaywall(l10n),
+      onCompare: (records) =>
+          isPro ? _openComparison(l10n, records) : _openPaywall(l10n),
     );
   }
 
   Future<void> _openPaywall(AppLocalizations l10n) async {
     try {
-      await ProPaywallDialog.show(context, source: PaywallSource.aiScanner, headline: l10n.plantScanProBenefits);
+      await ProPaywallDialog.show(
+        context,
+        source: PaywallSource.aiScanner,
+        headline: l10n.plantScanProBenefits,
+      );
     } on Object catch (error) {
       if (kDebugMode) debugPrint('Paywall failed: ${error.runtimeType}');
     }
@@ -612,12 +619,18 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         }
       });
       await _saveToHistory(outcome.result, image, now);
+      if (!outcome.result.isMock) {
+        unawaited(ReviewPromptService.instance.recordPositiveAction());
+      }
     } on AiDiagnosisException catch (error) {
       if (error.failure == AiDiagnosisFailure.unavailable ||
           error.failure == AiDiagnosisFailure.requestFailed ||
           error.failure == AiDiagnosisFailure.network ||
           error.failure == AiDiagnosisFailure.backendConfiguration) {
         ReviewPromptService.instance.markCriticalFailure();
+      }
+      if (error.failure == AiDiagnosisFailure.freeLimitReached) {
+        ReviewPromptService.instance.markPaywallShown();
       }
       if (!mounted) return;
       setState(() {
@@ -650,8 +663,8 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     final history = _history;
     if (history == null) return;
     try {
-      final thumbnail = await (widget.thumbnailBuilder ??
-          buildPlantScanThumbnail)(image);
+      final thumbnail =
+          await (widget.thumbnailBuilder ?? buildPlantScanThumbnail)(image);
       final saved = await history.add(
         PlantScanRecord(
           id: '',
@@ -848,7 +861,10 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     );
   }
 
-  Future<void> _openRecord(AppLocalizations l10n, PlantScanRecord record) async {
+  Future<void> _openRecord(
+    AppLocalizations l10n,
+    PlantScanRecord record,
+  ) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1083,7 +1099,9 @@ class _QuotaBanner extends StatelessWidget {
             if (renewsAt != null) ...[
               const SizedBox(height: 4),
               Text(
-                l10n.plantScanQuotaRenews(formatPlantScanDate(renewsAt, locale)),
+                l10n.plantScanQuotaRenews(
+                  formatPlantScanDate(renewsAt, locale),
+                ),
               ),
             ],
             const SizedBox(height: 8),
@@ -1723,9 +1741,8 @@ class _HistoryFrame extends StatelessWidget {
       children: [
         Text(
           l10n.plantScanHistoryTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         child,

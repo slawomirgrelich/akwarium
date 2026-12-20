@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/services/app_update_service.dart';
+import 'package:akwarium/models/review_prompt_models.dart';
 import 'package:akwarium/services/review_prompt_service.dart';
 
 void main() {
@@ -567,72 +568,75 @@ void main() {
   });
 
   group('ReviewPromptService', () {
+    ReviewPromptDecision decide({
+      required int actions,
+      required DateTime firstUseAt,
+      required DateTime now,
+      DateTime? lastRequestAt,
+      bool criticalFailure = false,
+    }) => ReviewPromptPolicy.evaluate(
+      ReviewPromptState(
+        firstUseAt: firstUseAt,
+        positiveActions: actions,
+        lastRequestAt: lastRequestAt,
+        attempts: lastRequestAt == null ? 0 : 1,
+      ),
+      now: now,
+      blockers: {if (criticalFailure) ReviewPromptBlocker.criticalFailure},
+    );
+
     test('requires five actions and three days since first use', () {
       final now = DateTime(2026, 1, 10);
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 4,
+        decide(
+          actions: 4,
           firstUseAt: now.subtract(const Duration(days: 10)),
           now: now,
-          lastRequestAt: null,
-          criticalFailure: false,
         ),
-        isFalse,
+        ReviewPromptDecision.tooFewActions,
       );
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 5,
+        decide(
+          actions: 5,
           firstUseAt: now.subtract(const Duration(days: 2, hours: 23)),
           now: now,
-          lastRequestAt: null,
-          criticalFailure: false,
         ),
-        isFalse,
+        ReviewPromptDecision.tooEarly,
       );
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 5,
+        decide(
+          actions: 5,
           firstUseAt: now.subtract(const Duration(days: 3)),
           now: now,
-          lastRequestAt: null,
-          criticalFailure: false,
         ),
-        isTrue,
+        ReviewPromptDecision.eligible,
       );
     });
 
     test('cooldown and critical session failure prevent prompting', () {
-      final now = DateTime(2026, 3, 20);
-      final old = now.subtract(const Duration(days: 90));
+      final now = DateTime(2026, 6, 20);
+      final old = now.subtract(const Duration(days: 200));
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 8,
+        decide(
+          actions: 8,
           firstUseAt: old,
           now: now,
-          lastRequestAt: now.subtract(const Duration(days: 59, hours: 23)),
-          criticalFailure: false,
+          lastRequestAt: now.subtract(const Duration(days: 89, hours: 23)),
         ),
-        isFalse,
+        ReviewPromptDecision.coolingDown,
       );
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 8,
+        decide(
+          actions: 8,
           firstUseAt: old,
           now: now,
-          lastRequestAt: now.subtract(const Duration(days: 60)),
-          criticalFailure: false,
+          lastRequestAt: now.subtract(const Duration(days: 90)),
         ),
-        isTrue,
+        ReviewPromptDecision.eligible,
       );
       expect(
-        ReviewPromptService.shouldRequestReview(
-          positiveActions: 8,
-          firstUseAt: old,
-          now: now,
-          lastRequestAt: null,
-          criticalFailure: true,
-        ),
-        isFalse,
+        decide(actions: 8, firstUseAt: old, now: now, criticalFailure: true),
+        ReviewPromptDecision.blocked,
       );
     });
 
@@ -653,12 +657,20 @@ void main() {
           now: () => now,
           isAvailable: () async => true,
           requestReview: () async => requests++,
+          profileStore: _NoProfileStore(),
+          promptDelay: Duration.zero,
+          wait: (_) async {},
+          isForeground: () => true,
+          isTextInputFocused: () => false,
         );
 
-        await service.recordPositiveAction();
-
+        expect(
+          await service.recordPositiveAction(),
+          ReviewPromptDecision.eligible,
+        );
         expect(requests, 1);
-        expect(preferences.getInt(ReviewPromptService.actionCountKey), 5);
+        expect(preferences.getInt(ReviewPromptService.actionCountKey), 0);
+        expect(preferences.getInt(ReviewPromptService.attemptsKey), 1);
         expect(
           preferences.containsKey(ReviewPromptService.lastRequestKey),
           isTrue,
@@ -680,12 +692,25 @@ void main() {
         now: () => now,
         isAvailable: () async => throw StateError('no store'),
         requestReview: () async => throw StateError('not available'),
+        profileStore: _NoProfileStore(),
+        promptDelay: Duration.zero,
+        wait: (_) async {},
+        isForeground: () => true,
+        isTextInputFocused: () => false,
       );
 
       await expectLater(service.recordPositiveAction(), completes);
       expect(preferences.getInt(ReviewPromptService.actionCountKey), 5);
     });
   });
+}
+
+class _NoProfileStore implements ReviewPromptProfileStore {
+  @override
+  Future<ReviewPromptState?> load() async => null;
+
+  @override
+  Future<void> save(ReviewPromptState state) async {}
 }
 
 AppUpdateInfo _availableUpdate({

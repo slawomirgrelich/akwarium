@@ -1933,4 +1933,9 @@
   ,"adminPaywallSourceWaterChangeSchedule": "Harmonogram podmian"
   ,"adminPaywallSourceProfileBanner": "Profil / baner PRO"
   ,"adminPaywallSourceOther": "Inne"
+  ,"reviewRateAppTitle": "Oceń aplikację"
+  ,"reviewRateAppSubtitle": "Podziel się szczerą opinią w sklepie — każda pomaga nam ulepszać aplikację"
+  ,"reviewPromptsToggleTitle": "Prośby o opinię"
+  ,"reviewPromptsToggleSubtitle": "Rzadko, po udanej akcji (najwyżej raz na 90 dni). Wyłącz, aby nie pytać ponownie."
+  ,"reviewStoreOpenFailed": "Nie udało się otworzyć sklepu. Spróbuj ponownie później."
 }

@@ -2302,7 +2302,8 @@ class _AdditionalPreparationField extends StatelessWidget {
   }
 }
 
-class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog> {
+class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog>
+    with ReviewPromptFormGuard {
   final _title = TextEditingController();
   final _notes = TextEditingController();
   final _percentage = TextEditingController();
@@ -2782,7 +2783,8 @@ class _ReminderFormDialog extends StatefulWidget {
   State<_ReminderFormDialog> createState() => _ReminderFormDialogState();
 }
 
-class _ReminderFormDialogState extends State<_ReminderFormDialog> {
+class _ReminderFormDialogState extends State<_ReminderFormDialog>
+    with ReviewPromptFormGuard {
   final _customTitle = TextEditingController();
   final _interval = TextEditingController(text: '7');
   DateTime _nextDueDate = DateTime.now().add(const Duration(days: 1));

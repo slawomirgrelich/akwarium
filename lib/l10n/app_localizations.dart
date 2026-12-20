@@ -10620,6 +10620,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Inne'**
   String get adminPaywallSourceOther;
+
+  /// No description provided for @reviewRateAppTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oceń aplikację'**
+  String get reviewRateAppTitle;
+
+  /// No description provided for @reviewRateAppSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podziel się szczerą opinią w sklepie — każda pomaga nam ulepszać aplikację'**
+  String get reviewRateAppSubtitle;
+
+  /// No description provided for @reviewPromptsToggleTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Prośby o opinię'**
+  String get reviewPromptsToggleTitle;
+
+  /// No description provided for @reviewPromptsToggleSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rzadko, po udanej akcji (najwyżej raz na 90 dni). Wyłącz, aby nie pytać ponownie.'**
+  String get reviewPromptsToggleSubtitle;
+
+  /// No description provided for @reviewStoreOpenFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się otworzyć sklepu. Spróbuj ponownie później.'**
+  String get reviewStoreOpenFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -29,7 +29,8 @@ class WaterTestScreen extends StatefulWidget {
   State<WaterTestScreen> createState() => _WaterTestScreenState();
 }
 
-class _WaterTestScreenState extends State<WaterTestScreen> {
+class _WaterTestScreenState extends State<WaterTestScreen>
+    with ReviewPromptFormGuard {
   static const _beginnerParameterKeys = {
     'pH',
     'NO3',
