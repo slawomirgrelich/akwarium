@@ -63,11 +63,20 @@ class _WaterChangeSimulatorScreenState
   String _loadedAquariumId = '';
   bool _saving = false;
   WaterChangeSaveOutcome? _outcome;
+  String? _scheduleRefreshedFor;
 
   TankCareScheduleStore get _careStore =>
       widget.careStore ?? TankCareScheduleStore.instance;
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
+
+  /// Re-reads the saved schedule once per selected tank so the card never
+  /// sticks to defaults cached before sign-in or after an offline start.
+  void _refreshSchedule(String tankId) {
+    if (tankId.isEmpty || _scheduleRefreshedFor == tankId) return;
+    _scheduleRefreshedFor = tankId;
+    unawaited(_careStore.load(tankId, refresh: true));
+  }
 
   TankFertilizerScheduleRepository? _fertilizerRepository() {
     final explicit = widget.fertilizerRepository;
@@ -94,6 +103,7 @@ class _WaterChangeSimulatorScreenState
         const <AquariumProfile>[];
     final selected = _resolveSelected(provider, aquariums);
     _syncAquariumValues(provider, selected);
+    if (selected != null) _refreshSchedule(selected.id);
     final result = simulateWaterChange(
       netVolumeLiters: selected?.volumeNetLiters,
       changePercent: _percent,
@@ -145,6 +155,7 @@ class _WaterChangeSimulatorScreenState
                 ListenableBuilder(
                   listenable: _careStore,
                   builder: (context, _) => _ScheduleCard(
+                    loading: !_careStore.isLoaded(selected.id),
                     schedule: _careStore.peek(selected.id),
                     nextDue: nextWaterChangeDue(
                       _careStore.peek(selected.id),
@@ -152,12 +163,15 @@ class _WaterChangeSimulatorScreenState
                       now: _now(),
                     ),
                     now: _now(),
-                    onEdit: () => showTankCareScheduleEditor(
-                      context,
-                      tankId: selected.id,
-                      tankName: selected.name,
-                      store: _careStore,
-                    ),
+                    onEdit: () async {
+                      await showTankCareScheduleEditor(
+                        context,
+                        tankId: selected.id,
+                        tankName: selected.name,
+                        store: _careStore,
+                      );
+                      if (mounted) setState(() {});
+                    },
                   ),
                 ),
               ],
@@ -444,8 +458,10 @@ class _ScheduleCard extends StatelessWidget {
     required this.nextDue,
     required this.now,
     required this.onEdit,
+    this.loading = false,
   });
 
+  final bool loading;
   final TankCareSchedule schedule;
   final DateTime? nextDue;
   final DateTime now;
@@ -457,7 +473,9 @@ class _ScheduleCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final next = nextDue;
     final lines = <String>[
-      if (!schedule.isConfigured)
+      if (loading)
+        ...<String>[]
+      else if (!schedule.isConfigured)
         l10n.careDefaultSchedule
       else if (!schedule.waterChangeEnabled)
         l10n.careNoScheduleHint
@@ -489,6 +507,12 @@ class _ScheduleCard extends StatelessWidget {
                       : l10n.careScheduleTitle,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
+                if (loading)
+                  const Padding(
+                    key: Key('waterChangeScheduleLoading'),
+                    padding: EdgeInsets.only(top: 8, right: 12),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
                 for (final line in lines)
                   Text(
                     line,

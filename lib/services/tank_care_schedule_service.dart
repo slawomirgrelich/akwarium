@@ -93,6 +93,9 @@ class TankCareScheduleStore extends ChangeNotifier {
     return userId == null ? null : FirestoreCareScheduleRemote(userId: userId);
   }
 
+  /// Whether a schedule for [tankId] has been resolved in this session.
+  bool isLoaded(String tankId) => _schedules.containsKey(tankId);
+
   /// Cached schedule or defaults; triggers a background load when unknown.
   TankCareSchedule peek(String tankId) {
     final cached = _schedules[tankId];

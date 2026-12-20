@@ -293,24 +293,31 @@ class _CommunityPostCard extends StatelessWidget {
                 runSpacing: 8,
                 children: CommunityReaction.values.map((reaction) {
                   final active = selected == reaction;
-                  return ActionChip(
-                    avatar: Icon(
-                      switch (reaction) {
-                        CommunityReaction.heart => Icons.favorite_outline,
-                        CommunityReaction.plant => Icons.eco_outlined,
-                        CommunityReaction.fish => Icons.set_meal_outlined,
-                      },
-                      color: active
-                          ? Theme.of(context).colorScheme.primary
+                  final primary = Theme.of(context).colorScheme.primary;
+                  // Excluded from focus so returning to this route does not
+                  // restore a focus ring on the last tapped chip; the user's
+                  // own reaction is shown by a filled icon and tint instead
+                  // of a persistent border.
+                  return ExcludeFocus(
+                    child: ActionChip(
+                      key: Key('communityReaction-${reaction.name}'),
+                      avatar: Icon(
+                        switch (reaction) {
+                          CommunityReaction.heart =>
+                            active ? Icons.favorite : Icons.favorite_outline,
+                          CommunityReaction.plant =>
+                            active ? Icons.eco : Icons.eco_outlined,
+                          CommunityReaction.fish =>
+                            active ? Icons.set_meal : Icons.set_meal_outlined,
+                        },
+                        color: active ? primary : null,
+                      ),
+                      label: Text('${post.reactions[reaction] ?? 0}'),
+                      backgroundColor: active
+                          ? primary.withValues(alpha: 0.14)
                           : null,
+                      onPressed: () => service.react(post.id, reaction),
                     ),
-                    label: Text('${post.reactions[reaction] ?? 0}'),
-                    side: active
-                        ? BorderSide(
-                            color: Theme.of(context).colorScheme.primary,
-                          )
-                        : null,
-                    onPressed: () => service.react(post.id, reaction),
                   );
                 }).toList(),
               ),

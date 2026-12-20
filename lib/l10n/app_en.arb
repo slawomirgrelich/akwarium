@@ -1965,4 +1965,5 @@
   ,"appVersionLabel": "Version"
   ,"appBuildNumberLabel": "Build number"
   ,"appPackageNameLabel": "Package ID"
+  ,"adminReplyReadUnknown": "No read receipt (older ticket)"
 }

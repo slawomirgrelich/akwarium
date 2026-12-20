@@ -131,6 +131,11 @@ class TicketReplyStatus {
 
   bool get isDirty => state == TicketReplyState.unsavedChanges;
   bool get isRead => readAt != null;
+
+  /// Legacy tickets (no `repliedAt`) predate read receipts, so a missing
+  /// receipt does not prove the reply is still unread.
+  bool get readUnknown =>
+      state == TicketReplyState.sent && sentAtApproximate && readAt == null;
 }
 
 TicketReplyStatus resolveTicketReplyStatus({

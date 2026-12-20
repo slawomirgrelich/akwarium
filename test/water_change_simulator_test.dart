@@ -1,10 +1,23 @@
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_model.dart';
+import 'package:akwarium/models/tank_care_schedule.dart';
 import 'package:akwarium/screens/water_change_simulator_screen.dart';
+import 'package:akwarium/services/tank_care_schedule_service.dart';
 import 'package:akwarium/services/water_change_simulator_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+class _MemoryCareCache implements TankCareScheduleCache {
+  final data = <String, Map<String, dynamic>>{};
+
+  @override
+  Future<Map<String, dynamic>?> read(String tankId) async => data[tankId];
+
+  @override
+  Future<void> write(String tankId, Map<String, dynamic> json) async =>
+      data[tankId] = json;
+}
 
 void main() {
   test('calculates liters and concentration after a partial change', () {
@@ -143,6 +156,55 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('schedule card re-reads the saved schedule instead of defaults', (
+    tester,
+  ) async {
+    final cache = _MemoryCareCache();
+    final store = TankCareScheduleStore(cache: cache, remote: () => null);
+    // Defaults cached earlier in the session (e.g. before sign-in).
+    await store.load('tank-1');
+    expect(store.peek('tank-1').isConfigured, isFalse);
+    cache.data['tank-1'] = TankCareSchedule(
+      tankId: 'tank-1',
+      intervalDays: 10,
+      updatedAt: DateTime(2026, 3, 1),
+    ).toJson();
+
+    final provider = AquariumProvider(
+      aquariums: [
+        AquariumProfile(
+          id: 'tank-1',
+          name: 'Akwarium testowe',
+          volumeNetLiters: 120,
+          setupDate: DateTime(2026, 1, 1),
+          type: TankType.planted,
+        ),
+      ],
+      activeAquariumId: 'tank-1',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(
+          locale: const Locale('pl'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: WaterChangeSimulatorScreen(careStore: store),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('pl'));
+    expect(find.text(l10n.careDefaultSchedule), findsNothing);
+    expect(find.text(l10n.careIntervalDays(10)), findsOneWidget);
+
+    await store.save(store.peek('tank-1').copyWith(waterChangeEnabled: false));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.careNoSchedule), findsOneWidget);
+    expect(find.text(l10n.careNoScheduleHint), findsOneWidget);
   });
 
   testWidgets('shows a safe empty state without an aquarium provider', (

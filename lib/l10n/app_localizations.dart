@@ -10812,6 +10812,12 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Identyfikator pakietu'**
   String get appPackageNameLabel;
+
+  /// No description provided for @adminReplyReadUnknown.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak potwierdzenia odczytu (starsze zgłoszenie)'**
+  String get adminReplyReadUnknown;
 }
 
 class _AppLocalizationsDelegate

@@ -123,6 +123,7 @@ class TicketModel {
     DateTime? repliedAt,
     bool clearRepliedAt = false,
     DateTime? responseReadAt,
+    bool clearResponseReadAt = false,
   }) {
     return TicketModel(
       ticketId: ticketId,
@@ -139,7 +140,9 @@ class TicketModel {
       adminResponse: adminResponse ?? this.adminResponse,
       imageUrl: imageUrl,
       repliedAt: clearRepliedAt ? null : (repliedAt ?? this.repliedAt),
-      responseReadAt: responseReadAt ?? this.responseReadAt,
+      responseReadAt: clearResponseReadAt
+          ? null
+          : (responseReadAt ?? this.responseReadAt),
     );
   }
 

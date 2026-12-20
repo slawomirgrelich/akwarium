@@ -6164,4 +6164,8 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get appPackageNameLabel => 'Identyfikator pakietu';
+
+  @override
+  String get adminReplyReadUnknown =>
+      'Brak potwierdzenia odczytu (starsze zgłoszenie)';
 }

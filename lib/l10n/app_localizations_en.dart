@@ -6129,4 +6129,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appPackageNameLabel => 'Package ID';
+
+  @override
+  String get adminReplyReadUnknown => 'No read receipt (older ticket)';
 }

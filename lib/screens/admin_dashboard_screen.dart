@@ -906,7 +906,13 @@ class _AdminOverviewTabState extends State<_AdminOverviewTab> {
                 ? 3
                 : 2;
             return ListView(
-              padding: const EdgeInsets.all(16),
+              key: const Key('adminStatsList'),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                32 + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 GridView.count(
                   shrinkWrap: true,
@@ -1439,9 +1445,16 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
         (remote.adminResponse ?? '').trim() ==
         (_ticket.adminResponse ?? '').trim();
     // Pending local writes report server timestamps as null; keep the
-    // optimistic send date until the server value arrives.
-    final merged = remote.repliedAt == null && sameReply
-        ? remote.copyWith(repliedAt: _ticket.repliedAt)
+    // optimistic send date (and the cleared read receipt of a new reply)
+    // until the server value arrives.
+    final pendingReply =
+        remote.repliedAt == null && sameReply && _ticket.repliedAt != null;
+    final merged = pendingReply
+        ? remote.copyWith(
+            repliedAt: _ticket.repliedAt,
+            responseReadAt: _ticket.responseReadAt,
+            clearResponseReadAt: _ticket.responseReadAt == null,
+          )
         : remote;
     setState(() {
       _ticket = merged;
@@ -1479,6 +1492,9 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           updatedAt: now,
           repliedAt: replyChanged ? now : null,
           clearRepliedAt: response.isEmpty,
+          // A new or removed reply has not been read yet; a status-only
+          // change keeps the existing receipt.
+          clearResponseReadAt: replyChanged || response.isEmpty,
         );
       });
       context.showAppSnackBar(SnackBar(content: Text(l10n.adminTicketSaved)));
@@ -1690,9 +1706,16 @@ class _TicketReplyStatusBanner extends StatelessWidget {
                         ),
                       ],
                     )
+                  else if (status.readUnknown)
+                    Text(
+                      l10n.adminReplyReadUnknown,
+                      key: const Key('adminTicketReadUnknown'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
                   else
                     Text(
                       l10n.adminReplyUnread,
+                      key: const Key('adminTicketUnread'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                 ],
@@ -1990,37 +2013,55 @@ class _ActivitySummaryBar extends StatelessWidget {
           summary.unknown,
         ),
     ];
+    Widget tile((UserActivitySegment?, String, int) entry, {bool compact = false}) {
+      final (segment, label, count) = entry;
+      return _SegmentStat(
+        key: Key('adminSegmentFilter-${segment?.name ?? 'all'}'),
+        label: label,
+        count: count,
+        color: segment == null
+            ? Theme.of(context).colorScheme.primary
+            : _segmentColor(segment),
+        selected: selected == segment,
+        compact: compact,
+        onTap: () => onSelected(segment),
+      );
+    }
+
+    // The four headline counters share the width evenly so none of them is
+    // clipped on narrow phones; the remaining segments go to a second row.
+    final primary = entries.take(4).toList();
+    final extra = entries.skip(4).toList();
     return Padding(
       key: const Key('adminActivitySummary'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(12, 0, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (segment, label, count) in entries)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _SegmentStat(
-                        key: Key(
-                          'adminSegmentFilter-${segment?.name ?? 'all'}',
-                        ),
-                        label: label,
-                        count: count,
-                        color: segment == null
-                            ? Theme.of(context).colorScheme.primary
-                            : _segmentColor(segment),
-                        selected: selected == segment,
-                        onTap: () => onSelected(segment),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          Row(
+            children: [
+              for (var i = 0; i < primary.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(child: tile(primary[i], compact: true)),
+              ],
+              _legend(context, l10n),
+            ],
           ),
-          Tooltip(
+          if (extra.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final entry in extra) tile(entry)],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _legend(BuildContext context, AppLocalizations l10n) {
+    return Tooltip(
             message: l10n.adminSegmentLegend(
               kActivityNewUserDays,
               kActivityRegularMinDays,
@@ -2032,10 +2073,7 @@ class _ActivitySummaryBar extends StatelessWidget {
               padding: EdgeInsets.all(6),
               child: Icon(Icons.info_outline, size: 20),
             ),
-          ),
-        ],
-      ),
-    );
+          );
   }
 }
 
@@ -2046,6 +2084,7 @@ class _SegmentStat extends StatelessWidget {
     required this.color,
     required this.selected,
     required this.onTap,
+    this.compact = false,
     super.key,
   });
 
@@ -2053,6 +2092,7 @@ class _SegmentStat extends StatelessWidget {
   final int count;
   final Color color;
   final bool selected;
+  final bool compact;
   final VoidCallback onTap;
 
   @override
@@ -2065,8 +2105,11 @@ class _SegmentStat extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minWidth: 78),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          constraints: BoxConstraints(minWidth: compact ? 0 : 78),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 4 : 12,
+            vertical: 8,
+          ),
           decoration: BoxDecoration(
             color: color.withValues(alpha: selected ? 0.24 : 0.08),
             borderRadius: BorderRadius.circular(12),
@@ -2082,7 +2125,15 @@ class _SegmentStat extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium
                     ?.copyWith(color: color, fontWeight: FontWeight.w800),
               ),
-              Text(label, style: Theme.of(context).textTheme.labelSmall),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
             ],
           ),
         ),

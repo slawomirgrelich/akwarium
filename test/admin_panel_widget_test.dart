@@ -237,13 +237,89 @@ void main() {
       final approxPrefix = _l10n.adminReplySentApprox('').trim();
       expect(_inStatus(approxPrefix), findsOneWidget);
       expect(find.byKey(const Key('adminTicketReadBadge')), findsNothing);
-      expect(_inStatus(_l10n.adminReplyUnread), findsOneWidget);
+      expect(_inStatus(_l10n.adminReplyReadUnknown), findsOneWidget);
+      expect(find.byKey(const Key('adminTicketUnread')), findsNothing);
 
       service.ticketUpdates.add(
         ticket.copyWith(responseReadAt: DateTime(2026, 3, 13, 8)),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('adminTicketReadBadge')), findsOneWidget);
+    });
+
+    testWidgets('status-only save keeps the read receipt', (tester) async {
+      final service = _FakeAdminService();
+      final replied = DateTime(2026, 3, 12, 9);
+      final ticket = _ticket(
+        adminResponse: 'Dziękujemy',
+        repliedAt: replied,
+        responseReadAt: replied.add(const Duration(hours: 2)),
+      );
+      await tester.pumpWidget(
+        _app(AdminTicketDetailScreen(service: service, ticket: ticket)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsOneWidget);
+
+      await tester.tap(find.byType(DropdownButtonFormField<TicketStatus>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_l10n.adminStatusResolved).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('adminTicketSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(service.savedTickets.single['status'], TicketStatus.resolved);
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsOneWidget);
+    });
+
+    testWidgets('a new reply is unread even before the server timestamp', (
+      tester,
+    ) async {
+      final service = _FakeAdminService();
+      final replied = DateTime(2026, 3, 12, 9);
+      // Read receipt far in the future so only clearing it can hide it.
+      final ticket = _ticket(
+        adminResponse: 'Stara odpowiedź',
+        repliedAt: replied,
+        responseReadAt: DateTime(2100),
+      );
+      await tester.pumpWidget(
+        _app(AdminTicketDetailScreen(service: service, ticket: ticket)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('adminTicketReplyField')),
+        'Nowa odpowiedź',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('adminTicketSaveButton')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsNothing);
+      expect(find.byKey(const Key('adminTicketUnread')), findsOneWidget);
+
+      // Pending local write: server timestamps are still null while the old
+      // read receipt is reported back.
+      service.ticketUpdates.add(
+        TicketModel(
+          ticketId: ticket.ticketId,
+          userId: ticket.userId,
+          userEmail: ticket.userEmail,
+          category: ticket.category,
+          subject: ticket.subject,
+          description: ticket.description,
+          status: ticket.status,
+          deviceInfo: ticket.deviceInfo,
+          createdAt: ticket.createdAt,
+          updatedAt: ticket.updatedAt,
+          adminResponse: 'Nowa odpowiedź',
+          responseReadAt: DateTime(2100),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('adminTicketReadBadge')), findsNothing);
+      expect(find.byKey(const Key('adminTicketUnread')), findsOneWidget);
     });
 
     testWidgets('missing user document shows a safe fallback', (tester) async {
@@ -317,6 +393,47 @@ void main() {
       await tester.tap(find.byKey(const Key('adminSegmentFilter-all')));
       await tester.pumpAndSettle();
       expect(find.text('occasionalUser'), findsOneWidget);
+    });
+
+    testWidgets('four headline counters fit a 360dp screen', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: AdminUsersTab(
+              service: _FakeAdminService(
+                users: [_user('a', createdAt: DateTime(2025, 1, 1))],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final labels = {
+        'all': _l10n.adminSummaryAll,
+        'regular': _l10n.adminSummaryRegular,
+        'occasional': _l10n.adminSummaryOccasional,
+        'oneTime': _l10n.adminSummaryOneTime,
+      };
+      for (final MapEntry(key: segment, value: label) in labels.entries) {
+        final tile = tester.getRect(
+          find.byKey(Key('adminSegmentFilter-$segment')),
+        );
+        expect(tile.left, greaterThanOrEqualTo(0));
+        expect(tile.right, lessThanOrEqualTo(360));
+        final text = tester.getRect(
+          find.descendant(
+            of: find.byKey(Key('adminSegmentFilter-$segment')),
+            matching: find.text(label),
+          ),
+        );
+        expect(text.left, greaterThanOrEqualTo(tile.left));
+        expect(text.right, lessThanOrEqualTo(tile.right));
+      }
+      expect(tester.takeException(), isNull);
     });
   });
 
