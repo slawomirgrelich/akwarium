@@ -10680,6 +10680,90 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany.'**
   String get reactivationNotificationBodyGeneric;
+
+  /// No description provided for @quickSlotFertilizingToday.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie dziś'**
+  String get quickSlotFertilizingToday;
+
+  /// No description provided for @quickSlotCalculators.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalkulatory'**
+  String get quickSlotCalculators;
+
+  /// No description provided for @quickSlotFertilizerCatalog.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moje nawozy'**
+  String get quickSlotFertilizerCatalog;
+
+  /// No description provided for @quickSlotPhotoJournal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziennik zdjęć'**
+  String get quickSlotPhotoJournal;
+
+  /// No description provided for @quickSlotReminders.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienia'**
+  String get quickSlotReminders;
+
+  /// No description provided for @quickSlotVacationMode.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tryb urlopowy'**
+  String get quickSlotVacationMode;
+
+  /// No description provided for @quickSlotAquarium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Mój zbiornik'**
+  String get quickSlotAquarium;
+
+  /// No description provided for @quickSlotCustomize.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dostosuj 6. kafelek'**
+  String get quickSlotCustomize;
+
+  /// No description provided for @quickSlotSheetTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szósty kafelek Szybkich akcji'**
+  String get quickSlotSheetTitle;
+
+  /// No description provided for @quickSlotSheetSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz ekran, który ma się otwierać z ostatniego kafelka.'**
+  String get quickSlotSheetSubtitle;
+
+  /// No description provided for @quickSlotFreeHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'W planie Free ostatni kafelek to bezpieczny skrót domyślny. W PRO możesz podmienić go na inny ekran.'**
+  String get quickSlotFreeHint;
+
+  /// No description provided for @quickSlotDefaultBadge.
+  ///
+  /// In pl, this message translates to:
+  /// **'Domyślny'**
+  String get quickSlotDefaultBadge;
+
+  /// No description provided for @quickSlotProHeadline.
+  ///
+  /// In pl, this message translates to:
+  /// **'Personalizuj Szybkie akcje z PRO'**
+  String get quickSlotProHeadline;
+
+  /// No description provided for @quickSlotSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano skrót: {label}'**
+  String quickSlotSaved(String label);
 }
 
 class _AppLocalizationsDelegate

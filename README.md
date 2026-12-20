@@ -264,6 +264,13 @@ Lekkie liczniki otwarć i kliknięć paywalla PRO, bez zewnętrznego SDK anality
 - Bezpieczniki: osobny, bezpłatny przełącznik w Ustawieniach powiadomień (wyłączenie anuluje zaplanowane), wymagany co najmniej jeden aktywny zbiornik, brak planowania w sesji z paywallem lub błędem krytycznym (sygnały `ReviewPromptService`).
 - Stan w `SharedPreferences`: `notifications_reactivation_enabled` (domyślnie włączone), `reactivation_last_open_at`, `reactivation_last_sent_at`, `reactivation_ignored_streak`, `reactivation_pending_v1`; istniejące klucze przypomnień nie są zmieniane.
 
+## Szybkie akcje na pulpicie
+
+- Siatka zawsze ma 6 kafelków (2 kolumny na telefonie, 3 na szerokim ekranie) — bez osieroconego kafelka. Gdy moduł testów wody lub skanera AI jest ukryty, brakujące miejsca uzupełniają istniejące skróty (np. przypomnienia, tryb urlopowy, mój zbiornik).
+- 6. kafelek jest konfigurowalny (ikona „Dostosuj” w nagłówku sekcji lub długie przytrzymanie kafelka). Free: bezpieczny skrót domyślny „Nawożenie dziś”; PRO: wybór spośród kalkulatorów, katalogu nawozów, dziennika zdjęć, przypomnień, trybu urlopowego i ekranu zbiornika. Symulator podmiany nie jest opcją, bo ma już stały kafelek „Podmiana”.
+- Wybór zapisywany jest lokalnie w `SharedPreferences` (`dashboard_quick_slot_v1`, stabilne klucze). Brak/nieznana wartość → domyślny skrót; zapisany wybór PRO jest zachowywany po spadku do Free, ale ignorowany do czasu ponownej aktywacji PRO.
+- Logika: `lib/widgets/dashboard_quick_actions.dart`, testy: `test/dashboard_quick_actions_test.dart`.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

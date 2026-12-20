@@ -6084,4 +6084,50 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get reactivationNotificationBodyGeneric =>
       'Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany.';
+
+  @override
+  String get quickSlotFertilizingToday => 'Nawożenie dziś';
+
+  @override
+  String get quickSlotCalculators => 'Kalkulatory';
+
+  @override
+  String get quickSlotFertilizerCatalog => 'Moje nawozy';
+
+  @override
+  String get quickSlotPhotoJournal => 'Dziennik zdjęć';
+
+  @override
+  String get quickSlotReminders => 'Przypomnienia';
+
+  @override
+  String get quickSlotVacationMode => 'Tryb urlopowy';
+
+  @override
+  String get quickSlotAquarium => 'Mój zbiornik';
+
+  @override
+  String get quickSlotCustomize => 'Dostosuj 6. kafelek';
+
+  @override
+  String get quickSlotSheetTitle => 'Szósty kafelek Szybkich akcji';
+
+  @override
+  String get quickSlotSheetSubtitle =>
+      'Wybierz ekran, który ma się otwierać z ostatniego kafelka.';
+
+  @override
+  String get quickSlotFreeHint =>
+      'W planie Free ostatni kafelek to bezpieczny skrót domyślny. W PRO możesz podmienić go na inny ekran.';
+
+  @override
+  String get quickSlotDefaultBadge => 'Domyślny';
+
+  @override
+  String get quickSlotProHeadline => 'Personalizuj Szybkie akcje z PRO';
+
+  @override
+  String quickSlotSaved(String label) {
+    return 'Zapisano skrót: $label';
+  }
 }

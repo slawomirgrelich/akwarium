@@ -1945,4 +1945,19 @@
   ,"reactivationNotificationBodyWaterChange": "Od ostatniej podmiany minęło {days} dni. Sprawdź parametry wody i zaplanuj podmianę."
   ,"@reactivationNotificationBodyWaterChange": {"placeholders": {"days": {"type": "int"}}}
   ,"reactivationNotificationBodyGeneric": "Zajrzyj do zbiornika: sprawdź parametry wody, stan roślin i termin podmiany."
+  ,"quickSlotFertilizingToday": "Nawożenie dziś"
+  ,"quickSlotCalculators": "Kalkulatory"
+  ,"quickSlotFertilizerCatalog": "Moje nawozy"
+  ,"quickSlotPhotoJournal": "Dziennik zdjęć"
+  ,"quickSlotReminders": "Przypomnienia"
+  ,"quickSlotVacationMode": "Tryb urlopowy"
+  ,"quickSlotAquarium": "Mój zbiornik"
+  ,"quickSlotCustomize": "Dostosuj 6. kafelek"
+  ,"quickSlotSheetTitle": "Szósty kafelek Szybkich akcji"
+  ,"quickSlotSheetSubtitle": "Wybierz ekran, który ma się otwierać z ostatniego kafelka."
+  ,"quickSlotFreeHint": "W planie Free ostatni kafelek to bezpieczny skrót domyślny. W PRO możesz podmienić go na inny ekran."
+  ,"quickSlotDefaultBadge": "Domyślny"
+  ,"quickSlotProHeadline": "Personalizuj Szybkie akcje z PRO"
+  ,"quickSlotSaved": "Zapisano skrót: {label}"
+  ,"@quickSlotSaved": {"placeholders": {"label": {"type": "String"}}}
 }

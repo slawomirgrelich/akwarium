@@ -48,6 +48,7 @@ import 'screens/partners_screen.dart';
 import 'screens/plant_scanner_screen.dart';
 import 'screens/pro_benefits_screen.dart';
 import 'screens/reminders_screen.dart';
+import 'screens/tank_photo_journal_screen.dart';
 import 'screens/referral_screen.dart';
 import 'screens/routine_templates_screen.dart';
 import 'screens/water_change_simulator_screen.dart';
@@ -79,6 +80,7 @@ import 'models/paywall_telemetry_models.dart';
 import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
 import 'widgets/care_reminder_host.dart';
+import 'widgets/dashboard_quick_actions.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -833,11 +835,32 @@ class DashboardPage extends StatelessWidget {
             ),
             if (!isArchived) ...[
               const SizedBox(height: 18),
-              _DashboardQuickActions(
+              DashboardQuickActions(
                 showWaterTests: showWaterTests && waterTestsEnabled,
                 showAiScanner: context
                     .watch<ModuleVisibilityController>()
                     .isVisible(AppModule.aiScanner),
+                isPro: context.watch<ProAccessService>().isProUser,
+                availableShortcuts: {
+                  ...DashboardQuickSlotAction.alwaysAvailable,
+                  if (context.watch<ModuleVisibilityController>().isVisible(
+                    AppModule.calculators,
+                  )) ...{
+                    DashboardQuickSlotAction.fertilizingToday,
+                    DashboardQuickSlotAction.calculators,
+                    DashboardQuickSlotAction.fertilizerCatalog,
+                  },
+                },
+                onShortcut: (action) => _openQuickShortcut(
+                  context,
+                  action,
+                  aquariumId: activeAquarium.id,
+                ),
+                onRequestPro: () => ProPaywallDialog.show(
+                  context,
+                  source: PaywallSource.other,
+                  headline: AppLocalizations.of(context)!.quickSlotProHeadline,
+                ),
                 onTest: () => Navigator.push<void>(
                   context,
                   MaterialPageRoute(builder: (_) => const WaterTestScreen()),
@@ -901,6 +924,34 @@ class DashboardPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _openQuickShortcut(
+    BuildContext context,
+    DashboardQuickSlotAction action, {
+    required String aquariumId,
+  }) {
+    final Widget screen = switch (action) {
+      DashboardQuickSlotAction.fertilizingToday => FertilizingTodayScreen(
+        tanks: context
+            .read<models.AquariumProvider>()
+            .aquariums
+            .map((tank) => ScheduleTankRef(tank.id, tank.name))
+            .toList(),
+      ),
+      DashboardQuickSlotAction.calculators => const AquariumCalculatorsScreen(),
+      DashboardQuickSlotAction.fertilizerCatalog =>
+        const FertilizerCatalogScreen(),
+      DashboardQuickSlotAction.photoJournal => TankPhotoJournalScreen(
+        tankId: aquariumId,
+      ),
+      DashboardQuickSlotAction.reminders => const RemindersScreen(),
+      DashboardQuickSlotAction.vacationMode => VacationModeScreen(
+        aquariumId: aquariumId,
+      ),
+      DashboardQuickSlotAction.aquarium => const AquariumManagementScreen(),
+    };
+    Navigator.push<void>(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   Future<void> _showWaterChangeDialog(BuildContext context) async {
@@ -1358,179 +1409,6 @@ void _openWaterParameterCharts(
       builder: (_) => WaterParametersChartScreen(
         aquarium: aquariumModelFromProfile(selected),
       ),
-    ),
-  );
-}
-
-class _DashboardQuickActions extends StatelessWidget {
-  const _DashboardQuickActions({
-    required this.showWaterTests,
-    required this.showAiScanner,
-    required this.onTest,
-    required this.onTrends,
-    required this.onWaterChange,
-    required this.onFertilizing,
-    required this.onAiScanner,
-  });
-
-  final bool showWaterTests;
-  final bool showAiScanner;
-  final VoidCallback onTest;
-  final VoidCallback onTrends;
-  final VoidCallback onWaterChange;
-  final VoidCallback onFertilizing;
-  final VoidCallback onAiScanner;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final actions = <(Widget, String, VoidCallback)>[
-      if (showWaterTests)
-        (
-          const Icon(
-            Icons.biotech_outlined,
-            color: Color(0xFF22D3EE),
-            size: 24,
-          ),
-          l10n.dashboardQuickMeasure,
-          onTest,
-        ),
-      if (showWaterTests)
-        (
-          const Icon(
-            Icons.show_chart_outlined,
-            color: Color(0xFF22D3EE),
-            size: 24,
-          ),
-          l10n.chartTrendsShort,
-          onTrends,
-        ),
-      (
-        const _WaterChangeActionIcon(),
-        l10n.dashboardQuickWaterChange,
-        onWaterChange,
-      ),
-      (
-        const Icon(Icons.science_outlined, color: Color(0xFF22D3EE), size: 24),
-        l10n.quickPreparations,
-        onFertilizing,
-      ),
-      if (showAiScanner)
-        (
-          const Icon(
-            Icons.auto_awesome_outlined,
-            color: Color(0xFF22D3EE),
-            size: 24,
-          ),
-          l10n.dashboardQuickAi,
-          onAiScanner,
-        ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHeader(title: l10n.quickActions),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 520 ? 4 : 2;
-            final textScale = MediaQuery.textScalerOf(context).scale(1);
-            final actionHeight =
-                82.0 + (textScale > 1 ? (textScale - 1) * 30 : 0);
-            return GridView.count(
-              crossAxisCount: columns,
-              mainAxisExtent: actionHeight,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (final action in actions)
-                  _DashboardQuickAction(
-                    icon: action.$1,
-                    label: action.$2,
-                    onTap: action.$3,
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _DashboardQuickAction extends StatelessWidget {
-  const _DashboardQuickAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final Widget icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFF0B1F2C),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              icon,
-              const SizedBox(height: 7),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WaterChangeActionIcon extends StatelessWidget {
-  const _WaterChangeActionIcon();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(
-    width: 28,
-    height: 26,
-    child: Stack(
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Icon(
-            Icons.water_drop_outlined,
-            color: Color(0xFF22D3EE),
-            size: 22,
-          ),
-        ),
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Icon(Icons.sync, color: Color(0xFF14B8A6), size: 15),
-        ),
-      ],
     ),
   );
 }

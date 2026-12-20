@@ -6049,4 +6049,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reactivationNotificationBodyGeneric =>
       'Take a look at your tank: check the water parameters, plant condition and the next water change.';
+
+  @override
+  String get quickSlotFertilizingToday => 'Dosing today';
+
+  @override
+  String get quickSlotCalculators => 'Calculators';
+
+  @override
+  String get quickSlotFertilizerCatalog => 'My fertilizers';
+
+  @override
+  String get quickSlotPhotoJournal => 'Photo journal';
+
+  @override
+  String get quickSlotReminders => 'Reminders';
+
+  @override
+  String get quickSlotVacationMode => 'Vacation mode';
+
+  @override
+  String get quickSlotAquarium => 'My tank';
+
+  @override
+  String get quickSlotCustomize => 'Customize the 6th tile';
+
+  @override
+  String get quickSlotSheetTitle => '6th Quick actions tile';
+
+  @override
+  String get quickSlotSheetSubtitle =>
+      'Choose which screen the last tile opens.';
+
+  @override
+  String get quickSlotFreeHint =>
+      'In the Free plan the last tile is a safe default shortcut. With PRO you can swap it for another screen.';
+
+  @override
+  String get quickSlotDefaultBadge => 'Default';
+
+  @override
+  String get quickSlotProHeadline => 'Personalize Quick actions with PRO';
+
+  @override
+  String quickSlotSaved(String label) {
+    return 'Shortcut saved: $label';
+  }
 }

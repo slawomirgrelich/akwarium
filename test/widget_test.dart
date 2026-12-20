@@ -21,6 +21,7 @@ import 'package:akwarium/models/water_parameter_config.dart';
 import 'package:akwarium/services/theme_controller.dart';
 import 'package:akwarium/services/locale_controller.dart';
 import 'package:akwarium/widgets/experience_mode_banner.dart';
+import 'package:akwarium/widgets/dashboard_quick_actions.dart';
 import 'package:akwarium/screens/login_screen.dart';
 import 'package:akwarium/services/auth_service.dart';
 
@@ -248,6 +249,8 @@ void main() {
       expect(find.text('Preparaty'), findsOneWidget);
       expect(find.text('Nawożenie'), findsNothing);
       expect(find.text('Skaner AI'), findsOneWidget);
+      expect(find.byType(DashboardQuickActionTile), findsNWidgets(6));
+      expect(find.byKey(const ValueKey('quickTile-slot')), findsOneWidget);
       expect(find.byIcon(Icons.biotech_outlined), findsWidgets);
       expect(find.byIcon(Icons.sync), findsWidgets);
       expect(find.byIcon(Icons.water_drop_outlined), findsWidgets);
