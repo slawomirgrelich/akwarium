@@ -812,33 +812,22 @@ class _WaterChartExportCard extends StatelessWidget {
       child: Theme(
         data: AppTheme.dark,
         child: Material(
-          color: const Color(0xFF04131C),
+          color: const Color(0xFF071924),
           child: SizedBox(
             width: 960,
-            child: Padding(
-              padding: const EdgeInsets.all(48),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF0B2230), Color(0xFF071924)],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0xFF22D3EE).withValues(alpha: 0.28),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.24),
-                      blurRadius: 32,
-                      offset: const Offset(0, 14),
-                    ),
-                  ],
+            // Full-bleed background: no outer margin, border or shadow, so
+            // the exported PNG has no extra frame around the content.
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0B2230), Color(0xFF071924)],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(40, 36, 40, 28),
-                  child: Column(
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(56, 48, 56, 40),
+                child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -942,9 +931,6 @@ class _WaterChartExportCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFF061722),
                           borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
                         ),
                         child: _LineChart(
                           chartKey: const Key('exportWaterChart'),
@@ -1015,7 +1001,6 @@ class _WaterChartExportCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
           ),
         ),
       ),
@@ -1045,11 +1030,6 @@ class _ExportSummaryTile extends StatelessWidget {
             ? const Color(0xFF14B8A6).withValues(alpha: 0.14)
             : Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: accent
-              ? const Color(0xFF2DD4BF).withValues(alpha: 0.38)
-              : Colors.white.withValues(alpha: 0.08),
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

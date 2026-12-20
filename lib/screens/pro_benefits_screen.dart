@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../l10n/app_localizations.dart';
+import '../services/pro_access_service.dart';
+import '../services/pro_store_gateway.dart';
+import '../widgets/plan_comparison_table.dart';
+import '../widgets/pro_paywall_dialog.dart';
+
+/// Free vs PRO overview with purchase and restore entry points. Works fully
+/// offline: the comparison is static and store errors are handled by the
+/// paywall with safe fallbacks.
+class ProBenefitsScreen extends StatelessWidget {
+  const ProBenefitsScreen({this.store, super.key});
+
+  final ProStoreGateway? store;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isPro = context.watch<ProAccessService>().isProUser;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.proBenefitsTitle)),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Card(
+                key: Key(isPro ? 'proBenefitsStatusPro' : 'proBenefitsStatusFree'),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        isPro ? Icons.verified : Icons.workspace_premium_outlined,
+                        color: isPro ? theme.colorScheme.primary : muted,
+                        size: 32,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isPro ? l10n.proActiveTitle : l10n.proFreeStatusTitle,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              isPro
+                                  ? l10n.proActiveDescription
+                                  : l10n.proFreeStatusDescription,
+                              style: TextStyle(color: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.planCompareTitle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const PlanComparisonTable(),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _Note(icon: Icons.lock_open_outlined, text: l10n.proDataNeverBlocked),
+              _Note(icon: Icons.block, text: l10n.proNoAdsNote),
+              const SizedBox(height: 16),
+              if (!isPro)
+                FilledButton.icon(
+                  key: const Key('proBenefitsChoosePlan'),
+                  onPressed: () => _openPaywall(context),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(l10n.proChoosePlan),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('proBenefitsRestore'),
+                onPressed: () => _openPaywall(context, restore: true),
+                icon: const Icon(Icons.restore),
+                label: Text(l10n.proRestorePurchases),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPaywall(BuildContext context, {bool restore = false}) {
+    return ProPaywallDialog.show(
+      context,
+      restoreOnOpen: restore,
+      store: store,
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../ai_scanner_service.dart';
+import '../services/plan_limits.dart';
 
 /// What the user wants the AI plant scanner to do with the photo.
 enum PlantScanGoal {
@@ -368,8 +369,8 @@ class PlantScanQuota {
       renewsAt = null,
       periodDays = freePeriodDays;
 
-  static const freeScansPerPeriod = 1;
-  static const freePeriodDays = 7;
+  static const freeScansPerPeriod = PlanLimits.freeScansPerPeriod;
+  static const freePeriodDays = PlanLimits.freeScanPeriodDays;
 
   final bool isPro;
   final int limit;
@@ -508,7 +509,7 @@ splitPlantScanHistory(List<PlantScanRecord> records, {required bool isPro}) {
   );
 }
 
-const freeFullEntries = 2;
+const freeFullEntries = PlanLimits.freeScanHistoryFullEntries;
 
 /// Normalizes model confidence to 0-100. Accepts numbers, numeric strings,
 /// percentages ("85%") and 0-1 fractions.

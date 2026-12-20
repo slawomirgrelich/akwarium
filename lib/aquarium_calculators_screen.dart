@@ -6,6 +6,7 @@ import 'l10n/app_localizations.dart';
 import 'services/aquarium_calculators_service.dart';
 import 'services/pro_access_service.dart';
 import 'widgets/pro_paywall_dialog.dart';
+import 'widgets/share_summary_card.dart';
 import 'models/fertilizer_item.dart';
 import 'screens/fertilizer_catalog_screen.dart';
 
@@ -609,7 +610,7 @@ class _FertilizerCalculatorState extends State<_FertilizerCalculator> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_recipe.element} po 1 ml',
+                  l10n.calculatorShareConcentrationPerMl(_recipe.element),
                   style: TextStyle(
                     color: theme.primaryColor,
                     fontSize: 16,
@@ -648,6 +649,29 @@ class _FertilizerCalculatorState extends State<_FertilizerCalculator> {
                         : l10n.fertilizerCatalogSaveCalculation,
                   ),
                 ),
+                if (!widget.solutionPicker &&
+                    dose.ppmPerMl.isFinite &&
+                    dose.dailyMl.isFinite &&
+                    dose.weeklyMl.isFinite) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('fertilizerCalculatorShare'),
+                    onPressed: () => showShareSummaryPreview(
+                      context,
+                      buildFertilizerCalculatorShareData(
+                        l10n,
+                        recipe: _recipe,
+                        aquariumLiters: aquariumLiters!,
+                        solutionMl: solutionMl!,
+                        saltGrams: saltGrams!,
+                        targetPpm: targetPpm!,
+                        result: dose,
+                      ),
+                    ),
+                    icon: const Icon(Icons.ios_share),
+                    label: Text(l10n.shareSummaryAction),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Text(
                   '${dose.ppmPerMl.toStringAsFixed(3)} mg/l',
@@ -687,6 +711,59 @@ class _FertilizerCalculatorState extends State<_FertilizerCalculator> {
     _savedNetLitersNotifier.value = saved;
     setState(() {});
   }
+}
+
+String _formatShareNumber(double value, int digits) {
+  final fixed = value.toStringAsFixed(digits);
+  return fixed.contains('.')
+      ? fixed.replaceFirst(RegExp(r'\.?0+$'), '')
+      : fixed;
+}
+
+/// Shareable summary of the fertilizer solution calculator.
+ShareSummaryData buildFertilizerCalculatorShareData(
+  AppLocalizations l10n, {
+  required SaltRecipe recipe,
+  required double aquariumLiters,
+  required double solutionMl,
+  required double saltGrams,
+  required double targetPpm,
+  required FertilizerDoseResult result,
+}) {
+  return ShareSummaryData(
+    title: l10n.fertilizerCalculatorTitle,
+    subtitle: '${recipe.name} - ${recipe.element}',
+    icon: Icons.eco_outlined,
+    rows: [
+      ShareSummaryRow(
+        l10n.netCapacity,
+        '${_formatShareNumber(aquariumLiters, 1)} l',
+      ),
+      ShareSummaryRow(
+        l10n.solutionCapacity,
+        '${_formatShareNumber(solutionMl, 0)} ml',
+      ),
+      ShareSummaryRow(l10n.saltAmount, '${_formatShareNumber(saltGrams, 2)} g'),
+      ShareSummaryRow(
+        l10n.weeklyTarget,
+        '${_formatShareNumber(targetPpm, 2)} mg/l',
+      ),
+      ShareSummaryRow(
+        l10n.calculatorShareConcentrationPerMl(recipe.element),
+        '${result.ppmPerMl.toStringAsFixed(3)} mg/l',
+        emphasized: true,
+      ),
+      ShareSummaryRow(
+        l10n.dailyDose,
+        '${result.dailyMl.toStringAsFixed(2)} ml',
+      ),
+      ShareSummaryRow(
+        l10n.weeklyDose,
+        '${result.weeklyMl.toStringAsFixed(2)} ml',
+      ),
+    ],
+    fileStem: 'akwarysta-kalkulator-${recipe.element}',
+  );
 }
 
 class _CalculatorScroll extends StatelessWidget {

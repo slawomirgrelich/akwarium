@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/pro_access_service.dart';
+import '../services/pro_store_gateway.dart';
+import 'plan_comparison_table.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -46,15 +47,41 @@ class ProBadge extends StatelessWidget {
 }
 
 class ProPaywallDialog extends StatefulWidget {
-  const ProPaywallDialog({this.headline, super.key});
+  const ProPaywallDialog({
+    this.headline,
+    this.restoreOnOpen = false,
+    this.store,
+    this.restoreTimeout = const Duration(seconds: 12),
+    super.key,
+  });
 
   final String? headline;
 
-  static Future<void> show(BuildContext context, {String? headline}) {
+  /// Starts restoring purchases as soon as the store is ready.
+  final bool restoreOnOpen;
+
+  /// Injected store (tests, alternative stores). When `null`, the platform
+  /// store is used on supported platforms only.
+  final ProStoreGateway? store;
+
+  /// How long to wait for restored purchases before reporting that nothing
+  /// was found.
+  final Duration restoreTimeout;
+
+  static Future<void> show(
+    BuildContext context, {
+    String? headline,
+    bool restoreOnOpen = false,
+    ProStoreGateway? store,
+  }) {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => ProPaywallDialog(headline: headline),
+      builder: (_) => ProPaywallDialog(
+        headline: headline,
+        restoreOnOpen: restoreOnOpen,
+        store: store,
+      ),
     );
   }
 
@@ -75,15 +102,17 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   static const _fallbackYearlyPrice = '149,99 zł';
   static const _fallbackLifetimePrice = '249,99 zł';
 
-  InAppPurchase? _inAppPurchase;
+  ProStoreGateway? _store;
   final Map<String, ProductDetails> _products = {};
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
+  Timer? _restoreTimer;
 
   ProPlanOption _selectedPlan = ProPlanOption.yearly;
   bool _loadingProducts = true;
   bool _storeAvailable = false;
   bool _purchasePending = false;
   bool _activating = false;
+  bool _restoring = false;
   _PurchaseMessage? _purchaseMessage;
 
   String get _selectedProductId => switch (_selectedPlan) {
@@ -92,49 +121,66 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     ProPlanOption.lifetime => _lifetimeProductId,
   };
   ProductDetails? get _selectedProduct => _products[_selectedProductId];
+  bool get _busy => _purchasePending || _activating || _restoring;
   bool get _canPurchase =>
-      !_loadingProducts &&
-      _storeAvailable &&
-      !_purchasePending &&
-      !_activating &&
-      _selectedProduct != null;
+      !_loadingProducts && _storeAvailable && !_busy && _selectedProduct != null;
+  bool get _canRestore => !_loadingProducts && _storeAvailable && !_busy;
 
   bool get _storePlatformSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  String? get _applicationUserName {
+    final uid = context.read<ProAccessService>().user.uid.trim();
+    return uid.isEmpty ? null : uid;
+  }
+
   @override
   void initState() {
     super.initState();
-    if (!_storePlatformSupported) {
+    if (widget.store == null && !_storePlatformSupported) {
       _loadingProducts = false;
       _purchaseMessage = _PurchaseMessage.storeUnavailable;
       return;
     }
 
-    final inAppPurchase = InAppPurchase.instance;
-    _inAppPurchase = inAppPurchase;
-    _purchaseSubscription = inAppPurchase.purchaseStream.listen(
-      _onPurchaseUpdates,
-      onError: (Object error, StackTrace stackTrace) {
-        debugPrint('Google Play purchase stream failed: $error');
-        debugPrintStack(stackTrace: stackTrace);
-        if (!mounted) return;
-        setState(() {
-          _purchasePending = false;
-          _activating = false;
-          _purchaseMessage = _PurchaseMessage.purchaseFailed;
-        });
-      },
-    );
-    unawaited(_loadProducts());
+    try {
+      final store = widget.store ?? InAppPurchaseStoreGateway();
+      _store = store;
+      _purchaseSubscription = store.purchaseStream.listen(
+        _onPurchaseUpdates,
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('Store purchase stream failed: ${error.runtimeType}');
+          if (!mounted) return;
+          _restoreTimer?.cancel();
+          setState(() {
+            _purchasePending = false;
+            _activating = false;
+            _restoring = false;
+            _purchaseMessage = _PurchaseMessage.purchaseFailed;
+          });
+        },
+      );
+    } on Object catch (error) {
+      debugPrint('Store initialization failed: ${error.runtimeType}');
+      _store = null;
+      _loadingProducts = false;
+      _purchaseMessage = _PurchaseMessage.storeUnavailable;
+      return;
+    }
+    unawaited(_initializeStore());
+  }
+
+  Future<void> _initializeStore() async {
+    await _loadProducts();
+    if (widget.restoreOnOpen && mounted) await _restore();
   }
 
   Future<void> _loadProducts() async {
-    final inAppPurchase = _inAppPurchase;
-    if (inAppPurchase == null) return;
+    final store = _store;
+    if (store == null) return;
 
     try {
-      final available = await inAppPurchase.isAvailable();
+      final available = await store.isAvailable();
       if (!mounted) return;
       if (!available) {
         setState(() {
@@ -144,15 +190,13 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
         return;
       }
 
-      final response = await inAppPurchase.queryProductDetails(_productIds);
+      final response = await store.queryProductDetails(_productIds);
       if (response.error != null) {
-        debugPrint(
-          'Google Play product query failed: ${response.error!.message}',
-        );
+        debugPrint('Store product query failed: ${response.error!.code}');
       }
       if (response.notFoundIDs.isNotEmpty) {
         debugPrint(
-          'Google Play products not found: ${response.notFoundIDs.join(', ')}',
+          'Store products not found: ${response.notFoundIDs.join(', ')}',
         );
       }
       if (!mounted) return;
@@ -171,9 +215,8 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
             ? _PurchaseMessage.productsUnavailable
             : null;
       });
-    } on Object catch (error, stackTrace) {
-      debugPrint('Google Play initialization failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } on Object catch (error) {
+      debugPrint('Store initialization failed: ${error.runtimeType}');
       if (!mounted) return;
       setState(() {
         _loadingProducts = false;
@@ -183,6 +226,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   }
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
+    var activatedAny = false;
     for (final purchase in purchases) {
       if (!_productIds.contains(purchase.productID)) {
         debugPrint(
@@ -201,9 +245,10 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
           }
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
+          activatedAny = true;
           await _activatePurchase(purchase);
         case PurchaseStatus.error:
-          debugPrint('Google Play purchase failed: ${purchase.error?.message}');
+          debugPrint('Store purchase failed: ${purchase.error?.code}');
           await _completePurchase(purchase);
           if (mounted) {
             setState(() {
@@ -225,6 +270,38 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
           }
       }
     }
+    if (_restoring && !activatedAny) _finishRestoreWithoutResults();
+  }
+
+  Future<void> _restore() async {
+    final store = _store;
+    if (store == null || !_canRestore) return;
+    setState(() {
+      _restoring = true;
+      _purchaseMessage = _PurchaseMessage.restoring;
+    });
+    try {
+      await store.restorePurchases(applicationUserName: _applicationUserName);
+      if (!mounted || !_restoring) return;
+      _restoreTimer?.cancel();
+      _restoreTimer = Timer(widget.restoreTimeout, _finishRestoreWithoutResults);
+    } on Object catch (error) {
+      debugPrint('Store restore failed: ${error.runtimeType}');
+      if (!mounted) return;
+      setState(() {
+        _restoring = false;
+        _purchaseMessage = _PurchaseMessage.restoreFailed;
+      });
+    }
+  }
+
+  void _finishRestoreWithoutResults() {
+    _restoreTimer?.cancel();
+    if (!mounted || !_restoring) return;
+    setState(() {
+      _restoring = false;
+      _purchaseMessage = _PurchaseMessage.nothingRestored;
+    });
   }
 
   Future<void> _activatePurchase(PurchaseDetails purchase) async {
@@ -236,91 +313,85 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     };
     if (plan == null) return;
 
+    _restoreTimer?.cancel();
     if (mounted) {
       setState(() {
         _purchasePending = false;
+        _restoring = false;
         _activating = true;
         _purchaseMessage = null;
       });
     }
 
-    Object? activationError;
+    var activationFailed = false;
     try {
       final purchaseToken = purchase.verificationData.serverVerificationData
           .trim();
       if (purchaseToken.isEmpty) {
-        throw StateError('Brakuje tokenu zakupu Google Play.');
+        throw StateError('Missing store purchase token.');
       }
+      if (!mounted) return;
       await context.read<ProAccessService>().verifyGooglePlayPurchase(
         productId: purchase.productID,
         purchaseToken: purchaseToken,
       );
-    } on Object catch (error, stackTrace) {
-      activationError = error;
-      debugPrint('PRO subscription activation failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } on Object catch (error) {
+      activationFailed = true;
+      // Never log the purchase token or raw backend messages.
+      debugPrint('PRO activation failed: ${error.runtimeType}');
     }
-    final completed = activationError == null
-        ? await _completePurchase(purchase)
-        : false;
+    final completed = activationFailed
+        ? false
+        : await _completePurchase(purchase);
     if (!mounted) return;
 
     setState(() {
       _activating = false;
       _purchasePending = false;
-      if (activationError != null || !completed) {
+      if (activationFailed || !completed) {
         _purchaseMessage = _PurchaseMessage.purchaseFailed;
       }
     });
-    if (activationError != null) {
+    final l10n = AppLocalizations.of(context)!;
+    if (activationFailed) {
       context.showAppSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!
-                .proActivationFailed(activationError.toString()),
-          ),
-        ),
+        SnackBar(content: Text(l10n.proActivationFailedGeneric)),
       );
       return;
     }
     if (!completed) return;
 
     Navigator.pop(context);
-    context.showAppSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.proActivatedMessage),
-      ),
-    );
+    context.showAppSnackBar(SnackBar(content: Text(l10n.proActivatedMessage)));
   }
 
   Future<bool> _completePurchase(PurchaseDetails purchase) async {
     if (!purchase.pendingCompletePurchase) return true;
-    final inAppPurchase = _inAppPurchase;
-    if (inAppPurchase == null) return false;
+    final store = _store;
+    if (store == null) return false;
     try {
-      await inAppPurchase.completePurchase(purchase);
+      await store.completePurchase(purchase);
       return true;
-    } on Object catch (error, stackTrace) {
-      debugPrint('Google Play transaction completion failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } on Object catch (error) {
+      debugPrint('Store transaction completion failed: ${error.runtimeType}');
       return false;
     }
   }
 
   Future<void> _startPurchase() async {
     final product = _selectedProduct;
-    final inAppPurchase = _inAppPurchase;
-    if (!_canPurchase || product == null || inAppPurchase == null) return;
+    final store = _store;
+    if (!_canPurchase || product == null || store == null) return;
 
     setState(() {
       _purchasePending = true;
       _purchaseMessage = null;
     });
     try {
-      final purchaseStarted = await inAppPurchase.buyNonConsumable(
+      final purchaseStarted = await store.buyNonConsumable(
         purchaseParam: PurchaseParam(
           productDetails: product,
-          applicationUserName: FirebaseAuth.instance.currentUser?.uid,
+          applicationUserName: _applicationUserName,
         ),
       );
       if (!purchaseStarted && mounted) {
@@ -329,9 +400,8 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
           _purchaseMessage = _PurchaseMessage.purchaseFailed;
         });
       }
-    } on Object catch (error, stackTrace) {
-      debugPrint('Google Play purchase could not be started: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } on Object catch (error) {
+      debugPrint('Store purchase could not be started: ${error.runtimeType}');
       if (!mounted) return;
       setState(() {
         _purchasePending = false;
@@ -343,6 +413,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   void _selectPlan(ProPlanOption plan) {
     setState(() {
       _selectedPlan = plan;
+      if (_restoring) return;
       if (!_storeAvailable) {
         _purchaseMessage = _PurchaseMessage.storeUnavailable;
       } else if (!_loadingProducts && _selectedProduct == null) {
@@ -360,12 +431,16 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
       _PurchaseMessage.purchasePending => l10n.subscriptionPurchasePending,
       _PurchaseMessage.purchaseCancelled => l10n.subscriptionPurchaseCancelled,
       _PurchaseMessage.purchaseFailed => l10n.subscriptionPurchaseFailed,
+      _PurchaseMessage.restoring => l10n.proRestoreInProgress,
+      _PurchaseMessage.nothingRestored => l10n.proRestoreNothingFound,
+      _PurchaseMessage.restoreFailed => l10n.proRestoreFailed,
       null => null,
     };
   }
 
   @override
   void dispose() {
+    _restoreTimer?.cancel();
     unawaited(_purchaseSubscription?.cancel());
     super.dispose();
   }
@@ -373,6 +448,10 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final isPro = context.watch<ProAccessService>().isProUser;
+    final showProActive = isPro && !_activating;
     final selectedStatusText = _messageText(l10n);
     return PopScope(
       canPop: !_purchasePending && !_activating,
@@ -383,84 +462,96 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
         actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         title: Row(
           children: [
-            Expanded(child: Text(widget.headline ?? l10n.unlockProHeadline)),
+            Expanded(
+              child: Text(
+                showProActive
+                    ? l10n.proActiveTitle
+                    : widget.headline ?? l10n.unlockProHeadline,
+              ),
+            ),
             const SizedBox(width: 8),
             const ProBadge(),
           ],
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.proPaywallSubtitle,
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
-              const SizedBox(height: 18),
-              _Benefit(
-                icon: Icons.show_chart,
-                text: l10n.featureUnlimitedCharts,
-              ),
-              _Benefit(
-                icon: Icons.water_drop_outlined,
-                text: l10n.proBenefitUnlimitedAquariums,
-              ),
-              _Benefit(
-                icon: Icons.auto_awesome,
-                text: l10n.proBenefitAiScannerDiagnostics,
-              ),
-              _Benefit(
-                icon: Icons.eco_outlined,
-                text: l10n.featureFertilizerCalc,
-              ),
-              _Benefit(
-                icon: Icons.notifications_active_outlined,
-                text: l10n.featureReminders,
-              ),
-              _Benefit(
-                icon: Icons.picture_as_pdf_outlined,
-                text: l10n.featureExportPdf,
-              ),
-              _Benefit(
-                icon: Icons.photo_library_outlined,
-                text: l10n.proBenefitFullPhotoHistory,
-              ),
-              _Benefit(icon: Icons.block, text: l10n.proBenefitNoAds),
-              const SizedBox(height: 12),
-              _PlanTile(
-                title: l10n.monthlyPlan,
-                subtitle: l10n.monthlyPlanDescription,
-                price: _displayPriceFor(ProPlanOption.monthly, l10n),
-                selected: _selectedPlan == ProPlanOption.monthly,
-                onTap: () => _selectPlan(ProPlanOption.monthly),
-              ),
-              const SizedBox(height: 8),
-              _PlanTile(
-                title: l10n.yearlyPlan,
-                subtitle: l10n.yearlyPlanDescription,
-                price: _displayPriceFor(ProPlanOption.yearly, l10n),
-                badge: l10n.mostPopularBadge,
-                selected: _selectedPlan == ProPlanOption.yearly,
-                onTap: () => _selectPlan(ProPlanOption.yearly),
-              ),
-              const SizedBox(height: 8),
-              _PlanTile(
-                title: l10n.lifetimePlan,
-                subtitle: l10n.lifetimePlanDescription,
-                price: _displayPriceFor(ProPlanOption.lifetime, l10n),
-                badge: l10n.lifetimeBadge,
-                selected: _selectedPlan == ProPlanOption.lifetime,
-                onTap: () => _selectPlan(ProPlanOption.lifetime),
-              ),
-              if (selectedStatusText != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  selectedStatusText,
-                  style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
-                ),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showProActive) ...[
+                  Row(
+                    key: const Key('proPaywallActive'),
+                    children: [
+                      Icon(Icons.verified, color: theme.colorScheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(l10n.proActiveDescription)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const PlanComparisonTable(),
+                ] else ...[
+                  Text(l10n.proPaywallSubtitle, style: TextStyle(color: muted)),
+                  const SizedBox(height: 16),
+                  const PlanComparisonTable(),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${l10n.proDataNeverBlocked} ${l10n.proNoAdsNote}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 14),
+                  _PlanTile(
+                    title: l10n.monthlyPlan,
+                    subtitle: l10n.monthlyPlanDescription,
+                    price: _displayPriceFor(ProPlanOption.monthly, l10n),
+                    selected: _selectedPlan == ProPlanOption.monthly,
+                    onTap: () => _selectPlan(ProPlanOption.monthly),
+                  ),
+                  const SizedBox(height: 8),
+                  _PlanTile(
+                    title: l10n.yearlyPlan,
+                    subtitle: l10n.yearlyPlanDescription,
+                    price: _displayPriceFor(ProPlanOption.yearly, l10n),
+                    badge: l10n.mostPopularBadge,
+                    selected: _selectedPlan == ProPlanOption.yearly,
+                    onTap: () => _selectPlan(ProPlanOption.yearly),
+                  ),
+                  const SizedBox(height: 8),
+                  _PlanTile(
+                    title: l10n.lifetimePlan,
+                    subtitle: l10n.lifetimePlanDescription,
+                    price: _displayPriceFor(ProPlanOption.lifetime, l10n),
+                    badge: l10n.lifetimeBadge,
+                    selected: _selectedPlan == ProPlanOption.lifetime,
+                    onTap: () => _selectPlan(ProPlanOption.lifetime),
+                  ),
+                  if (selectedStatusText != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      selectedStatusText,
+                      key: const Key('proPaywallStatus'),
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
+                  ],
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('proRestoreButton'),
+                      onPressed: _canRestore ? _restore : null,
+                      icon: _restoring
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.restore),
+                      label: Text(l10n.proRestorePurchases),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         actions: [
@@ -473,29 +564,32 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
                 onPressed: _purchasePending || _activating
                     ? null
                     : () => Navigator.pop(context),
-                child: Text(l10n.maybeLater),
-              ),
-              FilledButton.icon(
-                onPressed: _canPurchase ? _startPurchase : null,
-                icon: _purchasePending || _activating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome),
-                label: Text(
-                  _loadingProducts
-                      ? l10n.loadingSubscriptionPrices
-                      : _purchasePending || _activating
-                      ? l10n.activatingEllipsis
-                      : _selectedProduct == null
-                      ? l10n.purchaseNotConfigured
-                      : _selectedPlan == ProPlanOption.lifetime
-                      ? l10n.buyLifetime
-                      : l10n.tryPro,
+                child: Text(
+                  showProActive ? l10n.closeAction : l10n.maybeLater,
                 ),
               ),
+              if (!showProActive)
+                FilledButton.icon(
+                  onPressed: _canPurchase ? _startPurchase : null,
+                  icon: _purchasePending || _activating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.auto_awesome),
+                  label: Text(
+                    _loadingProducts
+                        ? l10n.loadingSubscriptionPrices
+                        : _purchasePending || _activating
+                        ? l10n.activatingEllipsis
+                        : _selectedProduct == null
+                        ? l10n.purchaseNotConfigured
+                        : _selectedPlan == ProPlanOption.lifetime
+                        ? l10n.buyLifetime
+                        : l10n.tryPro,
+                  ),
+                ),
             ],
           ),
         ],
@@ -503,10 +597,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     );
   }
 
-  String _displayPriceFor(
-    ProPlanOption plan,
-    AppLocalizations l10n,
-  ) {
+  String _displayPriceFor(ProPlanOption plan, AppLocalizations l10n) {
     final productId = switch (plan) {
       ProPlanOption.monthly => _monthlyProductId,
       ProPlanOption.yearly => _yearlyProductId,
@@ -529,7 +620,11 @@ enum _PurchaseMessage {
   purchasePending,
   purchaseCancelled,
   purchaseFailed,
+  restoring,
+  nothingRestored,
+  restoreFailed,
 }
+
 
 class _PlanTile extends StatelessWidget {
   const _PlanTile({
@@ -618,28 +713,6 @@ class _PlanTile extends StatelessWidget {
           ],
         ),
       ),
-      ),
-    );
-  }
-}
-
-class _Benefit extends StatelessWidget {
-  const _Benefit({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.teal.shade700, size: 21),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text)),
-        ],
       ),
     );
   }

@@ -46,6 +46,7 @@ import 'screens/module_visibility_screen.dart';
 import 'screens/notification_settings_screen.dart';
 import 'screens/partners_screen.dart';
 import 'screens/plant_scanner_screen.dart';
+import 'screens/pro_benefits_screen.dart';
 import 'screens/reminders_screen.dart';
 import 'screens/referral_screen.dart';
 import 'screens/routine_templates_screen.dart';
@@ -59,6 +60,7 @@ import 'services/admin_service.dart';
 import 'services/firestore_service.dart';
 import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
+import 'services/plan_limits.dart';
 import 'services/pro_access_service.dart';
 import 'services/referral_service.dart';
 import 'services/app_update_service.dart';
@@ -1902,7 +1904,9 @@ class ToolsPage extends StatelessWidget {
                 icon: Icons.inventory_2_outlined,
                 color: Colors.teal,
                 title: l10n.fertilizerCatalogTitle,
-                description: l10n.fertilizerCatalogDescription,
+                description: l10n.fertilizerCatalogDescription(
+                  PlanLimits.freeFertilizerActiveItems,
+                ),
                 buttonLabel: l10n.fertilizerCatalogOpen,
                 onTap: () => Navigator.push(
                   context,
@@ -2640,6 +2644,16 @@ class ProfilePage extends StatelessWidget {
             const _ProfileHeader(),
             const SizedBox(height: 24),
             const _ProfileDisplayNameTile(),
+            const SizedBox(height: 10),
+            _SettingsTile(
+              icon: Icons.workspace_premium_outlined,
+              title: l10n.proBenefitsTitle,
+              subtitle: l10n.proBenefitsSubtitle,
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const ProBenefitsScreen()),
+              ),
+            ),
             const SizedBox(height: 10),
             _SettingsTile(
               icon: Icons.card_giftcard_outlined,
@@ -3484,9 +3498,12 @@ class _ProfileHeader extends StatelessWidget {
                   color: statusColor,
                   borderRadius: BorderRadius.circular(20),
                   child: InkWell(
-                    onTap: isProUser
-                        ? null
-                        : () => ProPaywallDialog.show(context),
+                    onTap: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProBenefitsScreen(),
+                      ),
+                    ),
                     borderRadius: BorderRadius.circular(20),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

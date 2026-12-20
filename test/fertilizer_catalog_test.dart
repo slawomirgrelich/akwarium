@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:akwarium/aquarium_calculators_service.dart';
 import 'package:akwarium/models/fertilizer_item.dart';
 import 'package:akwarium/services/fertilizer_catalog_service.dart';
+import 'package:akwarium/services/pro_access_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,10 +145,10 @@ void main() {
       userId: null, isPro: () => pro, store: MemoryStore());
     addTearDown(service.dispose);
     await service.initialize();
+    expect(ProAccessService.freeFertilizerLimit, 2);
     final first = await service.save(item('one'));
     await service.save(item('two'));
-    await service.save(item('three'));
-    await expectLater(service.save(item('four')), throwsA(isA<FertilizerLimitException>()));
+    await expectLater(service.save(item('three')), throwsA(isA<FertilizerLimitException>()));
     await expectLater(service.duplicate(first, name: 'copy'),
       throwsA(isA<FertilizerLimitException>()));
     await service.save(first.copyWith(note: 'edited at limit'));
@@ -155,18 +156,22 @@ void main() {
     final fourth = await service.duplicate(archived, name: 'copy');
     expect(fourth.id, isNot(first.id));
     expect(fourth.isArchived, isFalse);
-    expect(service.activeCount, 3);
+    expect(service.activeCount, 2);
     await expectLater(service.save(archived.copyWith(isArchived: false)),
       throwsA(isA<FertilizerLimitException>()));
     await service.save(archived.copyWith(note: 'archived edit'));
     pro = true;
     final fifth = await service.save(item('five'));
     pro = false;
+    // Legacy over-limit state (3 active > 2): existing items stay editable.
+    expect(service.activeCount, 3);
+    await expectLater(service.save(item('six')), throwsA(isA<FertilizerLimitException>()));
     await service.save(fifth.copyWith(name: 'still editable'));
     await service.save(fifth.copyWith(isArchived: true));
+    await expectLater(service.save(item('six')), throwsA(isA<FertilizerLimitException>()));
     await service.delete(fourth.id);
     await service.save(archived.copyWith(isArchived: false));
-    expect(service.activeCount, 3);
+    expect(service.activeCount, 2);
   });
 
   test('offline edits and tombstones survive restart and sync only to their owner', () async {

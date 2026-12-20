@@ -8,9 +8,11 @@ Obsługuje dodawanie, edycję, usuwanie z potwierdzeniem, duplikowanie,
 archiwizację, wyszukiwanie po nazwie i filtrowanie kategorii. Formularz jest
 dostępny także dla pozycji archiwalnych.
 
-- Plan darmowy: **3 aktywne pozycje**. Archiwalne nie zajmują limitu.
+- Plan darmowy: **2 aktywne pozycje**. Archiwalne nie zajmują limitu.
   Dodawanie, duplikowanie i przywracanie podlegają limitowi; edycja, usuwanie
-  i archiwizacja istniejących pozycji działają również po wygaśnięciu PRO.
+  i archiwizacja istniejących pozycji działają również po wygaśnięciu PRO
+  oraz u użytkowników, którzy mają więcej aktywnych pozycji z czasu starszego
+  limitu (ekran pokazuje wtedy wyjaśnienie zamiast blokady).
   Limit nie uruchamia reklam ani automatycznego okna zakupu.
 - Kalkulator roztworów pozostaje w PRO. „Utwórz z kalkulatora roztworów”
   przenosi bieżącą sól, objętość roztworu, masę, litraż akwarium, cel tygodniowy
@@ -178,6 +180,26 @@ parametry `NO3`, `PO4`, `Fe`, `pH`, `KH`, światło, CO2, podłoże oraz opcjona
 ```text
 flutter run --dart-define=ALGAE_ASSISTANT_ENDPOINT=https://example.com/api/algae-diagnosis --dart-define=ALGAE_ASSISTANT_ALLOW_MOCK=false
 ```
+
+## PRO i udostępnianie
+
+- **Jedno źródło limitów:** `lib/services/plan_limits.dart` (`PlanLimits`).
+  Z niego korzystają bramki (`ProAccessService`, `PlantScanQuota`, przypomnienia),
+  paywall, ekran „Korzyści PRO” oraz tabela porównania (`PlanComparisonTable`).
+  Free: 1 zbiornik, 2 aktywne nawozy w katalogu, 2 aktywne przypomnienia
+  w dzienniku, 5 zdjęć na zbiornik, skaner AI 1 skan na 7 dni i 2 pełne karty
+  w historii. Starsze wpisy zawsze można podejrzeć, edytować i archiwizować.
+- **Paywall** (`ProPaywallDialog`): porównanie Free vs PRO, stan „PRO aktywne”,
+  przycisk „Przywróć zakupy” (z limitem czasu, gdy sklep nie odpowiada) i ogólne
+  komunikaty błędów — bez surowych treści wyjątków ani tokenów zakupu w UI
+  i logach. Sklep jest wstrzykiwany przez `ProStoreGateway` (testy, fallback).
+- **Ekran „Korzyści PRO”** (`ProBenefitsScreen`) jest dostępny z profilu
+  (kafelek ustawień i chip statusu planu).
+- **Karty do udostępniania** (`ShareSummaryCard`): czysty układ bez ramek
+  i cieni, podgląd przed udostępnieniem, PNG z automatycznym fallbackiem do
+  wersji tekstowej. Dostępne dla wyniku skanu AI i kalkulatora nawozów;
+  karta eksportu wykresu parametrów nie ma już zewnętrznej ramki.
+- Brak SDK reklamowego. Po zmianie plików ARB uruchom `flutter gen-l10n`.
 
 A new Flutter project.
 

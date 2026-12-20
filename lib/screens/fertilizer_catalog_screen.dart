@@ -38,8 +38,8 @@ class _FertilizerCatalogScreenState extends State<FertilizerCatalogScreen> {
         if (snapshot.hasError) {
           return Scaffold(
             appBar: AppBar(title: Text(AppLocalizations.of(context)!.fertilizerCatalogTitle)),
-            body: Center(child: Text(AppLocalizations.of(context)!
-                .fertilizerCatalogError(snapshot.error.toString()))),
+            body: Center(child: Text(
+                AppLocalizations.of(context)!.fertilizerCatalogErrorGeneric)),
           );
         }
         final userId = snapshot.data?.uid;
@@ -107,7 +107,7 @@ class _CatalogState extends State<_Catalog> {
     context.showAppSnackBar(SnackBar(content: Text(
       error is FertilizerLimitException
           ? l10n.fertilizerCatalogLimit
-          : l10n.fertilizerCatalogError(error.toString()),
+          : l10n.fertilizerCatalogErrorGeneric,
     )));
   }
 
@@ -200,6 +200,17 @@ class _CatalogState extends State<_Catalog> {
                       children: [
                         Text(l10n.fertilizerCatalogFreeInfo(
                           _service.activeCount, ProAccessService.freeFertilizerLimit)),
+                        if (_service.activeCount >
+                            ProAccessService.freeFertilizerLimit) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.fertilizerCatalogOverLimit(
+                              _service.activeCount,
+                              ProAccessService.freeFertilizerLimit,
+                            ),
+                            key: const Key('fertilizerCatalogOverLimit'),
+                          ),
+                        ],
                         TextButton(
                           onPressed: () => ProPaywallDialog.show(context),
                           child: Text(l10n.fertilizerCatalogProDetails),
@@ -210,8 +221,8 @@ class _CatalogState extends State<_Catalog> {
                   Text(_service.remote == null ? l10n.fertilizerCatalogLocal
                       : _service.hasPendingWrites ? l10n.fertilizerCatalogPending
                       : l10n.fertilizerCatalogSynced),
-                  if (_service.error case final error?) ...[
-                    Text(l10n.fertilizerCatalogError(error.toString())),
+                  if (_service.error != null) ...[
+                    Text(l10n.fertilizerCatalogErrorGeneric),
                     TextButton(onPressed: _busy ? null : () => _run(_service.retry),
                       child: Text(l10n.retry)),
                   ],

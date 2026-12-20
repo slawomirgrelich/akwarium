@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_data_model.dart';
+import 'plan_limits.dart';
 import 'referral_service.dart';
 
 enum TrialActivationResult {
@@ -32,9 +33,9 @@ class ProAccessService extends ChangeNotifier {
   static const _hasUsedTrialKey = 'has_used_trial';
   static const _hasUsedTrialFirestoreKey = 'has_used_trial_v1';
   static const _deviceIdKey = 'trial_device_id';
-  static const freeAquariumLimit = 1;
-  static const freeTankPhotoLimit = 5;
-  static const freeFertilizerLimit = 3;
+  static const freeAquariumLimit = PlanLimits.freeAquariums;
+  static const freeTankPhotoLimit = PlanLimits.freeTankPhotos;
+  static const freeFertilizerLimit = PlanLimits.freeFertilizerActiveItems;
   static const _temporaryEmailDomains = <String>{
     '10minutemail.com',
     '10minutemail.net',

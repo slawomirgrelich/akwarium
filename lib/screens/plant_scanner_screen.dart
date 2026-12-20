@@ -22,6 +22,7 @@ import '../services/review_prompt_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../widgets/share_summary_card.dart';
 import 'tank_fertilizer_schedule_screen.dart';
 
 typedef PlantScanThumbnailBuilder = Future<String> Function(Uint8List bytes);
@@ -102,6 +103,81 @@ IconData _issueIcon(PlantIssueKind kind) => switch (kind) {
   PlantIssueKind.pest => Icons.bug_report_outlined,
   PlantIssueKind.other => Icons.visibility_outlined,
 };
+
+/// Shareable summary of a scan result: species and condition only, without
+/// tank identifiers or account data.
+ShareSummaryData buildPlantScanShareData(
+  AppLocalizations l10n,
+  PlantScanResult result, {
+  required DateTime scannedAt,
+  String? localeName,
+  Uint8List? imageBytes,
+}) {
+  final rows = <ShareSummaryRow>[];
+  final identification = result.goal.wantsIdentification
+      ? result.identification
+      : null;
+  if (identification != null) {
+    final primary = identification.primary;
+    final latin =
+        primary.latinName.isNotEmpty && primary.latinName != primary.displayName
+        ? ' (${primary.latinName})'
+        : '';
+    final confidence = primary.confidence == null
+        ? ''
+        : ' · ${primary.confidence}%';
+    rows.add(
+      ShareSummaryRow(
+        l10n.plantScanSpeciesSection,
+        '${primary.displayName}$latin$confidence',
+        emphasized: true,
+      ),
+    );
+    if (identification.alternatives.isNotEmpty) {
+      rows.add(
+        ShareSummaryRow(
+          l10n.plantScanAlternatives,
+          identification.alternatives
+              .map((alternative) => alternative.displayName)
+              .join(', '),
+        ),
+      );
+    }
+  }
+  final diagnosis = result.goal.wantsDiagnosis ? result.diagnosis : null;
+  if (diagnosis != null) {
+    rows.add(
+      ShareSummaryRow(
+        l10n.plantScanDiagnosisSection,
+        plantConditionLabel(l10n, diagnosis.condition),
+        emphasized: identification == null,
+      ),
+    );
+    for (final issue in diagnosis.issues) {
+      rows.add(
+        ShareSummaryRow(
+          plantIssueKindLabel(l10n, issue.kind),
+          issue.confidence == null
+              ? issue.name
+              : '${issue.name} · ${issue.confidence}%',
+        ),
+      );
+    }
+  }
+  return ShareSummaryData(
+    title: l10n.plantScanShareTitle,
+    subtitle: diagnosis?.summary.isNotEmpty == true
+        ? diagnosis!.summary
+        : plantScanGoalLabel(l10n, result.goal),
+    icon: Icons.local_florist_outlined,
+    rows: rows,
+    notesTitle: diagnosis == null ? null : l10n.plantScanRecommendedActions,
+    notes: diagnosis?.actions ?? const [],
+    footer: formatPlantScanDate(scannedAt, localeName),
+    imageBytes: imageBytes,
+    fileStem: 'akwarysta-skan',
+  );
+}
 
 enum _ScanState { idle, selectingImage, loading, success, error }
 
@@ -385,6 +461,16 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           onPin: () => _pinToTank(l10n),
           onCalculator: () => _openCalculator(l10n, isPro),
           onSchedule: () => _openSchedule(l10n),
+          onShare: () => showShareSummaryPreview(
+            context,
+            buildPlantScanShareData(
+              l10n,
+              _result!,
+              scannedAt: DateTime.now(),
+              localeName: l10n.localeName,
+              imageBytes: _imageBytes,
+            ),
+          ),
         ),
       );
     } else {
@@ -1439,6 +1525,7 @@ class _QuickActions extends StatelessWidget {
     required this.onPin,
     required this.onCalculator,
     required this.onSchedule,
+    required this.onShare,
   });
 
   final bool isPro;
@@ -1446,6 +1533,7 @@ class _QuickActions extends StatelessWidget {
   final VoidCallback onPin;
   final VoidCallback onCalculator;
   final VoidCallback onSchedule;
+  final VoidCallback onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -1480,6 +1568,12 @@ class _QuickActions extends StatelessWidget {
           onPressed: onSchedule,
           icon: const Icon(Icons.event_note_outlined),
           label: Text(l10n.plantScanOpenSchedule),
+        ),
+        OutlinedButton.icon(
+          key: const Key('plantScanShare'),
+          onPressed: onShare,
+          icon: const Icon(Icons.ios_share),
+          label: Text(l10n.shareSummaryAction),
         ),
       ],
     );
@@ -1728,7 +1822,7 @@ class PlantScanHistorySection extends StatelessWidget {
             if (split.compact.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                l10n.plantScanHistoryFreeHint,
+                l10n.plantScanHistoryFreeHint(freeFullEntries),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

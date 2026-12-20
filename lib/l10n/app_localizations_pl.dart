@@ -5113,10 +5113,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get fertilizerCatalogTitle => 'Moje nawozy';
 
   @override
-  String get fertilizerCatalogDescription =>
-      'Własne preparaty i receptury. Za darmo do 3 aktywnych pozycji; archiwizacja i edycja zawsze dostępne.';
-
-  @override
   String get fertilizerCatalogOpen => 'Otwórz katalog nawozów';
 
   @override
@@ -5662,10 +5658,6 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get plantScanHistoryFreeHint =>
-      'Plan Free pokazuje pełne karty 2 ostatnich skanów. Starsze otworzysz z listy poniżej.';
-
-  @override
   String get plantScanHistoryAllTanks => 'Wszystkie zbiorniki';
 
   @override
@@ -5707,4 +5699,182 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get plantScanClose => 'Zamknij';
+
+  @override
+  String fertilizerCatalogDescription(int limit) {
+    return 'Własne preparaty i receptury. Za darmo do $limit aktywnych pozycji; archiwizacja i edycja zawsze dostępne.';
+  }
+
+  @override
+  String fertilizerCatalogOverLimit(int count, int limit) {
+    return 'Masz $count aktywnych pozycji z czasu wcześniejszego limitu. Wszystkie pozostają dostępne do podglądu, edycji i archiwizacji. Nową pozycję dodasz, gdy aktywnych będzie mniej niż $limit.';
+  }
+
+  @override
+  String get fertilizerCatalogErrorGeneric =>
+      'Nie udało się wykonać operacji w katalogu. Dane oczekujące na synchronizację pozostają na urządzeniu.';
+
+  @override
+  String plantScanHistoryFreeHint(int count) {
+    return 'Plan Free pokazuje pełne karty $count ostatnich skanów. Starsze otworzysz z listy poniżej.';
+  }
+
+  @override
+  String get proActivationFailedGeneric =>
+      'Nie udało się potwierdzić zakupu. Jeśli płatność została pobrana, użyj opcji „Przywróć zakupy” lub spróbuj ponownie później.';
+
+  @override
+  String get proRestorePurchases => 'Przywróć zakupy';
+
+  @override
+  String get proRestoreInProgress => 'Sprawdzanie zakupów…';
+
+  @override
+  String get proRestoreNothingFound =>
+      'Nie znaleziono aktywnych zakupów PRO na tym koncie sklepu.';
+
+  @override
+  String get proRestoreFailed =>
+      'Nie udało się przywrócić zakupów. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get proActiveTitle => 'Akwarysta PRO jest aktywny';
+
+  @override
+  String get proActiveDescription =>
+      'Masz dostęp do wszystkich funkcji PRO. Dziękujemy za wsparcie!';
+
+  @override
+  String get proFreeStatusTitle => 'Korzystasz z planu Free';
+
+  @override
+  String get proFreeStatusDescription =>
+      'Podstawowe funkcje są darmowe bez ograniczeń czasowych. PRO znosi limity i dodaje zaawansowane narzędzia.';
+
+  @override
+  String get proDataNeverBlocked =>
+      'Twoje dane zawsze pozostają dostępne: istniejące wpisy przejrzysz, edytujesz i zarchiwizujesz w każdym planie, także powyżej limitu Free.';
+
+  @override
+  String get proNoAdsNote =>
+      'Aplikacja nie wyświetla reklam — ani w planie Free, ani w PRO.';
+
+  @override
+  String get proBenefitsTitle => 'Korzyści PRO';
+
+  @override
+  String get proBenefitsSubtitle =>
+      'Porównanie planów, zakup i przywracanie zakupów';
+
+  @override
+  String get proChoosePlan => 'Wybierz plan PRO';
+
+  @override
+  String get planCompareTitle => 'Porównanie planów';
+
+  @override
+  String get planCompareFeature => 'Funkcja';
+
+  @override
+  String get planUnlimited => 'Bez limitu';
+
+  @override
+  String get planIncluded => 'Dostępne';
+
+  @override
+  String get planNotIncluded => 'Niedostępne';
+
+  @override
+  String get planRowAquariums => 'Akwaria';
+
+  @override
+  String planRowAquariumsFree(int limit) {
+    return 'Do $limit';
+  }
+
+  @override
+  String get planRowCatalog => 'Katalog nawozów';
+
+  @override
+  String planRowCatalogFree(int limit) {
+    return 'Do $limit aktywnych pozycji';
+  }
+
+  @override
+  String get planRowCatalogPro => 'Bez limitu + import z kalkulatora';
+
+  @override
+  String get planRowSolutionCalculator => 'Kalkulator nawozów i roztworów';
+
+  @override
+  String get planRowSchedules => 'Harmonogramy nawożenia';
+
+  @override
+  String get planRowSchedulesFree => 'Dla każdego zbiornika';
+
+  @override
+  String get planRowSchedulesPro => '+ kopiowanie między zbiornikami';
+
+  @override
+  String get planRowReminders => 'Przypomnienia';
+
+  @override
+  String planRowRemindersFree(int limit) {
+    return 'Aktywny zbiornik, do $limit przypomnień w dzienniku';
+  }
+
+  @override
+  String get planRowRemindersPro =>
+      'Wszystkie zbiorniki, stały cykl podmian, przypomnienia cykliczne';
+
+  @override
+  String get planRowScanner => 'Skaner AI roślin';
+
+  @override
+  String planRowScannerFree(int scans, int days, int entries) {
+    return '$scans skan na $days dni, $entries pełne karty w historii';
+  }
+
+  @override
+  String get planRowScannerPro =>
+      'Bez limitu, pełna historia i porównanie w czasie';
+
+  @override
+  String get planRowPhotos => 'Dziennik zdjęć';
+
+  @override
+  String planRowPhotosFree(int limit) {
+    return 'Do $limit zdjęć na zbiornik';
+  }
+
+  @override
+  String get planRowAtlas => 'Atlas gatunków i diagnostyka zbiornika';
+
+  @override
+  String get planRowReports => 'Raporty PDF';
+
+  @override
+  String get planRowSharing => 'Udostępnianie kart wyników';
+
+  @override
+  String get shareSummaryAction => 'Udostępnij wynik';
+
+  @override
+  String get shareSummaryPreviewTitle => 'Podgląd karty';
+
+  @override
+  String get shareSummaryFailed =>
+      'Nie udało się udostępnić karty. Spróbuj ponownie.';
+
+  @override
+  String get shareSummaryTextOnly =>
+      'Nie udało się przygotować obrazu — udostępniono wersję tekstową.';
+
+  @override
+  String get plantScanShareTitle => 'Wynik skanu rośliny';
+
+  @override
+  String calculatorShareConcentrationPerMl(String element) {
+    return '$element po 1 ml';
+  }
 }

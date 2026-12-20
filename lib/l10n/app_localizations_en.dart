@@ -5085,10 +5085,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fertilizerCatalogTitle => 'My fertilizers';
 
   @override
-  String get fertilizerCatalogDescription =>
-      'Your products and recipes. Up to 3 active items for free; archiving and editing remain available.';
-
-  @override
   String get fertilizerCatalogOpen => 'Open fertilizer catalog';
 
   @override
@@ -5631,10 +5627,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get plantScanHistoryFreeHint =>
-      'The Free plan shows full cards for the 2 latest scans. Open older ones from the list below.';
-
-  @override
   String get plantScanHistoryAllTanks => 'All tanks';
 
   @override
@@ -5675,4 +5667,181 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantScanClose => 'Close';
+
+  @override
+  String fertilizerCatalogDescription(int limit) {
+    return 'Your products and recipes. Up to $limit active items for free; archiving and editing remain available.';
+  }
+
+  @override
+  String fertilizerCatalogOverLimit(int count, int limit) {
+    return 'You have $count active items from before the limit changed. All of them stay viewable, editable and archivable. You can add a new item once fewer than $limit are active.';
+  }
+
+  @override
+  String get fertilizerCatalogErrorGeneric =>
+      'The catalog operation failed. Changes waiting to sync remain on this device.';
+
+  @override
+  String plantScanHistoryFreeHint(int count) {
+    return 'The Free plan shows full cards for the $count latest scans. Open older ones from the list below.';
+  }
+
+  @override
+  String get proActivationFailedGeneric =>
+      'We couldn\'t confirm the purchase. If you were charged, use “Restore purchases” or try again later.';
+
+  @override
+  String get proRestorePurchases => 'Restore purchases';
+
+  @override
+  String get proRestoreInProgress => 'Checking purchases…';
+
+  @override
+  String get proRestoreNothingFound =>
+      'No active PRO purchases were found for this store account.';
+
+  @override
+  String get proRestoreFailed =>
+      'Couldn\'t restore purchases. Check your connection and try again.';
+
+  @override
+  String get proActiveTitle => 'Aquarist PRO is active';
+
+  @override
+  String get proActiveDescription =>
+      'You have access to all PRO features. Thank you for your support!';
+
+  @override
+  String get proFreeStatusTitle => 'You are on the Free plan';
+
+  @override
+  String get proFreeStatusDescription =>
+      'Core features are free with no time limit. PRO removes limits and adds advanced tools.';
+
+  @override
+  String get proDataNeverBlocked =>
+      'Your data always stays available: you can view, edit and archive existing entries on any plan, even above the Free limit.';
+
+  @override
+  String get proNoAdsNote =>
+      'The app shows no ads — neither on Free nor on PRO.';
+
+  @override
+  String get proBenefitsTitle => 'PRO benefits';
+
+  @override
+  String get proBenefitsSubtitle => 'Plan comparison, purchase and restore';
+
+  @override
+  String get proChoosePlan => 'Choose a PRO plan';
+
+  @override
+  String get planCompareTitle => 'Plan comparison';
+
+  @override
+  String get planCompareFeature => 'Feature';
+
+  @override
+  String get planUnlimited => 'Unlimited';
+
+  @override
+  String get planIncluded => 'Included';
+
+  @override
+  String get planNotIncluded => 'Not included';
+
+  @override
+  String get planRowAquariums => 'Aquariums';
+
+  @override
+  String planRowAquariumsFree(int limit) {
+    return 'Up to $limit';
+  }
+
+  @override
+  String get planRowCatalog => 'Fertilizer catalog';
+
+  @override
+  String planRowCatalogFree(int limit) {
+    return 'Up to $limit active items';
+  }
+
+  @override
+  String get planRowCatalogPro => 'Unlimited + import from calculator';
+
+  @override
+  String get planRowSolutionCalculator => 'Fertilizer and solution calculator';
+
+  @override
+  String get planRowSchedules => 'Fertilizing schedules';
+
+  @override
+  String get planRowSchedulesFree => 'For every tank';
+
+  @override
+  String get planRowSchedulesPro => '+ copy between tanks';
+
+  @override
+  String get planRowReminders => 'Reminders';
+
+  @override
+  String planRowRemindersFree(int limit) {
+    return 'Active tank, up to $limit journal reminders';
+  }
+
+  @override
+  String get planRowRemindersPro =>
+      'All tanks, fixed water change cycle, recurring reminders';
+
+  @override
+  String get planRowScanner => 'AI plant scanner';
+
+  @override
+  String planRowScannerFree(int scans, int days, int entries) {
+    return '$scans scan per $days days, $entries full history cards';
+  }
+
+  @override
+  String get planRowScannerPro =>
+      'Unlimited, full history and comparison over time';
+
+  @override
+  String get planRowPhotos => 'Photo journal';
+
+  @override
+  String planRowPhotosFree(int limit) {
+    return 'Up to $limit photos per tank';
+  }
+
+  @override
+  String get planRowAtlas => 'Species atlas and tank diagnostics';
+
+  @override
+  String get planRowReports => 'PDF reports';
+
+  @override
+  String get planRowSharing => 'Sharing result cards';
+
+  @override
+  String get shareSummaryAction => 'Share result';
+
+  @override
+  String get shareSummaryPreviewTitle => 'Card preview';
+
+  @override
+  String get shareSummaryFailed =>
+      'Couldn\'t share the card. Please try again.';
+
+  @override
+  String get shareSummaryTextOnly =>
+      'Couldn\'t prepare the image — shared as text instead.';
+
+  @override
+  String get plantScanShareTitle => 'Plant scan result';
+
+  @override
+  String calculatorShareConcentrationPerMl(String element) {
+    return '$element per 1 ml';
+  }
 }

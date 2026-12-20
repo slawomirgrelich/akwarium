@@ -87,11 +87,16 @@ void main() {
   });
 
   testWidgets(
-    'catalog searches, filters, edits at limit and archives without PRO',
+    'catalog searches, filters, edits over limit and archives without PRO',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // Seeded as PRO, then downgraded: legacy over-limit catalog (3 > 2).
+      var pro = true;
       final service = FertilizerCatalogService(
         userId: null,
-        isPro: () => false,
+        isPro: () => pro,
         store: MemoryStore(),
       );
       addTearDown(service.dispose);
@@ -103,8 +108,14 @@ void main() {
         item('Micro').copyWith(category: FertilizerCategory.micro),
       );
       await service.save(item('Carbon'));
+      pro = false;
       await tester.pumpWidget(app(FertilizerCatalogScreen(service: service)));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('fertilizerCatalogOverLimit')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Masz 3 aktywnych pozycji'), findsOneWidget);
       await tester.tap(find.text('Dodaj'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Osiągnięto limit'), findsOneWidget);

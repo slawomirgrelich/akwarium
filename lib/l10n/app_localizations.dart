@@ -9038,12 +9038,6 @@ abstract class AppLocalizations {
   /// **'Moje nawozy'**
   String get fertilizerCatalogTitle;
 
-  /// No description provided for @fertilizerCatalogDescription.
-  ///
-  /// In pl, this message translates to:
-  /// **'Własne preparaty i receptury. Za darmo do 3 aktywnych pozycji; archiwizacja i edycja zawsze dostępne.'**
-  String get fertilizerCatalogDescription;
-
   /// No description provided for @fertilizerCatalogOpen.
   ///
   /// In pl, this message translates to:
@@ -9961,12 +9955,6 @@ abstract class AppLocalizations {
   /// **'Starsze skany ({count})'**
   String plantScanHistoryOlder(int count);
 
-  /// No description provided for @plantScanHistoryFreeHint.
-  ///
-  /// In pl, this message translates to:
-  /// **'Plan Free pokazuje pełne karty 2 ostatnich skanów. Starsze otworzysz z listy poniżej.'**
-  String get plantScanHistoryFreeHint;
-
   /// No description provided for @plantScanHistoryAllTanks.
   ///
   /// In pl, this message translates to:
@@ -10044,6 +10032,300 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zamknij'**
   String get plantScanClose;
+
+  /// No description provided for @fertilizerCatalogDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Własne preparaty i receptury. Za darmo do {limit} aktywnych pozycji; archiwizacja i edycja zawsze dostępne.'**
+  String fertilizerCatalogDescription(int limit);
+
+  /// No description provided for @fertilizerCatalogOverLimit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz {count} aktywnych pozycji z czasu wcześniejszego limitu. Wszystkie pozostają dostępne do podglądu, edycji i archiwizacji. Nową pozycję dodasz, gdy aktywnych będzie mniej niż {limit}.'**
+  String fertilizerCatalogOverLimit(int count, int limit);
+
+  /// No description provided for @fertilizerCatalogErrorGeneric.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się wykonać operacji w katalogu. Dane oczekujące na synchronizację pozostają na urządzeniu.'**
+  String get fertilizerCatalogErrorGeneric;
+
+  /// No description provided for @plantScanHistoryFreeHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan Free pokazuje pełne karty {count} ostatnich skanów. Starsze otworzysz z listy poniżej.'**
+  String plantScanHistoryFreeHint(int count);
+
+  /// No description provided for @proActivationFailedGeneric.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się potwierdzić zakupu. Jeśli płatność została pobrana, użyj opcji „Przywróć zakupy” lub spróbuj ponownie później.'**
+  String get proActivationFailedGeneric;
+
+  /// No description provided for @proRestorePurchases.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przywróć zakupy'**
+  String get proRestorePurchases;
+
+  /// No description provided for @proRestoreInProgress.
+  ///
+  /// In pl, this message translates to:
+  /// **'Sprawdzanie zakupów…'**
+  String get proRestoreInProgress;
+
+  /// No description provided for @proRestoreNothingFound.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie znaleziono aktywnych zakupów PRO na tym koncie sklepu.'**
+  String get proRestoreNothingFound;
+
+  /// No description provided for @proRestoreFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się przywrócić zakupów. Sprawdź połączenie i spróbuj ponownie.'**
+  String get proRestoreFailed;
+
+  /// No description provided for @proActiveTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Akwarysta PRO jest aktywny'**
+  String get proActiveTitle;
+
+  /// No description provided for @proActiveDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz dostęp do wszystkich funkcji PRO. Dziękujemy za wsparcie!'**
+  String get proActiveDescription;
+
+  /// No description provided for @proFreeStatusTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Korzystasz z planu Free'**
+  String get proFreeStatusTitle;
+
+  /// No description provided for @proFreeStatusDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podstawowe funkcje są darmowe bez ograniczeń czasowych. PRO znosi limity i dodaje zaawansowane narzędzia.'**
+  String get proFreeStatusDescription;
+
+  /// No description provided for @proDataNeverBlocked.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twoje dane zawsze pozostają dostępne: istniejące wpisy przejrzysz, edytujesz i zarchiwizujesz w każdym planie, także powyżej limitu Free.'**
+  String get proDataNeverBlocked;
+
+  /// No description provided for @proNoAdsNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aplikacja nie wyświetla reklam — ani w planie Free, ani w PRO.'**
+  String get proNoAdsNote;
+
+  /// No description provided for @proBenefitsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Korzyści PRO'**
+  String get proBenefitsTitle;
+
+  /// No description provided for @proBenefitsSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównanie planów, zakup i przywracanie zakupów'**
+  String get proBenefitsSubtitle;
+
+  /// No description provided for @proChoosePlan.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz plan PRO'**
+  String get proChoosePlan;
+
+  /// No description provided for @planCompareTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Porównanie planów'**
+  String get planCompareTitle;
+
+  /// No description provided for @planCompareFeature.
+  ///
+  /// In pl, this message translates to:
+  /// **'Funkcja'**
+  String get planCompareFeature;
+
+  /// No description provided for @planUnlimited.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez limitu'**
+  String get planUnlimited;
+
+  /// No description provided for @planIncluded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dostępne'**
+  String get planIncluded;
+
+  /// No description provided for @planNotIncluded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Niedostępne'**
+  String get planNotIncluded;
+
+  /// No description provided for @planRowAquariums.
+  ///
+  /// In pl, this message translates to:
+  /// **'Akwaria'**
+  String get planRowAquariums;
+
+  /// No description provided for @planRowAquariumsFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do {limit}'**
+  String planRowAquariumsFree(int limit);
+
+  /// No description provided for @planRowCatalog.
+  ///
+  /// In pl, this message translates to:
+  /// **'Katalog nawozów'**
+  String get planRowCatalog;
+
+  /// No description provided for @planRowCatalogFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do {limit} aktywnych pozycji'**
+  String planRowCatalogFree(int limit);
+
+  /// No description provided for @planRowCatalogPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez limitu + import z kalkulatora'**
+  String get planRowCatalogPro;
+
+  /// No description provided for @planRowSolutionCalculator.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalkulator nawozów i roztworów'**
+  String get planRowSolutionCalculator;
+
+  /// No description provided for @planRowSchedules.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogramy nawożenia'**
+  String get planRowSchedules;
+
+  /// No description provided for @planRowSchedulesFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dla każdego zbiornika'**
+  String get planRowSchedulesFree;
+
+  /// No description provided for @planRowSchedulesPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'+ kopiowanie między zbiornikami'**
+  String get planRowSchedulesPro;
+
+  /// No description provided for @planRowReminders.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienia'**
+  String get planRowReminders;
+
+  /// No description provided for @planRowRemindersFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywny zbiornik, do {limit} przypomnień w dzienniku'**
+  String planRowRemindersFree(int limit);
+
+  /// No description provided for @planRowRemindersPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie zbiorniki, stały cykl podmian, przypomnienia cykliczne'**
+  String get planRowRemindersPro;
+
+  /// No description provided for @planRowScanner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skaner AI roślin'**
+  String get planRowScanner;
+
+  /// No description provided for @planRowScannerFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'{scans} skan na {days} dni, {entries} pełne karty w historii'**
+  String planRowScannerFree(int scans, int days, int entries);
+
+  /// No description provided for @planRowScannerPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez limitu, pełna historia i porównanie w czasie'**
+  String get planRowScannerPro;
+
+  /// No description provided for @planRowPhotos.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziennik zdjęć'**
+  String get planRowPhotos;
+
+  /// No description provided for @planRowPhotosFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do {limit} zdjęć na zbiornik'**
+  String planRowPhotosFree(int limit);
+
+  /// No description provided for @planRowAtlas.
+  ///
+  /// In pl, this message translates to:
+  /// **'Atlas gatunków i diagnostyka zbiornika'**
+  String get planRowAtlas;
+
+  /// No description provided for @planRowReports.
+  ///
+  /// In pl, this message translates to:
+  /// **'Raporty PDF'**
+  String get planRowReports;
+
+  /// No description provided for @planRowSharing.
+  ///
+  /// In pl, this message translates to:
+  /// **'Udostępnianie kart wyników'**
+  String get planRowSharing;
+
+  /// No description provided for @shareSummaryAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Udostępnij wynik'**
+  String get shareSummaryAction;
+
+  /// No description provided for @shareSummaryPreviewTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podgląd karty'**
+  String get shareSummaryPreviewTitle;
+
+  /// No description provided for @shareSummaryFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się udostępnić karty. Spróbuj ponownie.'**
+  String get shareSummaryFailed;
+
+  /// No description provided for @shareSummaryTextOnly.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się przygotować obrazu — udostępniono wersję tekstową.'**
+  String get shareSummaryTextOnly;
+
+  /// No description provided for @plantScanShareTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wynik skanu rośliny'**
+  String get plantScanShareTitle;
+
+  /// No description provided for @calculatorShareConcentrationPerMl.
+  ///
+  /// In pl, this message translates to:
+  /// **'{element} po 1 ml'**
+  String calculatorShareConcentrationPerMl(String element);
 }
 
 class _AppLocalizationsDelegate
