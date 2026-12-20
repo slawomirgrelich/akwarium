@@ -303,7 +303,7 @@ service cloud.firestore {
     }
 
     match /app_config/{configId} {
-      allow read: if signedIn() && configId == 'android_update';
+      allow read: if configId == 'android_update';
       allow create, update: if isAdmin()
         && configId == 'android_update'
         && request.resource.data.keys().hasOnly([
