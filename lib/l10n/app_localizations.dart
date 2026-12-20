@@ -2883,7 +2883,7 @@ abstract class AppLocalizations {
   /// No description provided for @advancedModeDescription.
   ///
   /// In pl, this message translates to:
-  /// **'Pełne parametry KH, GH i Fe, wykresy trendów, dokładne analizy, diagnozy oraz wszystkie narzędzia.'**
+  /// **'Wszystkie parametry (KH, GH, Fe, chlor), wykresy trendów i szczegółowa diagnostyka.'**
   String get advancedModeDescription;
 
   /// No description provided for @beginnerModeGuidance.
@@ -2895,7 +2895,7 @@ abstract class AppLocalizations {
   /// No description provided for @advancedModeGuidance.
   ///
   /// In pl, this message translates to:
-  /// **'Pełny zakres parametrów, w tym chlor, szczegółowe dane, kalkulatory i szersze wskazówki diagnostyczne.'**
+  /// **'Dodatkowo kalkulatory i pełny zestaw narzędzi.'**
   String get advancedModeGuidance;
 
   /// No description provided for @experienceModeIncludes.
@@ -10252,13 +10252,13 @@ abstract class AppLocalizations {
   /// No description provided for @planRowScannerFree.
   ///
   /// In pl, this message translates to:
-  /// **'{scans} skan na {days} dni, {entries} pełne karty w historii'**
+  /// **'{scans} skan na {days} dni\n{entries} pełne karty w historii'**
   String planRowScannerFree(int scans, int days, int entries);
 
   /// No description provided for @planRowScannerPro.
   ///
   /// In pl, this message translates to:
-  /// **'Bez limitu, pełna historia i porównanie w czasie'**
+  /// **'Bez limitu skanów\nPełna historia\nPorównanie w czasie'**
   String get planRowScannerPro;
 
   /// No description provided for @planRowPhotos.
@@ -10776,6 +10776,12 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'W planie Free katalog „Moje nawozy” mieści {limit} aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free.'**
   String faqFertilizerCatalogAnswer(int limit);
+
+  /// No description provided for @proRestoreUnavailableHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.'**
+  String get proRestoreUnavailableHint;
 }
 
 class _AppLocalizationsDelegate

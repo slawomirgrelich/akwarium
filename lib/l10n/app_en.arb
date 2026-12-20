@@ -489,9 +489,9 @@
   ,"beginnerMode": "Beginner"
   ,"advancedMode": "Advanced"
   ,"beginnerModeDescription": "Essential guidance, a simple water overview, and fewer fields. Full options are one switch away."
-  ,"advancedModeDescription": "All KH, GH, and Fe parameters, trend charts, detailed analysis, diagnostics, and every tool."
+  ,"advancedModeDescription": "All parameters (KH, GH, Fe, chlorine), trend charts and detailed diagnostics."
   ,"beginnerModeGuidance": "Shows step-by-step basics, a shorter parameter list, and guidance during initial setup."
-  ,"advancedModeGuidance": "Includes the full parameter set, including chlorine, detailed data, calculators, and broader diagnostics."
+  ,"advancedModeGuidance": "Plus calculators and the full toolset."
   ,"experienceModeIncludes": "This mode includes"
   ,"modeOnboardingTitle": "How would you like to use the app?"
   ,"modeOnboardingDescription": "Choose the view that fits you. This does not limit your data or PRO features — you can change modes with one click."
@@ -1860,9 +1860,9 @@
   ,"@planRowRemindersFree": {"placeholders": {"limit": {"type": "int"}}}
   ,"planRowRemindersPro": "All tanks, fixed water change cycle, recurring reminders"
   ,"planRowScanner": "AI plant scanner"
-  ,"planRowScannerFree": "{scans} scan per {days} days, {entries} full history cards"
+  ,"planRowScannerFree": "{scans} scan per {days} days\n{entries} full history cards"
   ,"@planRowScannerFree": {"placeholders": {"scans": {"type": "int"}, "days": {"type": "int"}, "entries": {"type": "int"}}}
-  ,"planRowScannerPro": "Unlimited, full history and comparison over time"
+  ,"planRowScannerPro": "Unlimited scans\nFull history\nComparison over time"
   ,"planRowPhotos": "Photo journal"
   ,"planRowPhotosFree": "Up to {limit} photos per tank"
   ,"@planRowPhotosFree": {"placeholders": {"limit": {"type": "int"}}}
@@ -1959,4 +1959,5 @@
   ,"quickSlotSaved": "Shortcut saved: {label}"
   ,"faqFertilizerCatalogTitle": "How many fertilizers can I save in the catalog?"
   ,"faqFertilizerCatalogAnswer": "In the Free plan the “My fertilizers” catalog holds {limit} active items; archived items don't count towards the limit. PRO has no limit. You can always edit and archive existing fertilizers — even if you have more than the Free limit."
+  ,"proRestoreUnavailableHint": "Restoring purchases works in the app installed from Google Play."
 }

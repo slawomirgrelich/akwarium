@@ -41,6 +41,7 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
     final theme = Theme.of(context);
     final isPro = context.watch<ProAccessService>().isProUser;
     final muted = theme.colorScheme.onSurfaceVariant;
+    final canRestore = widget.store != null || isProStorePlatformSupported();
     return Scaffold(
       appBar: AppBar(title: Text(l10n.proBenefitsTitle)),
       body: Center(
@@ -50,14 +51,18 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               Card(
-                key: Key(isPro ? 'proBenefitsStatusPro' : 'proBenefitsStatusFree'),
+                key: Key(
+                  isPro ? 'proBenefitsStatusPro' : 'proBenefitsStatusFree',
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        isPro ? Icons.verified : Icons.workspace_premium_outlined,
+                        isPro
+                            ? Icons.verified
+                            : Icons.workspace_premium_outlined,
                         color: isPro ? theme.colorScheme.primary : muted,
                         size: 32,
                       ),
@@ -67,7 +72,9 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isPro ? l10n.proActiveTitle : l10n.proFreeStatusTitle,
+                              isPro
+                                  ? l10n.proActiveTitle
+                                  : l10n.proFreeStatusTitle,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -106,7 +113,10 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _Note(icon: Icons.lock_open_outlined, text: l10n.proDataNeverBlocked),
+              _Note(
+                icon: Icons.lock_open_outlined,
+                text: l10n.proDataNeverBlocked,
+              ),
               _Note(icon: Icons.block, text: l10n.proNoAdsNote),
               const SizedBox(height: 16),
               if (!isPro)
@@ -119,10 +129,21 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 key: const Key('proBenefitsRestore'),
-                onPressed: () => _openPaywall(context, restore: true),
+                onPressed: canRestore
+                    ? () => _openPaywall(context, restore: true)
+                    : null,
                 icon: const Icon(Icons.restore),
                 label: Text(l10n.proRestorePurchases),
               ),
+              if (!canRestore) ...[
+                const SizedBox(height: 6),
+                Text(
+                  l10n.proRestoreUnavailableHint,
+                  key: const Key('proBenefitsRestoreUnavailable'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ],
             ],
           ),
         ),

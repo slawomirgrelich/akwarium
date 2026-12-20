@@ -1567,7 +1567,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get advancedModeDescription =>
-      'Pełne parametry KH, GH i Fe, wykresy trendów, dokładne analizy, diagnozy oraz wszystkie narzędzia.';
+      'Wszystkie parametry (KH, GH, Fe, chlor), wykresy trendów i szczegółowa diagnostyka.';
 
   @override
   String get beginnerModeGuidance =>
@@ -1575,7 +1575,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get advancedModeGuidance =>
-      'Pełny zakres parametrów, w tym chlor, szczegółowe dane, kalkulatory i szersze wskazówki diagnostyczne.';
+      'Dodatkowo kalkulatory i pełny zestaw narzędzi.';
 
   @override
   String get experienceModeIncludes => 'Ten tryb obejmuje';
@@ -5832,12 +5832,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String planRowScannerFree(int scans, int days, int entries) {
-    return '$scans skan na $days dni, $entries pełne karty w historii';
+    return '$scans skan na $days dni\n$entries pełne karty w historii';
   }
 
   @override
   String get planRowScannerPro =>
-      'Bez limitu, pełna historia i porównanie w czasie';
+      'Bez limitu skanów\nPełna historia\nPorównanie w czasie';
 
   @override
   String get planRowPhotos => 'Dziennik zdjęć';
@@ -6139,4 +6139,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String faqFertilizerCatalogAnswer(int limit) {
     return 'W planie Free katalog „Moje nawozy” mieści $limit aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free.';
   }
+
+  @override
+  String get proRestoreUnavailableHint =>
+      'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.';
 }

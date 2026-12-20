@@ -489,9 +489,9 @@
   ,"beginnerMode": "Początkujący"
   ,"advancedMode": "Zaawansowany"
   ,"beginnerModeDescription": "Najważniejsze wskazówki, prosty podgląd wody i mniej pól. Pełne opcje można włączyć jednym przełączeniem."
-  ,"advancedModeDescription": "Pełne parametry KH, GH i Fe, wykresy trendów, dokładne analizy, diagnozy oraz wszystkie narzędzia."
+  ,"advancedModeDescription": "Wszystkie parametry (KH, GH, Fe, chlor), wykresy trendów i szczegółowa diagnostyka."
   ,"beginnerModeGuidance": "Pokazujemy podstawy krok po kroku, krótszą listę parametrów i podpowiedzi przy pierwszej konfiguracji."
-  ,"advancedModeGuidance": "Pełny zakres parametrów, w tym chlor, szczegółowe dane, kalkulatory i szersze wskazówki diagnostyczne."
+  ,"advancedModeGuidance": "Dodatkowo kalkulatory i pełny zestaw narzędzi."
   ,"experienceModeIncludes": "Ten tryb obejmuje"
   ,"modeOnboardingTitle": "Jak chcesz korzystać z aplikacji?"
   ,"modeOnboardingDescription": "Wybierz widok, który najlepiej pasuje do Ciebie. To nie ogranicza danych ani funkcji PRO — tryb możesz zmienić jednym kliknięciem."
@@ -1862,9 +1862,9 @@
   ,"@planRowRemindersFree": {"placeholders": {"limit": {"type": "int"}}}
   ,"planRowRemindersPro": "Wszystkie zbiorniki, stały cykl podmian, przypomnienia cykliczne"
   ,"planRowScanner": "Skaner AI roślin"
-  ,"planRowScannerFree": "{scans} skan na {days} dni, {entries} pełne karty w historii"
+  ,"planRowScannerFree": "{scans} skan na {days} dni\n{entries} pełne karty w historii"
   ,"@planRowScannerFree": {"placeholders": {"scans": {"type": "int"}, "days": {"type": "int"}, "entries": {"type": "int"}}}
-  ,"planRowScannerPro": "Bez limitu, pełna historia i porównanie w czasie"
+  ,"planRowScannerPro": "Bez limitu skanów\nPełna historia\nPorównanie w czasie"
   ,"planRowPhotos": "Dziennik zdjęć"
   ,"planRowPhotosFree": "Do {limit} zdjęć na zbiornik"
   ,"@planRowPhotosFree": {"placeholders": {"limit": {"type": "int"}}}
@@ -1965,4 +1965,5 @@
   ,"faqFertilizerCatalogTitle": "Ile nawozów mogę zapisać w katalogu?"
   ,"faqFertilizerCatalogAnswer": "W planie Free katalog „Moje nawozy” mieści {limit} aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free."
   ,"@faqFertilizerCatalogAnswer": {"placeholders": {"limit": {"type": "int"}}}
+  ,"proRestoreUnavailableHint": "Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play."
 }

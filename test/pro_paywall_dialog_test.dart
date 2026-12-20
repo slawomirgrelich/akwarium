@@ -60,6 +60,13 @@ void main() {
         find.text('Sklep jest niedostępny. Spróbuj ponownie później.'),
         findsOneWidget,
       );
+      final restore = find.byKey(const Key('proRestoreButton'));
+      await tester.ensureVisible(restore);
+      expect(tester.widget<ButtonStyleButton>(restore).onPressed, isNull);
+      expect(
+        find.byKey(const Key('proRestoreUnavailableHint')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     } finally {
       debugDefaultTargetPlatformOverride = null;

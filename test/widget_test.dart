@@ -163,9 +163,26 @@ void main() {
     await tester.pump();
 
     expect(
-      find.textContaining('Pełny zakres parametrów, w tym chlor'),
+      find.textContaining('Dodatkowo kalkulatory i pełny zestaw narzędzi'),
       findsOneWidget,
     );
+    expect(find.textContaining('KH, GH, Fe, chlor'), findsOneWidget);
+  });
+
+  test('advanced mode description and guidance do not repeat each other', () async {
+    for (final locale in const [Locale('pl'), Locale('en')]) {
+      final l10n = await AppLocalizations.delegate.load(locale);
+      Set<String> words(String text) => {
+        for (final word in text.toLowerCase().split(RegExp(r'[^\p{L}]+', unicode: true)))
+          if (word.length >= 5) word,
+      };
+      expect(
+        words(l10n.advancedModeDescription)
+            .intersection(words(l10n.advancedModeGuidance)),
+        isEmpty,
+        reason: locale.languageCode,
+      );
+    }
   });
 
   testWidgets('pokazuje ekran logowania bez aktywnej sesji', (

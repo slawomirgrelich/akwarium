@@ -4,7 +4,8 @@ import '../l10n/app_localizations.dart';
 import '../services/plan_limits.dart';
 
 /// A single Free vs PRO comparison row. A `null` value means "not included",
-/// an empty string means "included" without extra details.
+/// an empty string means "included" without extra details. Values may use
+/// `\n` to split details into short lines that wrap cleanly in narrow columns.
 class PlanComparisonRow {
   const PlanComparisonRow({
     required this.icon,
@@ -130,7 +131,7 @@ class PlanComparisonTable extends StatelessWidget {
         const SizedBox(height: 6),
         for (final (index, row) in rows.indexed)
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             color: index.isEven
                 ? theme.colorScheme.onSurface.withValues(alpha: 0.04)
                 : null,
@@ -143,10 +144,14 @@ class PlanComparisonTable extends StatelessWidget {
                 ),
                 Expanded(
                   flex: 4,
-                  child: Text(
-                    row.feature,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: _columnGap),
+                    child: Text(
+                      row.feature,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                      ),
                     ),
                   ),
                 ),
@@ -159,6 +164,8 @@ class PlanComparisonTable extends StatelessWidget {
     );
   }
 }
+
+const double _columnGap = 10;
 
 class _Cell extends StatelessWidget {
   const _Cell({required this.value, required this.highlight});
@@ -195,14 +202,26 @@ class _Cell extends StatelessWidget {
         ),
       );
     }
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: highlight ? theme.colorScheme.primary : null,
+      fontWeight: highlight ? FontWeight.w600 : null,
+      height: 1.3,
+    );
+    final lines = [
+      for (final line in value.split('\n'))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Text(
-        value,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: highlight ? theme.colorScheme.primary : null,
-          fontWeight: highlight ? FontWeight.w600 : null,
-        ),
+      padding: const EdgeInsets.only(right: _columnGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (index, line) in lines.indexed)
+            Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : 4),
+              child: Text(line, style: style),
+            ),
+        ],
       ),
     );
   }

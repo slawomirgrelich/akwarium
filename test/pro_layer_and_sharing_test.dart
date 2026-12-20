@@ -16,6 +16,7 @@ import 'package:akwarium/services/pro_store_gateway.dart';
 import 'package:akwarium/widgets/plan_comparison_table.dart';
 import 'package:akwarium/widgets/pro_paywall_dialog.dart';
 import 'package:akwarium/widgets/share_summary_card.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -341,6 +342,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProPaywallDialog), findsOneWidget);
       expect(store.restoreCalls, 1);
+    });
+
+    testWidgets('restore is disabled with a hint when no store is supported', (
+      tester,
+    ) async {
+      await useLargeView(tester);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await tester.pumpWidget(host(const ProBenefitsScreen()));
+        await tester.pumpAndSettle();
+        final restore = tester.widget<ButtonStyleButton>(
+          find.byKey(const Key('proBenefitsRestore')),
+        );
+        expect(restore.onPressed, isNull);
+        expect(
+          find.byKey(const Key('proBenefitsRestoreUnavailable')),
+          findsOneWidget,
+        );
+        expect(find.text(l10n.proRestoreUnavailableHint), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('scanner row splits details into readable lines', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        host(
+          const Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.all(16),
+              child: PlanComparisonTable(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final first = find.text('Bez limitu skanów');
+      final second = find.text('Pełna historia');
+      final third = find.text('Porównanie w czasie');
+      for (final line in [first, second, third]) {
+        expect(line, findsOneWidget);
+      }
+      expect(
+        tester.getTopLeft(second).dy,
+        greaterThan(tester.getBottomLeft(first).dy),
+      );
+      expect(
+        tester.getTopLeft(third).dy,
+        greaterThan(tester.getBottomLeft(second).dy),
+      );
+      expect(find.text('1 skan na 7 dni'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('PRO shows active status and hides plan choice', (

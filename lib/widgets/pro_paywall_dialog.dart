@@ -141,8 +141,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
       !_loadingProducts && _storeAvailable && !_busy && _selectedProduct != null;
   bool get _canRestore => !_loadingProducts && _storeAvailable && !_busy;
 
-  bool get _storePlatformSupported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _storePlatformSupported => isProStorePlatformSupported();
 
   String? get _applicationUserName {
     final uid = context.read<ProAccessService>().user.uid.trim();
@@ -567,6 +566,12 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
                       label: Text(l10n.proRestorePurchases),
                     ),
                   ),
+                  if (!_loadingProducts && !_storeAvailable)
+                    Text(
+                      l10n.proRestoreUnavailableHint,
+                      key: const Key('proRestoreUnavailableHint'),
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
                 ],
               ],
             ),
@@ -632,6 +637,10 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     };
   }
 }
+
+/// Purchases and restore are only wired to Google Play (Android).
+bool isProStorePlatformSupported() =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 enum _PurchaseMessage {
   storeUnavailable,

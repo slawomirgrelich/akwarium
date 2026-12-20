@@ -1558,15 +1558,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advancedModeDescription =>
-      'All KH, GH, and Fe parameters, trend charts, detailed analysis, diagnostics, and every tool.';
+      'All parameters (KH, GH, Fe, chlorine), trend charts and detailed diagnostics.';
 
   @override
   String get beginnerModeGuidance =>
       'Shows step-by-step basics, a shorter parameter list, and guidance during initial setup.';
 
   @override
-  String get advancedModeGuidance =>
-      'Includes the full parameter set, including chlorine, detailed data, calculators, and broader diagnostics.';
+  String get advancedModeGuidance => 'Plus calculators and the full toolset.';
 
   @override
   String get experienceModeIncludes => 'This mode includes';
@@ -5800,12 +5799,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String planRowScannerFree(int scans, int days, int entries) {
-    return '$scans scan per $days days, $entries full history cards';
+    return '$scans scan per $days days\n$entries full history cards';
   }
 
   @override
   String get planRowScannerPro =>
-      'Unlimited, full history and comparison over time';
+      'Unlimited scans\nFull history\nComparison over time';
 
   @override
   String get planRowPhotos => 'Photo journal';
@@ -6105,4 +6104,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String faqFertilizerCatalogAnswer(int limit) {
     return 'In the Free plan the “My fertilizers” catalog holds $limit active items; archived items don\'t count towards the limit. PRO has no limit. You can always edit and archive existing fertilizers — even if you have more than the Free limit.';
   }
+
+  @override
+  String get proRestoreUnavailableHint =>
+      'Restoring purchases works in the app installed from Google Play.';
 }
