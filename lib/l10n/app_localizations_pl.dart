@@ -5404,4 +5404,107 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get fertScheduleCopyProInfo =>
       'PRO: skopiuj gotowy harmonogram do kolejnego zbiornika jednym dotknięciem.';
+
+  @override
+  String get careScheduleTitle => 'Harmonogram podmian wody';
+
+  @override
+  String get careNoSchedule => 'Bez harmonogramu podmian';
+
+  @override
+  String get careNoScheduleHint =>
+      'Dla zbiorników prowadzonych bez podmian: brak przypomnień o podmianie i brak pomijania nawozów.';
+
+  @override
+  String get careIntervalLabel => 'Co ile dni (1–30)';
+
+  @override
+  String careIntervalDays(int days) {
+    return 'Co $days dni';
+  }
+
+  @override
+  String get careIntervalDaily => 'Codziennie';
+
+  @override
+  String get careIntervalError => 'Podaj liczbę dni od 1 do 30';
+
+  @override
+  String get careStartDay => 'Dzień podmiany';
+
+  @override
+  String get careReminderTime => 'Godzina przypomnienia';
+
+  @override
+  String get careFixedCycle => 'Stały cykl od wybranego dnia';
+
+  @override
+  String get careFixedCycleHint =>
+      'PRO: terminy nie przesuwają się, gdy podmiana odbędzie się wcześniej lub później.';
+
+  @override
+  String get careWaterReminders => 'Przypomnienie o podmianie';
+
+  @override
+  String get careFertilizerReminders => 'Zbiorcze przypomnienie o nawożeniu';
+
+  @override
+  String get careFertilizerTime => 'Godzina przypomnienia o nawożeniu';
+
+  @override
+  String get careFreeNote =>
+      'Plan darmowy: przypomnienia dla aktywnego zbiornika. PRO: przypomnienia dla wszystkich zbiorników i stały cykl podmian.';
+
+  @override
+  String get careSaved => 'Harmonogram zapisany.';
+
+  @override
+  String get careSavedOffline =>
+      'Harmonogram zapisany na urządzeniu. Zsynchronizuje się po przywróceniu połączenia.';
+
+  @override
+  String careNextChange(String date) {
+    return 'Następna podmiana: $date';
+  }
+
+  @override
+  String careOverdueSince(String date) {
+    return 'Podmiana zaległa od $date';
+  }
+
+  @override
+  String get careDefaultSchedule =>
+      'Nie ustawiono harmonogramu – pulpit przyjmuje podmianę co 7 dni.';
+
+  @override
+  String get careEditSchedule => 'Ustaw harmonogram';
+
+  @override
+  String careAfterSaveNext(String date) {
+    return 'Kolejna podmiana: $date';
+  }
+
+  @override
+  String get careAfterSaveNoSchedule =>
+      'Zbiornik bez harmonogramu podmian – nie planujemy kolejnego terminu.';
+
+  @override
+  String careSkippedFertilizers(String names) {
+    return 'Pominięte dziś (dzień podmiany): $names';
+  }
+
+  @override
+  String get careFertilizerNotificationTitle => 'Nawożenie dziś';
+
+  @override
+  String careWaterNotificationTitle(String tank) {
+    return 'Podmiana wody: $tank';
+  }
+
+  @override
+  String get careWaterNotificationBody =>
+      'Czas na podmianę wody. Dotknij, aby ją zapisać.';
+
+  @override
+  String get careRemindersAction => 'Przypomnienia i podmiany';
 }

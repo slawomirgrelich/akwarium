@@ -5,13 +5,31 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/journal_preparation.dart';
+import '../models/tank_care_schedule.dart';
 import '../models/tank_fertilizer_schedule.dart';
 import 'aquarium_journal_service.dart';
+import 'care_schedule_engine.dart';
 import 'fertilizer_schedule_engine.dart';
 import 'firestore_sync_status.dart';
 
 const fertilizerScheduleCollection = 'fertilizer_schedule';
 const fertilizerScheduleJournalTag = 'harmonogram';
+
+/// Newest `water_changes` document date; tolerates Timestamp and ISO dates.
+Future<DateTime?> latestWaterChangeDate(
+  DocumentReference<Map<String, dynamic>> tank,
+) async {
+  final snapshot = await tank
+      .collection('water_changes')
+      .orderBy('date', descending: true)
+      .limit(1)
+      .get();
+  if (snapshot.docs.isEmpty) return null;
+  final value = snapshot.docs.first.data()['date'];
+  if (value is Timestamp) return value.toDate();
+  if (value is String) return DateTime.tryParse(value);
+  return null;
+}
 
 class TankFertilizerScheduleException implements Exception {
   const TankFertilizerScheduleException(this.message);
@@ -246,10 +264,38 @@ class FirestoreTankFertilizerScheduleRepository
           dates.add(due.toDate());
         }
       }
+      dates.addAll(await _plannedWaterChangeDays(tank, now));
       return dates;
     } on Object catch (error) {
       // The skip rule is an optimisation; schedules still work without it.
       debugPrint('Fertilizer schedule: water change lookup failed: $error');
+      return const [];
+    }
+  }
+
+  /// Days planned by the user-defined care schedule (if any) near [now].
+  Future<List<DateTime>> _plannedWaterChangeDays(
+    DocumentReference<Map<String, dynamic>> tank,
+    DateTime now,
+  ) async {
+    try {
+      final document = await tank
+          .collection(TankCareSchedule.settingsCollection)
+          .doc(TankCareSchedule.documentId)
+          .get();
+      final data = document.data();
+      if (data == null) return const [];
+      final schedule = TankCareSchedule.fromMap(data, tankIdFallback: tank.id);
+      if (!schedule.hasActiveWaterChangePlan) return const [];
+      final lastChange = await latestWaterChangeDate(tank);
+      return plannedWaterChangeDays(
+        schedule,
+        lastChange: lastChange,
+        now: now,
+        horizonDays: 3,
+      );
+    } on Object catch (error) {
+      debugPrint('Fertilizer schedule: care plan lookup failed: $error');
       return const [];
     }
   }

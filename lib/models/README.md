@@ -13,3 +13,8 @@ Modele są niezależne od UI i mają format `toMap`/`fromMap`, dzięki czemu mo�
   (`users/{uid}/aquariums/{tankId}/fertilizer_schedule/{id}`). `fromMap` nigdy
   nie rzuca: obsługuje aliasy (`aquariumId`, `fertilizerName`, `everyNDays`,
   `createdAt`), liczby zapisane jako tekst oraz naprawia nieznany `cadence`.
+- `TankCareSchedule` to harmonogram podmian i przypomnień zbiornika
+  (`users/{uid}/aquariums/{tankId}/settings/care_schedule`). Brak dokumentu
+  oznacza dotychczasowe zachowanie (pulpit: 7 dni, bez przypomnień o
+  podmianie). `fromMap` przyjmuje tekst/liczby/bool, alias
+  `waterChangeIntervalDays` i przycina interwał do 1–30 dni.

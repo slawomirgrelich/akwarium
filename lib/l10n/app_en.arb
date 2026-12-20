@@ -1723,4 +1723,38 @@
   ,"fertScheduleNoTanks": "Add an aquarium to plan fertilizing."
   ,"fertScheduleNothingToday": "Nothing to dose today."
   ,"fertScheduleCopyProInfo": "PRO: copy a ready schedule to another tank in one tap."
+  ,"careScheduleTitle": "Water change schedule"
+  ,"careNoSchedule": "No water change schedule"
+  ,"careNoScheduleHint": "For tanks run without water changes: no water change reminders and no skipped doses."
+  ,"careIntervalLabel": "Every how many days (1–30)"
+  ,"careIntervalDays": "Every {days} days"
+  ,"@careIntervalDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"careIntervalDaily": "Every day"
+  ,"careIntervalError": "Enter a number of days from 1 to 30"
+  ,"careStartDay": "Water change day"
+  ,"careReminderTime": "Reminder time"
+  ,"careFixedCycle": "Fixed cycle from the chosen day"
+  ,"careFixedCycleHint": "PRO: dates stay put when a change happens earlier or later."
+  ,"careWaterReminders": "Water change reminder"
+  ,"careFertilizerReminders": "Grouped fertilizing reminder"
+  ,"careFertilizerTime": "Fertilizing reminder time"
+  ,"careFreeNote": "Free plan: reminders for the active tank. PRO: reminders for every tank and a fixed water change cycle."
+  ,"careSaved": "Schedule saved."
+  ,"careSavedOffline": "Schedule saved on this device. It will sync once you are back online."
+  ,"careNextChange": "Next water change: {date}"
+  ,"@careNextChange": {"placeholders": {"date": {"type": "String"}}}
+  ,"careOverdueSince": "Water change overdue since {date}"
+  ,"@careOverdueSince": {"placeholders": {"date": {"type": "String"}}}
+  ,"careDefaultSchedule": "No schedule set – the dashboard assumes a change every 7 days."
+  ,"careEditSchedule": "Edit schedule"
+  ,"careAfterSaveNext": "Next water change: {date}"
+  ,"@careAfterSaveNext": {"placeholders": {"date": {"type": "String"}}}
+  ,"careAfterSaveNoSchedule": "This tank has no water change schedule – no next date is planned."
+  ,"careSkippedFertilizers": "Skipped today (water change day): {names}"
+  ,"@careSkippedFertilizers": {"placeholders": {"names": {"type": "String"}}}
+  ,"careFertilizerNotificationTitle": "Fertilizing today"
+  ,"careWaterNotificationTitle": "Water change: {tank}"
+  ,"@careWaterNotificationTitle": {"placeholders": {"tank": {"type": "String"}}}
+  ,"careWaterNotificationBody": "Time for a water change. Tap to log it."
+  ,"careRemindersAction": "Reminders and water changes"
 }

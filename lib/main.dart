@@ -29,6 +29,7 @@ import 'models/aquarium_model.dart' as models;
 import 'models/aquarium_firestore_model.dart' show AquariumModel;
 import 'models/water_standards.dart';
 import 'models/water_parameter_config.dart';
+import 'models/tank_care_schedule.dart';
 import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
@@ -69,11 +70,13 @@ import 'services/locale_controller.dart';
 import 'services/module_visibility_controller.dart';
 import 'services/ticket_service.dart';
 import 'services/user_activity_service.dart';
+import 'services/tank_care_schedule_service.dart';
 import 'theme/app_theme.dart';
 import 'water_test_screen.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
+import 'widgets/care_reminder_host.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -547,23 +550,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     return Theme(
       data: AppTheme.dark,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF04131C),
-        body: DecoratedBox(
-          decoration: const BoxDecoration(color: Color(0xFF04131C)),
-          child: Material(
-            color: Colors.transparent,
-            child: SizedBox.expand(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: KeyedSubtree(key: ValueKey(_currentIndex), child: page),
+      child: CareReminderHost(
+        child: Scaffold(
+          backgroundColor: const Color(0xFF04131C),
+          body: DecoratedBox(
+            decoration: const BoxDecoration(color: Color(0xFF04131C)),
+            child: Material(
+              color: Colors.transparent,
+              child: SizedBox.expand(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: KeyedSubtree(
+                    key: ValueKey(_currentIndex),
+                    child: page,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        bottomNavigationBar: _MainBottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
+          bottomNavigationBar: _MainBottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) => setState(() => _currentIndex = index),
+          ),
         ),
       ),
     );
@@ -1041,7 +1049,15 @@ class _DashboardConditionCard extends StatelessWidget {
   final VoidCallback onOpenAquarium;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: TankCareScheduleStore.instance,
+    builder: (context, _) => _buildContent(
+      context,
+      TankCareScheduleStore.instance.peek(aquarium.id),
+    ),
+  );
+
+  Widget _buildContent(BuildContext context, TankCareSchedule care) {
     final l10n = AppLocalizations.of(context)!;
     final enabled = aquarium.waterParameterConfig?.enabled;
     final alerts = showWaterTests
@@ -1050,6 +1066,7 @@ class _DashboardConditionCard extends StatelessWidget {
     final daysSinceChange = latestChange == null
         ? null
         : DateTime.now().difference(latestChange!.date).inDays;
+    final scheduleDisabled = care.isConfigured && !care.waterChangeEnabled;
     final priority = aquarium.isArchived
         ? (
             icon: Icons.inventory_2_outlined,
@@ -1077,7 +1094,8 @@ class _DashboardConditionCard extends StatelessWidget {
             action: l10n.dashboardReviewAction,
             onTap: onWaterAlerts,
           )
-        : daysSinceChange == null || daysSinceChange >= 7
+        : !scheduleDisabled &&
+              (daysSinceChange == null || daysSinceChange >= care.intervalDays)
         ? (
             icon: Icons.water_drop,
             color: const Color(0xFF14B8A6),
@@ -1203,6 +1221,8 @@ class _DashboardConditionCard extends StatelessWidget {
           const SizedBox(height: 12),
           DashboardWaterChangeTile(
             daysSinceChange: daysSinceChange,
+            intervalDays: care.intervalDays,
+            scheduleDisabled: scheduleDisabled,
             onTap: aquarium.isArchived ? null : onWaterChange,
           ),
           if (latestTest != null && showWaterTests) ...[

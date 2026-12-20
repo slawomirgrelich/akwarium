@@ -9528,6 +9528,174 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'PRO: skopiuj gotowy harmonogram do kolejnego zbiornika jednym dotknięciem.'**
   String get fertScheduleCopyProInfo;
+
+  /// No description provided for @careScheduleTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram podmian wody'**
+  String get careScheduleTitle;
+
+  /// No description provided for @careNoSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez harmonogramu podmian'**
+  String get careNoSchedule;
+
+  /// No description provided for @careNoScheduleHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dla zbiorników prowadzonych bez podmian: brak przypomnień o podmianie i brak pomijania nawozów.'**
+  String get careNoScheduleHint;
+
+  /// No description provided for @careIntervalLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co ile dni (1–30)'**
+  String get careIntervalLabel;
+
+  /// No description provided for @careIntervalDays.
+  ///
+  /// In pl, this message translates to:
+  /// **'Co {days} dni'**
+  String careIntervalDays(int days);
+
+  /// No description provided for @careIntervalDaily.
+  ///
+  /// In pl, this message translates to:
+  /// **'Codziennie'**
+  String get careIntervalDaily;
+
+  /// No description provided for @careIntervalError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj liczbę dni od 1 do 30'**
+  String get careIntervalError;
+
+  /// No description provided for @careStartDay.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dzień podmiany'**
+  String get careStartDay;
+
+  /// No description provided for @careReminderTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Godzina przypomnienia'**
+  String get careReminderTime;
+
+  /// No description provided for @careFixedCycle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Stały cykl od wybranego dnia'**
+  String get careFixedCycle;
+
+  /// No description provided for @careFixedCycleHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'PRO: terminy nie przesuwają się, gdy podmiana odbędzie się wcześniej lub później.'**
+  String get careFixedCycleHint;
+
+  /// No description provided for @careWaterReminders.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienie o podmianie'**
+  String get careWaterReminders;
+
+  /// No description provided for @careFertilizerReminders.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zbiorcze przypomnienie o nawożeniu'**
+  String get careFertilizerReminders;
+
+  /// No description provided for @careFertilizerTime.
+  ///
+  /// In pl, this message translates to:
+  /// **'Godzina przypomnienia o nawożeniu'**
+  String get careFertilizerTime;
+
+  /// No description provided for @careFreeNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plan darmowy: przypomnienia dla aktywnego zbiornika. PRO: przypomnienia dla wszystkich zbiorników i stały cykl podmian.'**
+  String get careFreeNote;
+
+  /// No description provided for @careSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram zapisany.'**
+  String get careSaved;
+
+  /// No description provided for @careSavedOffline.
+  ///
+  /// In pl, this message translates to:
+  /// **'Harmonogram zapisany na urządzeniu. Zsynchronizuje się po przywróceniu połączenia.'**
+  String get careSavedOffline;
+
+  /// No description provided for @careNextChange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Następna podmiana: {date}'**
+  String careNextChange(String date);
+
+  /// No description provided for @careOverdueSince.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana zaległa od {date}'**
+  String careOverdueSince(String date);
+
+  /// No description provided for @careDefaultSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie ustawiono harmonogramu – pulpit przyjmuje podmianę co 7 dni.'**
+  String get careDefaultSchedule;
+
+  /// No description provided for @careEditSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ustaw harmonogram'**
+  String get careEditSchedule;
+
+  /// No description provided for @careAfterSaveNext.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kolejna podmiana: {date}'**
+  String careAfterSaveNext(String date);
+
+  /// No description provided for @careAfterSaveNoSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zbiornik bez harmonogramu podmian – nie planujemy kolejnego terminu.'**
+  String get careAfterSaveNoSchedule;
+
+  /// No description provided for @careSkippedFertilizers.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pominięte dziś (dzień podmiany): {names}'**
+  String careSkippedFertilizers(String names);
+
+  /// No description provided for @careFertilizerNotificationTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie dziś'**
+  String get careFertilizerNotificationTitle;
+
+  /// No description provided for @careWaterNotificationTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podmiana wody: {tank}'**
+  String careWaterNotificationTitle(String tank);
+
+  /// No description provided for @careWaterNotificationBody.
+  ///
+  /// In pl, this message translates to:
+  /// **'Czas na podmianę wody. Dotknij, aby ją zapisać.'**
+  String get careWaterNotificationBody;
+
+  /// No description provided for @careRemindersAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przypomnienia i podmiany'**
+  String get careRemindersAction;
 }
 
 class _AppLocalizationsDelegate

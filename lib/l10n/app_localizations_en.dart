@@ -5373,4 +5373,107 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fertScheduleCopyProInfo =>
       'PRO: copy a ready schedule to another tank in one tap.';
+
+  @override
+  String get careScheduleTitle => 'Water change schedule';
+
+  @override
+  String get careNoSchedule => 'No water change schedule';
+
+  @override
+  String get careNoScheduleHint =>
+      'For tanks run without water changes: no water change reminders and no skipped doses.';
+
+  @override
+  String get careIntervalLabel => 'Every how many days (1–30)';
+
+  @override
+  String careIntervalDays(int days) {
+    return 'Every $days days';
+  }
+
+  @override
+  String get careIntervalDaily => 'Every day';
+
+  @override
+  String get careIntervalError => 'Enter a number of days from 1 to 30';
+
+  @override
+  String get careStartDay => 'Water change day';
+
+  @override
+  String get careReminderTime => 'Reminder time';
+
+  @override
+  String get careFixedCycle => 'Fixed cycle from the chosen day';
+
+  @override
+  String get careFixedCycleHint =>
+      'PRO: dates stay put when a change happens earlier or later.';
+
+  @override
+  String get careWaterReminders => 'Water change reminder';
+
+  @override
+  String get careFertilizerReminders => 'Grouped fertilizing reminder';
+
+  @override
+  String get careFertilizerTime => 'Fertilizing reminder time';
+
+  @override
+  String get careFreeNote =>
+      'Free plan: reminders for the active tank. PRO: reminders for every tank and a fixed water change cycle.';
+
+  @override
+  String get careSaved => 'Schedule saved.';
+
+  @override
+  String get careSavedOffline =>
+      'Schedule saved on this device. It will sync once you are back online.';
+
+  @override
+  String careNextChange(String date) {
+    return 'Next water change: $date';
+  }
+
+  @override
+  String careOverdueSince(String date) {
+    return 'Water change overdue since $date';
+  }
+
+  @override
+  String get careDefaultSchedule =>
+      'No schedule set – the dashboard assumes a change every 7 days.';
+
+  @override
+  String get careEditSchedule => 'Edit schedule';
+
+  @override
+  String careAfterSaveNext(String date) {
+    return 'Next water change: $date';
+  }
+
+  @override
+  String get careAfterSaveNoSchedule =>
+      'This tank has no water change schedule – no next date is planned.';
+
+  @override
+  String careSkippedFertilizers(String names) {
+    return 'Skipped today (water change day): $names';
+  }
+
+  @override
+  String get careFertilizerNotificationTitle => 'Fertilizing today';
+
+  @override
+  String careWaterNotificationTitle(String tank) {
+    return 'Water change: $tank';
+  }
+
+  @override
+  String get careWaterNotificationBody =>
+      'Time for a water change. Tap to log it.';
+
+  @override
+  String get careRemindersAction => 'Reminders and water changes';
 }

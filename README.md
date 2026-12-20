@@ -105,6 +105,34 @@ do podania we wszystkich zbiornikach, pogrupowane po zbiorniku.
 Testy: `flutter test test/tank_fertilizer_schedule_test.dart
 test/tank_fertilizer_schedule_widget_test.dart`.
 
+## Przypomnienia i harmonogram podmian
+
+Przypomnienia są lokalne (`flutter_local_notifications`; aplikacja nie używa
+FCM ani SDK reklamowego) i są przeliczane przez `CareReminderSync` po starcie,
+wznowieniu, zapisie dawki, zmianie harmonogramu i zapisie podmiany.
+
+- **Nawożenie:** jedno powiadomienie na zbiornik i dzień (horyzont 3 dni),
+  np. „Akwarium 60: Preparat A (5 ml), Preparat B (2.5 ml)”. Id jest
+  deterministyczne (zbiornik + dzień), a posiadane id są zapamiętane
+  (`care_reminder_ids_v1`), więc ponowne planowanie nie tworzy duplikatów, a
+  nieaktualne przypomnienia są anulowane. Dotknięcie otwiera harmonogram
+  zbiornika (`akwarium:fertilizer-schedule/<id>`) albo „Nawożenie dziś”.
+- **Harmonogram podmian** (ekran zbiornika → ikona przypomnień albo karta w
+  symulatorze): interwał 1–30 dni, dzień startu, godzina, opcjonalny stały
+  cykl oraz przełącznik „Bez harmonogramu podmian”. Wyłączony harmonogram nie
+  wysyła przypomnień, nie planuje pominięć nawozów i pokazuje neutralny stan
+  na pulpicie. Dokument: `aquariums/{tankId}/settings/care_schedule`, lokalna
+  kopia `tank_care_schedule_v1:<id>`; nowszy `updatedAt` wygrywa.
+- **Symulator podmiany:** po zapisie przelicza kolejny termin i pokazuje
+  nawozy pominięte dziś (reguły z flagą „pomiń w dniu podmiany”). Zaplanowane
+  dni podmian są też uwzględniane przy pominięciach w „Nawożenie dziś”.
+- **Free vs PRO:** Free — przypomnienia dla aktywnego zbiornika; PRO —
+  wszystkie zbiorniki i stały cykl. Edycja zapisanych ustawień nigdy nie jest
+  blokowana.
+
+Testy: `flutter test test/care_schedule_test.dart
+test/care_schedule_widgets_test.dart`.
+
 ## Skaner AI
 
 Skaner wysyła zdjęcie do serwerowego endpointu, dzięki czemu klucz dostawcy AI

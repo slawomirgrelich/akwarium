@@ -1,15 +1,52 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/aquarium_model.dart';
+import '../models/tank_care_schedule.dart';
+import '../services/care_reminder_sync.dart';
+import '../services/care_schedule_engine.dart';
+import '../services/fertilizer_schedule_engine.dart';
+import '../services/tank_care_schedule_service.dart';
+import '../services/tank_fertilizer_schedule_service.dart';
 import '../services/water_change_simulator_service.dart';
 import '../utils/app_snackbar.dart';
+import '../utils/firebase_runtime.dart';
+import '../widgets/tank_care_schedule_form.dart';
+
+/// Outcome shown after saving: the recalculated next date (null when the
+/// tank has no water change schedule) and doses skipped today.
+class WaterChangeSaveOutcome {
+  const WaterChangeSaveOutcome({
+    required this.nextDue,
+    required this.scheduleDisabled,
+    this.skippedFertilizers = const [],
+  });
+
+  final DateTime? nextDue;
+  final bool scheduleDisabled;
+  final List<String> skippedFertilizers;
+}
 
 class WaterChangeSimulatorScreen extends StatefulWidget {
-  const WaterChangeSimulatorScreen({super.key, this.aquariumId});
+  const WaterChangeSimulatorScreen({
+    super.key,
+    this.aquariumId,
+    this.careStore,
+    this.fertilizerRepository,
+    this.clock,
+  });
 
   final String? aquariumId;
+  final TankCareScheduleStore? careStore;
+
+  /// Defaults to Firestore when a user is signed in; without it no doses
+  /// are reported as skipped.
+  final TankFertilizerScheduleRepository? fertilizerRepository;
+  final DateTime Function()? clock;
 
   @override
   State<WaterChangeSimulatorScreen> createState() =>
@@ -24,6 +61,20 @@ class _WaterChangeSimulatorScreenState
   double _percent = 30;
   String _loadedAquariumId = '';
   bool _saving = false;
+  WaterChangeSaveOutcome? _outcome;
+
+  TankCareScheduleStore get _careStore =>
+      widget.careStore ?? TankCareScheduleStore.instance;
+
+  DateTime _now() => (widget.clock ?? DateTime.now)();
+
+  TankFertilizerScheduleRepository? _fertilizerRepository() {
+    final explicit = widget.fertilizerRepository;
+    if (explicit != null) return explicit;
+    return safeFirebaseCurrentUser('waterChangeSimulator') == null
+        ? null
+        : FirestoreTankFertilizerScheduleRepository();
+  }
 
   @override
   void dispose() {
@@ -84,9 +135,31 @@ class _WaterChangeSimulatorScreenState
                 selectedId: selected?.id ?? aquariums.first.id,
                 onChanged: (value) {
                   if (value == null) return;
+                  setState(() => _outcome = null);
                   provider?.selectAquarium(value);
                 },
               ),
+              if (selected != null) ...[
+                const SizedBox(height: 14),
+                ListenableBuilder(
+                  listenable: _careStore,
+                  builder: (context, _) => _ScheduleCard(
+                    schedule: _careStore.peek(selected.id),
+                    nextDue: nextWaterChangeDue(
+                      _careStore.peek(selected.id),
+                      lastChange: _lastChange(provider, selected.id),
+                      now: _now(),
+                    ),
+                    now: _now(),
+                    onEdit: () => showTankCareScheduleEditor(
+                      context,
+                      tankId: selected.id,
+                      tankName: selected.name,
+                      store: _careStore,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               _PremiumSurface(
                 child: Column(
@@ -218,6 +291,10 @@ class _WaterChangeSimulatorScreenState
                     : const Icon(Icons.check_circle_outline),
                 label: Text(_saving ? l10n.saving : l10n.waterChangeSaveAction),
               ),
+              if (_outcome case final outcome?) ...[
+                const SizedBox(height: 14),
+                _SaveOutcomeCard(outcome: outcome),
+              ],
             ],
           ],
         ),
@@ -268,12 +345,13 @@ class _WaterChangeSimulatorScreenState
       return;
     }
     setState(() => _saving = true);
+    final savedAt = _now();
     try {
       provider.addWaterChange(
         WaterChange(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          id: savedAt.microsecondsSinceEpoch.toString(),
           aquariumId: aquarium.id,
-          date: DateTime.now(),
+          date: savedAt,
           volumeLiters: result.changeLiters,
           notes: [
             l10n.waterChangeSimulatorSavedNote(result.changePercent.round()),
@@ -285,6 +363,8 @@ class _WaterChangeSimulatorScreenState
       context.showAppSnackBar(
         SnackBar(content: Text(l10n.waterChangeSavedLocal)),
       );
+      CareReminderCoordinator.instance.requestSync();
+      unawaited(_showOutcome(aquarium.id, savedAt));
     } on Object catch (error) {
       if (mounted) {
         context.showAppSnackBar(
@@ -294,6 +374,182 @@ class _WaterChangeSimulatorScreenState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  DateTime? _lastChange(AquariumProvider? provider, String aquariumId) {
+    DateTime? latest;
+    for (final change in provider?.waterChanges ?? const <WaterChange>[]) {
+      if (change.aquariumId != aquariumId) continue;
+      if (latest == null || change.date.isAfter(latest)) latest = change.date;
+    }
+    return latest;
+  }
+
+  /// Recalculates the next date from the saved change and lists doses that
+  /// today's water change skips (same rule as "Fertilizing today").
+  Future<void> _showOutcome(String tankId, DateTime savedAt) async {
+    final schedule = await _careStore.load(tankId);
+    final disabled = schedule.isConfigured && !schedule.waterChangeEnabled;
+    final nextDue = nextWaterChangeDue(
+      schedule,
+      lastChange: savedAt,
+      now: savedAt,
+    );
+    if (!mounted) return;
+    setState(
+      () => _outcome = WaterChangeSaveOutcome(
+        nextDue: nextDue,
+        scheduleDisabled: disabled,
+      ),
+    );
+    final repository = _fertilizerRepository();
+    if (repository == null) return;
+    try {
+      final entries = await repository
+          .watch(tankId)
+          .first
+          .timeout(const Duration(seconds: 6));
+      final groups = const FertilizerScheduleEngine().dueToday(
+        entries: entries,
+        now: savedAt,
+        waterChangeDates: {
+          tankId: [savedAt],
+        },
+      );
+      final skipped = [
+        for (final group in groups)
+          for (final entry in group.skipped) entry.fertilizerNameSnapshot,
+      ];
+      if (!mounted || skipped.isEmpty) return;
+      setState(
+        () => _outcome = WaterChangeSaveOutcome(
+          nextDue: nextDue,
+          scheduleDisabled: disabled,
+          skippedFertilizers: skipped,
+        ),
+      );
+    } on Object catch (error) {
+      debugPrint('Water change: fertilizer lookup failed: $error');
+    }
+  }
+}
+
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({
+    required this.schedule,
+    required this.nextDue,
+    required this.now,
+    required this.onEdit,
+  });
+
+  final TankCareSchedule schedule;
+  final DateTime? nextDue;
+  final DateTime now;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final next = nextDue;
+    final lines = <String>[
+      if (!schedule.isConfigured)
+        l10n.careDefaultSchedule
+      else if (!schedule.waterChangeEnabled)
+        l10n.careNoScheduleHint
+      else ...[
+        careIntervalLabel(l10n, schedule.intervalDays),
+        if (next != null)
+          careDay(next).isBefore(careDay(now))
+              ? l10n.careOverdueSince(DateFormat.MMMEd(locale).format(next))
+              : l10n.careNextChange(DateFormat.MMMEd(locale).format(next)),
+      ],
+    ];
+    return _PremiumSurface(
+      child: Row(
+        children: [
+          Icon(
+            schedule.isConfigured && !schedule.waterChangeEnabled
+                ? Icons.event_busy_outlined
+                : Icons.event_repeat_outlined,
+            color: const Color(0xFF22D3EE),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  schedule.isConfigured && !schedule.waterChangeEnabled
+                      ? l10n.careNoSchedule
+                      : l10n.careScheduleTitle,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                for (final line in lines)
+                  Text(
+                    line,
+                    style: const TextStyle(
+                      color: Color(0xFFCBD5E1),
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const Key('waterChangeScheduleEdit'),
+            onPressed: onEdit,
+            child: Text(l10n.careEditSchedule),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SaveOutcomeCard extends StatelessWidget {
+  const _SaveOutcomeCard({required this.outcome});
+
+  final WaterChangeSaveOutcome outcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final next = outcome.nextDue;
+    return Container(
+      key: const Key('waterChangeSaveOutcome'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14B8A6).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF14B8A6).withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            outcome.scheduleDisabled || next == null
+                ? l10n.careAfterSaveNoSchedule
+                : l10n.careAfterSaveNext(
+                    DateFormat.yMMMEd(locale).add_Hm().format(next),
+                  ),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (outcome.skippedFertilizers.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.careSkippedFertilizers(
+                outcome.skippedFertilizers.join(', '),
+              ),
+              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

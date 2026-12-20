@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/fertilizer_item.dart';
 import '../models/tank_fertilizer_schedule.dart';
+import '../services/care_reminder_sync.dart';
 import '../services/fertilizer_catalog_service.dart';
 import '../services/fertilizer_schedule_engine.dart';
 import '../services/pro_access_service.dart';
@@ -17,6 +18,7 @@ import '../widgets/fertilizer_due_doses_card.dart';
 import '../widgets/fertilizer_schedule_entry_form.dart';
 import '../widgets/fertilizer_schedule_style.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../widgets/tank_care_schedule_form.dart';
 
 class ScheduleTankRef {
   const ScheduleTankRef(this.id, this.name);
@@ -65,6 +67,7 @@ Future<bool> recordFertilizingWithFeedback(
       appliedAt: appliedAt,
       title: l10n.fertScheduleJournalTitle,
     );
+    CareReminderCoordinator.instance.requestSync();
     if (context.mounted) {
       context.showAppSnackBar(
         SnackBar(
@@ -122,10 +125,16 @@ class _TankFertilizerScheduleScreenState
     _subscription = _repository
         .watch(widget.tank.id)
         .listen(
-          (entries) => setState(() {
-            _entries = entries;
-            _error = null;
-          }),
+          (entries) {
+            // Covers save, delete, copy and recorded doses (also offline).
+            if (_entries != null) {
+              CareReminderCoordinator.instance.requestSync();
+            }
+            setState(() {
+              _entries = entries;
+              _error = null;
+            });
+          },
           onError: (Object error) => setState(() => _error = error),
         );
     unawaited(_loadWaterChanges());
@@ -362,7 +371,24 @@ class _TankFertilizerScheduleScreenState
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.fertScheduleTitle)),
+      appBar: AppBar(
+        title: Text(l10n.fertScheduleTitle),
+        actions: [
+          IconButton(
+            key: const Key('open-care-schedule'),
+            tooltip: l10n.careRemindersAction,
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () async {
+              final saved = await showTankCareScheduleEditor(
+                context,
+                tankId: widget.tank.id,
+                tankName: widget.tank.name,
+              );
+              if (saved != null && mounted) unawaited(_loadWaterChanges());
+            },
+          ),
+        ],
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),

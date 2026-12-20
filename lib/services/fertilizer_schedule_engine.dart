@@ -80,6 +80,34 @@ class FertilizerScheduleEngine {
     }
   }
 
+  /// Projection used for reminders: whether a dose is expected on [day]
+  /// (a [calendarDay] value, today or later) assuming earlier doses are
+  /// given on time. Unlike [isScheduledOn], an overdue "every N days" rule is
+  /// due today and then every N days from today, not every day.
+  bool isPlannedOn(
+    TankFertilizerScheduleEntry entry,
+    DateTime day, {
+    required DateTime today,
+  }) {
+    if (day.isBefore(today) || wasAppliedOn(entry, day)) return false;
+    switch (entry.cadence) {
+      case FertilizerCadence.daily:
+        return true;
+      case FertilizerCadence.weekdays:
+        return entry.weekdays.contains(day.weekday);
+      case FertilizerCadence.everyNDays:
+        final last = entry.lastAppliedAt == null
+            ? null
+            : calendarDay(entry.lastAppliedAt!);
+        var first = last == null
+            ? today
+            : last.add(Duration(days: entry.intervalDays));
+        if (first.isBefore(today)) first = today;
+        if (day.isBefore(first)) return false;
+        return _daysBetween(first, day) % entry.intervalDays == 0;
+    }
+  }
+
   /// Doses still to give today, grouped by tank. Entries already given today
   /// are left out; entries skipped because of a water change are reported
   /// with [FertilizerDoseStatus.skippedWaterChange].

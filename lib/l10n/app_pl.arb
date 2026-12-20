@@ -1723,4 +1723,38 @@
   ,"fertScheduleNoTanks": "Dodaj akwarium, aby planować nawożenie."
   ,"fertScheduleNothingToday": "Brak dawek do podania dziś."
   ,"fertScheduleCopyProInfo": "PRO: skopiuj gotowy harmonogram do kolejnego zbiornika jednym dotknięciem."
+  ,"careScheduleTitle": "Harmonogram podmian wody"
+  ,"careNoSchedule": "Bez harmonogramu podmian"
+  ,"careNoScheduleHint": "Dla zbiorników prowadzonych bez podmian: brak przypomnień o podmianie i brak pomijania nawozów."
+  ,"careIntervalLabel": "Co ile dni (1–30)"
+  ,"careIntervalDays": "Co {days} dni"
+  ,"@careIntervalDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"careIntervalDaily": "Codziennie"
+  ,"careIntervalError": "Podaj liczbę dni od 1 do 30"
+  ,"careStartDay": "Dzień podmiany"
+  ,"careReminderTime": "Godzina przypomnienia"
+  ,"careFixedCycle": "Stały cykl od wybranego dnia"
+  ,"careFixedCycleHint": "PRO: terminy nie przesuwają się, gdy podmiana odbędzie się wcześniej lub później."
+  ,"careWaterReminders": "Przypomnienie o podmianie"
+  ,"careFertilizerReminders": "Zbiorcze przypomnienie o nawożeniu"
+  ,"careFertilizerTime": "Godzina przypomnienia o nawożeniu"
+  ,"careFreeNote": "Plan darmowy: przypomnienia dla aktywnego zbiornika. PRO: przypomnienia dla wszystkich zbiorników i stały cykl podmian."
+  ,"careSaved": "Harmonogram zapisany."
+  ,"careSavedOffline": "Harmonogram zapisany na urządzeniu. Zsynchronizuje się po przywróceniu połączenia."
+  ,"careNextChange": "Następna podmiana: {date}"
+  ,"@careNextChange": {"placeholders": {"date": {"type": "String"}}}
+  ,"careOverdueSince": "Podmiana zaległa od {date}"
+  ,"@careOverdueSince": {"placeholders": {"date": {"type": "String"}}}
+  ,"careDefaultSchedule": "Nie ustawiono harmonogramu – pulpit przyjmuje podmianę co 7 dni."
+  ,"careEditSchedule": "Ustaw harmonogram"
+  ,"careAfterSaveNext": "Kolejna podmiana: {date}"
+  ,"@careAfterSaveNext": {"placeholders": {"date": {"type": "String"}}}
+  ,"careAfterSaveNoSchedule": "Zbiornik bez harmonogramu podmian – nie planujemy kolejnego terminu."
+  ,"careSkippedFertilizers": "Pominięte dziś (dzień podmiany): {names}"
+  ,"@careSkippedFertilizers": {"placeholders": {"names": {"type": "String"}}}
+  ,"careFertilizerNotificationTitle": "Nawożenie dziś"
+  ,"careWaterNotificationTitle": "Podmiana wody: {tank}"
+  ,"@careWaterNotificationTitle": {"placeholders": {"tank": {"type": "String"}}}
+  ,"careWaterNotificationBody": "Czas na podmianę wody. Dotknij, aby ją zapisać."
+  ,"careRemindersAction": "Przypomnienia i podmiany"
 }

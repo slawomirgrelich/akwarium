@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'services/notification_deep_link.dart';
+
 const aquariumReminderChannel = AndroidNotificationChannel(
   'aquarium_tasks',
   'Zadania akwarystyczne',
@@ -103,12 +105,31 @@ class LocalReminderService {
       );
       _ready =
           await _notifications
-              .initialize(settings)
+              .initialize(
+                settings,
+                onDidReceiveNotificationResponse: (response) =>
+                    NotificationDeepLinkController.instance.openPayload(
+                      response.payload,
+                    ),
+              )
               .timeout(const Duration(seconds: 3)) ??
           false;
       if (!_ready) {
         debugPrint('Local notification plugin did not initialize.');
         return;
+      }
+
+      try {
+        final launch = await _notifications
+            .getNotificationAppLaunchDetails()
+            .timeout(const Duration(seconds: 3));
+        if (launch?.didNotificationLaunchApp ?? false) {
+          NotificationDeepLinkController.instance.openPayload(
+            launch!.notificationResponse?.payload,
+          );
+        }
+      } on Object catch (error) {
+        debugPrint('Could not read notification launch details: $error');
       }
 
       final android = _notifications
@@ -276,6 +297,7 @@ class LocalReminderService {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         androidScheduleMode: mode,
+        payload: reminder.payload,
       );
       debugPrint(
         'Scheduled reminder ${reminder.id} for $scheduledDate '
@@ -300,6 +322,7 @@ class LocalReminderService {
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
           androidScheduleMode: mode,
+          payload: reminder.payload,
         );
         debugPrint(
           'Scheduled reminder ${reminder.id} for $scheduledDate '
@@ -600,6 +623,7 @@ class ScheduledReminder {
     required this.title,
     required this.body,
     required this.date,
+    this.payload,
   });
 
   final int id;
@@ -607,11 +631,16 @@ class ScheduledReminder {
   final String body;
   final DateTime date;
 
+  /// Deep link opened on tap (see `NotificationDeepLink`); optional so
+  /// reminders persisted by older versions still load.
+  final String? payload;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
     'body': body,
     'date': date.toIso8601String(),
+    if (payload != null) 'payload': payload,
   };
 
   factory ScheduledReminder.fromJson(Map<String, dynamic> json) =>
@@ -620,5 +649,6 @@ class ScheduledReminder {
         title: json['title'] as String? ?? '',
         body: json['body'] as String? ?? '',
         date: DateTime.parse(json['date'] as String),
+        payload: json['payload'] as String?,
       );
 }

@@ -2,34 +2,61 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
-enum DashboardWaterChangeState { fresh, approaching, due, overdue }
+enum DashboardWaterChangeState { fresh, approaching, due, overdue, unscheduled }
 
-DashboardWaterChangeState dashboardWaterChangeState(int? daysSinceChange) {
+/// Thresholds scale with the tank's interval (default weekly): due at
+/// `interval`, overdue at `2 * interval`, approaching two days before due.
+DashboardWaterChangeState dashboardWaterChangeState(
+  int? daysSinceChange, {
+  int intervalDays = 7,
+  bool scheduleDisabled = false,
+}) {
+  if (scheduleDisabled) return DashboardWaterChangeState.unscheduled;
+  final interval = intervalDays.clamp(1, 30);
   if (daysSinceChange == null || daysSinceChange < 0) {
     return DashboardWaterChangeState.due;
   }
-  if (daysSinceChange >= 14) return DashboardWaterChangeState.overdue;
-  if (daysSinceChange >= 7) return DashboardWaterChangeState.due;
-  if (daysSinceChange >= 5) return DashboardWaterChangeState.approaching;
+  if (daysSinceChange >= interval * 2) return DashboardWaterChangeState.overdue;
+  if (daysSinceChange >= interval) return DashboardWaterChangeState.due;
+  if (interval > 2 && daysSinceChange >= interval - 2) {
+    return DashboardWaterChangeState.approaching;
+  }
   return DashboardWaterChangeState.fresh;
 }
 
 class DashboardWaterChangeTile extends StatelessWidget {
   const DashboardWaterChangeTile({
     required this.daysSinceChange,
+    this.intervalDays = 7,
+    this.scheduleDisabled = false,
     this.onTap,
     super.key,
   });
 
   final int? daysSinceChange;
+  final int intervalDays;
+  final bool scheduleDisabled;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final days = daysSinceChange;
-    final state = dashboardWaterChangeState(days);
+    final interval = intervalDays.clamp(1, 30);
+    final state = dashboardWaterChangeState(
+      days,
+      intervalDays: interval,
+      scheduleDisabled: scheduleDisabled,
+    );
     final (color, icon, title, description) = switch (state) {
+      DashboardWaterChangeState.unscheduled => (
+        const Color(0xFF94A3B8),
+        Icons.event_busy_outlined,
+        l10n.careNoSchedule,
+        days == null || days < 0
+            ? l10n.dashboardWaterStatusMissing
+            : l10n.dashboardWaterFreshness(days),
+      ),
       DashboardWaterChangeState.fresh => (
         const Color(0xFF14B8A6),
         Icons.check_circle_outline,
@@ -44,9 +71,9 @@ class DashboardWaterChangeTile extends StatelessWidget {
         l10n.dashboardWaterStatusApproaching,
         days == null
             ? l10n.dashboardWaterStatusApproachingDescription
-            : days == 6
+            : days == interval - 1
             ? l10n.dashboardWaterStatusApproachingTomorrow
-            : l10n.dashboardWaterStatusApproachingDays(7 - days),
+            : l10n.dashboardWaterStatusApproachingDays(interval - days),
       ),
       DashboardWaterChangeState.due => (
         Colors.orange.shade600,
