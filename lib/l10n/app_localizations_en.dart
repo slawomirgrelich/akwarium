@@ -6108,4 +6108,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get proRestoreUnavailableHint =>
       'Restoring purchases works in the app installed from Google Play.';
+
+  @override
+  String get appVersionDetailsTitle => 'Technical details';
+
+  @override
+  String get appVersionDetailsHint => 'Show version details';
+
+  @override
+  String get appVersionLabel => 'Version';
+
+  @override
+  String get appBuildNumberLabel => 'Build number';
+
+  @override
+  String get appPackageNameLabel => 'Package ID';
 }

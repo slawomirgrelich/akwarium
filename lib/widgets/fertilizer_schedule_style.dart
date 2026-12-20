@@ -67,7 +67,7 @@ class ScheduleSectionTitle extends StatelessWidget {
               ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
-          if (trailing case final widget?) widget,
+          ?trailing,
         ],
       ),
     );

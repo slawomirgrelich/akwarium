@@ -144,8 +144,7 @@ List<DashboardQuickEntry> buildDashboardQuickLayout({
 
 /// Local persistence of the 6th-slot choice (no Firestore schema change).
 class DashboardQuickSlotStore {
-  const DashboardQuickSlotStore({Future<SharedPreferences>? preferences})
-    : _preferences = preferences;
+  const DashboardQuickSlotStore({this._preferences});
 
   static const String prefsKey = 'dashboard_quick_slot_v1';
 

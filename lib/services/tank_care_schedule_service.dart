@@ -72,12 +72,11 @@ class FirestoreCareScheduleRemote implements TankCareScheduleRemote {
 /// Firestore when offline.
 class TankCareScheduleStore extends ChangeNotifier {
   TankCareScheduleStore({
-    TankCareScheduleCache cache = const SharedPreferencesCareScheduleCache(),
+    this._cache = const SharedPreferencesCareScheduleCache(),
     TankCareScheduleRemote? Function()? remote,
     this.syncTimeout = const Duration(seconds: 4),
     DateTime Function()? clock,
-  }) : _cache = cache,
-       _remote = remote ?? _defaultRemote,
+  }) : _remote = remote ?? _defaultRemote,
        _clock = clock ?? DateTime.now;
 
   static final instance = TankCareScheduleStore();

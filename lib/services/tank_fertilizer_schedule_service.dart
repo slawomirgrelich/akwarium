@@ -176,11 +176,10 @@ class FirestoreTankFertilizerScheduleRepository
   FirestoreTankFertilizerScheduleRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-    FertilizerScheduleEngine engine = const FertilizerScheduleEngine(),
+    this._engine = const FertilizerScheduleEngine(),
     this.syncTimeout = const Duration(seconds: 4),
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _auth = auth ?? FirebaseAuth.instance,
-       _engine = engine;
+       _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;

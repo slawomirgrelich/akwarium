@@ -28,12 +28,10 @@ class PlantScanOutcome {
 /// Free weekly limit enforced by the backend cannot be bypassed.
 class PlantScanService {
   PlantScanService({
-    PlantScanBackendCall? backendCall,
-    FirebaseFunctions? functions,
+    this._backendCall,
+    this._functions,
     bool? useMock,
-  }) : _backendCall = backendCall,
-       _functions = functions,
-       useMock =
+  }) : useMock =
            useMock ??
            (kDebugMode &&
                const bool.fromEnvironment(
@@ -195,8 +193,7 @@ abstract interface class PlantScanQuotaSource {
 }
 
 class FirestorePlantScanQuotaSource implements PlantScanQuotaSource {
-  FirestorePlantScanQuotaSource({FirebaseFirestore? firestore, this.clock})
-    : _firestore = firestore;
+  FirestorePlantScanQuotaSource({this._firestore, this.clock});
 
   final FirebaseFirestore? _firestore;
   final DateTime Function()? clock;

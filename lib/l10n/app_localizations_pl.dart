@@ -6143,4 +6143,19 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get proRestoreUnavailableHint =>
       'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.';
+
+  @override
+  String get appVersionDetailsTitle => 'Informacje techniczne';
+
+  @override
+  String get appVersionDetailsHint => 'Pokaż szczegóły wersji';
+
+  @override
+  String get appVersionLabel => 'Wersja';
+
+  @override
+  String get appBuildNumberLabel => 'Numer kompilacji';
+
+  @override
+  String get appPackageNameLabel => 'Identyfikator pakietu';
 }

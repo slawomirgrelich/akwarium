@@ -1960,4 +1960,9 @@
   ,"faqFertilizerCatalogTitle": "How many fertilizers can I save in the catalog?"
   ,"faqFertilizerCatalogAnswer": "In the Free plan the “My fertilizers” catalog holds {limit} active items; archived items don't count towards the limit. PRO has no limit. You can always edit and archive existing fertilizers — even if you have more than the Free limit."
   ,"proRestoreUnavailableHint": "Restoring purchases works in the app installed from Google Play."
+  ,"appVersionDetailsTitle": "Technical details"
+  ,"appVersionDetailsHint": "Show version details"
+  ,"appVersionLabel": "Version"
+  ,"appBuildNumberLabel": "Build number"
+  ,"appPackageNameLabel": "Package ID"
 }

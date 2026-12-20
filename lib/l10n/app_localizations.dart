@@ -10782,6 +10782,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.'**
   String get proRestoreUnavailableHint;
+
+  /// No description provided for @appVersionDetailsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Informacje techniczne'**
+  String get appVersionDetailsTitle;
+
+  /// No description provided for @appVersionDetailsHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaż szczegóły wersji'**
+  String get appVersionDetailsHint;
+
+  /// No description provided for @appVersionLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wersja'**
+  String get appVersionLabel;
+
+  /// No description provided for @appBuildNumberLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Numer kompilacji'**
+  String get appBuildNumberLabel;
+
+  /// No description provided for @appPackageNameLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Identyfikator pakietu'**
+  String get appPackageNameLabel;
 }
 
 class _AppLocalizationsDelegate

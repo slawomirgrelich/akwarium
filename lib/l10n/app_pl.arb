@@ -1966,4 +1966,9 @@
   ,"faqFertilizerCatalogAnswer": "W planie Free katalog „Moje nawozy” mieści {limit} aktywne pozycje; zarchiwizowane nie wliczają się do limitu. W PRO liczba pozycji jest nieograniczona. Istniejące nawozy zawsze możesz edytować i archiwizować — także gdy masz ich więcej niż limit Free."
   ,"@faqFertilizerCatalogAnswer": {"placeholders": {"limit": {"type": "int"}}}
   ,"proRestoreUnavailableHint": "Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play."
+  ,"appVersionDetailsTitle": "Informacje techniczne"
+  ,"appVersionDetailsHint": "Pokaż szczegóły wersji"
+  ,"appVersionLabel": "Wersja"
+  ,"appBuildNumberLabel": "Numer kompilacji"
+  ,"appPackageNameLabel": "Identyfikator pakietu"
 }

@@ -45,7 +45,7 @@ class SharedPreferencesCareReminderOwnership
       if (decoded is! Map) return {};
       return {
         for (final MapEntry(:key, :value) in decoded.entries)
-          if (int.tryParse('$key') case final id?) id: '$value',
+          ?int.tryParse('$key'): '$value',
       };
     } on FormatException {
       return {};
@@ -77,20 +77,17 @@ class CareReminderSyncReport {
 /// Turns schedules into grouped local notifications and removes stale ones.
 class CareReminderSync {
   CareReminderSync({
-    required Future<TankCareSchedule> Function(String tankId) loadSchedule,
-    required CareReminderDataSource data,
+    required this._loadSchedule,
+    required this._data,
     Future<NotificationScheduleResult> Function(ScheduledReminder reminder)?
     schedule,
     Future<void> Function(int id)? cancel,
-    CareReminderOwnershipStore ownership =
+    this._ownership =
         const SharedPreferencesCareReminderOwnership(),
     DateTime Function()? clock,
     this.horizonDays = 3,
-  }) : _loadSchedule = loadSchedule,
-       _data = data,
-       _schedule = schedule ?? LocalReminderService.instance.schedule,
+  }) : _schedule = schedule ?? LocalReminderService.instance.schedule,
        _cancel = cancel ?? LocalReminderService.instance.cancel,
-       _ownership = ownership,
        _clock = clock ?? DateTime.now;
 
   final Future<TankCareSchedule> Function(String tankId) _loadSchedule;
