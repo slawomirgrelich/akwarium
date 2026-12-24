@@ -10824,6 +10824,126 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Otwórz zdjęcie na pełnym ekranie'**
   String get communityOpenImage;
+
+  /// No description provided for @adminPromoTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Globalna promocja PRO'**
+  String get adminPromoTitle;
+
+  /// No description provided for @adminPromoDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odblokowuje funkcje PRO wszystkim użytkownikom (obecnym i nowym) w wybranym czasie. Nie zmienia kont ani subskrypcji Google Play.'**
+  String get adminPromoDescription;
+
+  /// No description provided for @adminPromoEnabled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Włącz promocję'**
+  String get adminPromoEnabled;
+
+  /// No description provided for @adminPromoStart.
+  ///
+  /// In pl, this message translates to:
+  /// **'Od'**
+  String get adminPromoStart;
+
+  /// No description provided for @adminPromoEnd.
+  ///
+  /// In pl, this message translates to:
+  /// **'Do'**
+  String get adminPromoEnd;
+
+  /// No description provided for @adminPromoBannerLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tekst banera (opcjonalnie)'**
+  String get adminPromoBannerLabel;
+
+  /// No description provided for @adminPromoBannerHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'np. Świąteczny prezent: masz PRO za darmo!'**
+  String get adminPromoBannerHint;
+
+  /// No description provided for @adminPromoSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano ustawienia promocji'**
+  String get adminPromoSaved;
+
+  /// No description provided for @adminPromoSaveError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać promocji: {error}'**
+  String adminPromoSaveError(String error);
+
+  /// No description provided for @adminPromoInvalidRange.
+  ///
+  /// In pl, this message translates to:
+  /// **'Data „Do” musi być późniejsza niż data „Od”.'**
+  String get adminPromoInvalidRange;
+
+  /// No description provided for @adminPromoStatusActive.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywna teraz'**
+  String get adminPromoStatusActive;
+
+  /// No description provided for @adminPromoStatusScheduled.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaplanowana'**
+  String get adminPromoStatusScheduled;
+
+  /// No description provided for @adminPromoStatusEnded.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zakończona'**
+  String get adminPromoStatusEnded;
+
+  /// No description provided for @adminPromoStatusOff.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyłączona'**
+  String get adminPromoStatusOff;
+
+  /// No description provided for @promoBannerDefault.
+  ///
+  /// In pl, this message translates to:
+  /// **'Promocja: wszystkie funkcje PRO odblokowane do {date}'**
+  String promoBannerDefault(String date);
+
+  /// No description provided for @promoActiveTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Promocja PRO aktywna'**
+  String get promoActiveTitle;
+
+  /// No description provided for @promoActiveDescription.
+  ///
+  /// In pl, this message translates to:
+  /// **'Funkcje PRO są odblokowane do {date}. Twoje dane i ewentualna subskrypcja pozostają bez zmian.'**
+  String promoActiveDescription(String date);
+
+  /// No description provided for @fertScheduleStartDate.
+  ///
+  /// In pl, this message translates to:
+  /// **'Data rozpoczęcia'**
+  String get fertScheduleStartDate;
+
+  /// No description provided for @fertScheduleStartsOn.
+  ///
+  /// In pl, this message translates to:
+  /// **'Start: {date}'**
+  String fertScheduleStartsOn(String date);
+
+  /// No description provided for @fertCalendarPlannedDose.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaplanowane nawożenie: {dose}'**
+  String fertCalendarPlannedDose(String dose);
 }
 
 class _AppLocalizationsDelegate

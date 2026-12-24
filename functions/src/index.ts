@@ -254,6 +254,26 @@ interface ScanQuota {
   renewsAt: number | null;
 }
 
+/**
+ * Global PRO promotion from `app_config/promo`. It only unlocks PRO limits for
+ * its duration and never touches user documents or Google Play entitlements.
+ */
+async function isGlobalPromoActive(now = Date.now()): Promise<boolean> {
+  try {
+    const snapshot = await db.collection('app_config').doc('promo').get();
+    if (snapshot.get('enabled') !== true) return false;
+    const start = snapshot.get('startDate');
+    const end = snapshot.get('endDate');
+    if (!(start instanceof Timestamp) || !(end instanceof Timestamp)) {
+      return false;
+    }
+    return start.toMillis() <= now && now <= end.toMillis();
+  } catch {
+    console.warn('Global promo lookup failed; treating promo as inactive.');
+    return false;
+  }
+}
+
 function hasActivePro(userData: FirebaseFirestore.DocumentData | undefined): boolean {
   const proUntil =
     (userData?.proUntil as Timestamp | undefined) ??
@@ -529,7 +549,7 @@ export const analyzeAquariumImage = onCall({
   }
 
   const user = await db.collection('users').doc(uid).get();
-  const isPro = hasActivePro(user.data());
+  const isPro = hasActivePro(user.data()) || await isGlobalPromoActive();
   if (!isPro) await reserveFreeScan(uid);
 
   console.info('analyzeAquariumImage: Gemini request started.', {

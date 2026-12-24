@@ -6171,4 +6171,77 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get communityOpenImage => 'Otwórz zdjęcie na pełnym ekranie';
+
+  @override
+  String get adminPromoTitle => 'Globalna promocja PRO';
+
+  @override
+  String get adminPromoDescription =>
+      'Odblokowuje funkcje PRO wszystkim użytkownikom (obecnym i nowym) w wybranym czasie. Nie zmienia kont ani subskrypcji Google Play.';
+
+  @override
+  String get adminPromoEnabled => 'Włącz promocję';
+
+  @override
+  String get adminPromoStart => 'Od';
+
+  @override
+  String get adminPromoEnd => 'Do';
+
+  @override
+  String get adminPromoBannerLabel => 'Tekst banera (opcjonalnie)';
+
+  @override
+  String get adminPromoBannerHint =>
+      'np. Świąteczny prezent: masz PRO za darmo!';
+
+  @override
+  String get adminPromoSaved => 'Zapisano ustawienia promocji';
+
+  @override
+  String adminPromoSaveError(String error) {
+    return 'Nie udało się zapisać promocji: $error';
+  }
+
+  @override
+  String get adminPromoInvalidRange =>
+      'Data „Do” musi być późniejsza niż data „Od”.';
+
+  @override
+  String get adminPromoStatusActive => 'Aktywna teraz';
+
+  @override
+  String get adminPromoStatusScheduled => 'Zaplanowana';
+
+  @override
+  String get adminPromoStatusEnded => 'Zakończona';
+
+  @override
+  String get adminPromoStatusOff => 'Wyłączona';
+
+  @override
+  String promoBannerDefault(String date) {
+    return 'Promocja: wszystkie funkcje PRO odblokowane do $date';
+  }
+
+  @override
+  String get promoActiveTitle => 'Promocja PRO aktywna';
+
+  @override
+  String promoActiveDescription(String date) {
+    return 'Funkcje PRO są odblokowane do $date. Twoje dane i ewentualna subskrypcja pozostają bez zmian.';
+  }
+
+  @override
+  String get fertScheduleStartDate => 'Data rozpoczęcia';
+
+  @override
+  String fertScheduleStartsOn(String date) {
+    return 'Start: $date';
+  }
+
+  @override
+  String fertCalendarPlannedDose(String dose) {
+    return 'Zaplanowane nawożenie: $dose';
+  }
 }

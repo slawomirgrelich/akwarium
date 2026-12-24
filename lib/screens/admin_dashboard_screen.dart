@@ -12,6 +12,7 @@ import '../models/partner_model.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../models/ticket_models.dart';
 import '../services/admin_service.dart';
+import '../widgets/admin_global_promo_card.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -138,18 +139,44 @@ class _AdminSubscriptionsTabState extends State<_AdminSubscriptionsTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    return CustomScrollView(
+      key: const Key('adminSubscriptionsList'),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          sliver: SliverToBoxAdapter(
+            child: AdminGlobalPromoCard(
+              load: widget.service.loadGlobalPromo,
+              save: widget.service.saveGlobalPromo,
+            ),
+          ),
+        ),
+        _subscriptionsSliver(l10n),
+      ],
+    );
+  }
+
+  Widget _subscriptionsSliver(AppLocalizations l10n) {
     return FutureBuilder<List<AdminUserRecord>>(
       future: _users,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          );
         }
         if (snapshot.hasError) {
-          return _AdminErrorState(
-            message: l10n.adminLoadError(snapshot.error.toString()),
-            onRetry: () => setState(
-              () =>
-                  _users = widget.service.loadUsers(sort: AdminUserSort.newest),
+          return SliverToBoxAdapter(
+            child: _AdminErrorState(
+              message: l10n.adminLoadError(snapshot.error.toString()),
+              onRetry: () => setState(
+                () => _users = widget.service.loadUsers(
+                  sort: AdminUserSort.newest,
+                ),
+              ),
             ),
           );
         }
@@ -193,11 +220,12 @@ class _AdminSubscriptionsTabState extends State<_AdminSubscriptionsTab> {
           retention: AdminSubscriptionRetention.canceled,
           now: now,
         ).length;
-        return Column(
-          children: [
-            Padding(
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Wrap(
+              sliver: SliverToBoxAdapter(
+                child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
@@ -254,31 +282,43 @@ class _AdminSubscriptionsTabState extends State<_AdminSubscriptionsTab> {
                   ),
                 ],
               ),
+              ),
             ),
-            Expanded(
-              child: shown.isEmpty
-                  ? Center(child: Text(l10n.adminNoSubscriptions))
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: shown.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final user = shown[index];
-                        return AdminSubscriptionTile(
-                          user: user,
-                          onTap: () => Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => AdminUserDetailScreen(
-                                service: widget.service,
-                                user: user,
-                              ),
-                            ),
+            if (shown.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.all(32),
+                sliver: SliverToBoxAdapter(
+                  child: Center(child: Text(l10n.adminNoSubscriptions)),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  24 + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: SliverList.separated(
+                  itemCount: shown.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final user = shown[index];
+                    return AdminSubscriptionTile(
+                      user: user,
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AdminUserDetailScreen(
+                            service: widget.service,
+                            user: user,
                           ),
-                        );
-                      },
-                    ),
-            ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         );
       },

@@ -45,7 +45,9 @@ class TankFertilizerScheduleEntry {
     this.active = true,
     this.sortOrder = 0,
     this.lastAppliedAt,
-  }) : unit = unit ?? unitSnapshot,
+    DateTime? startDate,
+  }) : startDate = startDate == null ? null : scheduleDateOnly(startDate),
+       unit = unit ?? unitSnapshot,
        intervalDays = intervalDays < 1 ? 1 : intervalDays,
        weekdays = List.unmodifiable(
          (weekdays.where((day) => day >= 1 && day <= 7).toSet().toList()
@@ -72,6 +74,11 @@ class TankFertilizerScheduleEntry {
   final bool active;
   final int sortOrder;
   final DateTime? lastAppliedAt;
+
+  /// First calendar day of dosing, as a UTC midnight. Null for documents
+  /// written before the field existed (the rule is treated as already
+  /// started). Stored as `yyyy-MM-dd` so it does not shift across time zones.
+  final DateTime? startDate;
   final DateTime updatedAt;
 
   String get displayName => fertilizerNameSnapshot.isEmpty
@@ -96,6 +103,8 @@ class TankFertilizerScheduleEntry {
     int? sortOrder,
     DateTime? lastAppliedAt,
     bool clearLastAppliedAt = false,
+    DateTime? startDate,
+    bool clearStartDate = false,
     DateTime? updatedAt,
   }) => TankFertilizerScheduleEntry(
     id: id ?? this.id,
@@ -115,6 +124,7 @@ class TankFertilizerScheduleEntry {
     lastAppliedAt: clearLastAppliedAt
         ? null
         : lastAppliedAt ?? this.lastAppliedAt,
+    startDate: clearStartDate ? null : startDate ?? this.startDate,
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
@@ -135,6 +145,7 @@ class TankFertilizerScheduleEntry {
     'lastAppliedAt': lastAppliedAt == null
         ? null
         : Timestamp.fromDate(lastAppliedAt!),
+    if (startDate != null) 'startDate': formatScheduleDateKey(startDate!),
     'updatedAt': Timestamp.fromDate(updatedAt),
   };
 
@@ -200,9 +211,35 @@ class TankFertilizerScheduleEntry {
       active: data['active'] is bool ? data['active'] as bool : true,
       sortOrder: _int(data['sortOrder']) ?? 0,
       lastAppliedAt: _date(data['lastAppliedAt']),
+      startDate: _startDate(data['startDate']),
       updatedAt: updatedAt,
     );
   }
+}
+
+/// Calendar day of [value] (its own year/month/day) as a UTC midnight.
+DateTime scheduleDateOnly(DateTime value) =>
+    DateTime.utc(value.year, value.month, value.day);
+
+String formatScheduleDateKey(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+DateTime? _startDate(Object? value) {
+  if (value is String) {
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(value.trim());
+    if (match == null) return null;
+    final day = DateTime.utc(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!),
+    );
+    // Rejects overflowing values such as 2026-02-31.
+    return formatScheduleDateKey(day) == match.group(0) ? day : null;
+  }
+  final date = _date(value);
+  return date == null ? null : scheduleDateOnly(date.toLocal());
 }
 
 String? _text(Object? value) =>

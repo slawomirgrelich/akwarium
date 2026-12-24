@@ -363,4 +363,119 @@ void main() {
       expect(copies.map((entry) => entry.displayName), ['Nawóz a', 'Węgiel']);
     });
   });
+
+  group('start date', () {
+    // Wednesday 2025-03-12.
+    final wednesday = DateTime.utc(2025, 3, 12);
+
+    test('is stored as a calendar day and missing in older documents', () {
+      final legacy = TankFertilizerScheduleEntry.fromMap({'dose': 1});
+      expect(legacy.startDate, isNull);
+      expect(legacy.toMap().containsKey('startDate'), isFalse);
+
+      final entry = scheduleEntry('s').copyWith(
+        startDate: DateTime(2025, 3, 12, 18, 45),
+      );
+      expect(entry.startDate, wednesday);
+      expect(entry.toMap()['startDate'], '2025-03-12');
+      final restored = TankFertilizerScheduleEntry.fromMap(entry.toMap());
+      expect(restored.startDate, wednesday);
+      expect(
+        TankFertilizerScheduleEntry.fromMap({'startDate': '2025-02-31'})
+            .startDate,
+        isNull,
+      );
+      expect(
+        TankFertilizerScheduleEntry.fromMap({'startDate': 'soon'}).startDate,
+        isNull,
+      );
+    });
+
+    test('no dose is due or planned before the chosen day', () {
+      final daily = scheduleEntry('d').copyWith(startDate: wednesday);
+      final today = engine.calendarDay(monday);
+      expect(engine.dueToday(entries: [daily], now: monday), isEmpty);
+      expect(
+        engine.isPlannedOn(daily, DateTime.utc(2025, 3, 11), today: today),
+        isFalse,
+      );
+      expect(engine.isPlannedOn(daily, wednesday, today: today), isTrue);
+      expect(engine.weeklySummary([daily], now: monday).single.doseCount, 5);
+      expect(
+        engine.dueToday(
+          entries: [daily],
+          now: DateTime.utc(2025, 3, 12, 8),
+        ).single.due,
+        [daily],
+      );
+    });
+
+    test('every N days counts from the start date, not from today', () {
+      final entry = scheduleEntry(
+        'n',
+        cadence: FertilizerCadence.everyNDays,
+        intervalDays: 3,
+        // A dose given before the (moved) start date does not shift it.
+        lastAppliedAt: DateTime.utc(2025, 3, 8, 9),
+      ).copyWith(startDate: wednesday);
+      final today = engine.calendarDay(monday);
+      final planned = [
+        for (var day = 10; day <= 16; day++)
+          if (engine.isPlannedOn(
+            entry,
+            DateTime.utc(2025, 3, day),
+            today: today,
+          ))
+            day,
+      ];
+      expect(planned, [12, 15]);
+      expect(engine.weeklySummary([entry], now: monday).single.doseCount, 2);
+    });
+
+    test('calendar shows planned doses only from the start date on', () {
+      final everyTwo = scheduleEntry(
+        'e',
+        cadence: FertilizerCadence.everyNDays,
+        intervalDays: 2,
+      ).copyWith(startDate: wednesday);
+      final paused = scheduleEntry('p', active: false);
+      List<int> daysWithDose(DateTime Function(int day) dayOf) => [
+        for (var day = 9; day <= 18; day++)
+          if (engine
+              .plannedOn([everyTwo, paused], dayOf(day), now: monday)
+              .isNotEmpty)
+            day,
+      ];
+
+      // TableCalendar passes UTC midnights; local dates must match too.
+      expect(daysWithDose((day) => DateTime.utc(2025, 3, day)), [
+        12,
+        14,
+        16,
+        18,
+      ]);
+      expect(daysWithDose((day) => DateTime(2025, 3, day)), [12, 14, 16, 18]);
+      expect(
+        engine.plannedOn([everyTwo], wednesday, now: monday).single,
+        everyTwo,
+      );
+
+      // Without a start date the plan begins today (Monday 10th).
+      final legacy = scheduleEntry(
+        'l',
+        cadence: FertilizerCadence.everyNDays,
+        intervalDays: 2,
+      );
+      expect(
+        [
+          for (var day = 9; day <= 14; day++)
+            if (engine
+                .plannedOn([legacy], DateTime.utc(2025, 3, day), now: monday)
+                .isNotEmpty)
+              day,
+        ],
+        [10, 12, 14],
+      );
+    });
+  });
 }

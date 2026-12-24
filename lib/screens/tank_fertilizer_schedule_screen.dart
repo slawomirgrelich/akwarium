@@ -569,6 +569,10 @@ class _EntryTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final startDate = entry.startDate;
+    final startsLater =
+        startDate != null &&
+        startDate.isAfter(scheduleDateOnly(DateTime.now()));
     return Opacity(
       opacity: entry.active ? 1 : 0.55,
       child: ListTile(
@@ -583,6 +587,10 @@ class _EntryTile extends StatelessWidget {
         subtitle: Text(
           [
             cadenceLabel(context, entry),
+            if (startsLater)
+              l10n.fertScheduleStartsOn(
+                MaterialLocalizations.of(context).formatMediumDate(startDate),
+              ),
             if (entry.skipOnWaterChangeDay) l10n.fertScheduleSkipOnWaterChange,
             if (!entry.active) l10n.fertSchedulePaused,
             if (lastApplied case final date?) l10n.fertScheduleLastApplied(date),

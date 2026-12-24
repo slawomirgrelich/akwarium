@@ -69,6 +69,9 @@ class _FertilizerScheduleEntryFormState
   late FertilizerCadence _cadence = widget.entry.cadence;
   late final Set<int> _weekdays = {...widget.entry.weekdays};
   late bool _skipOnWaterChange = widget.entry.skipOnWaterChangeDay;
+  late DateTime _startDate =
+      widget.entry.startDate ?? scheduleDateOnly(DateTime.now());
+  bool _startDateChanged = false;
   bool _weekdaysError = false;
   bool _saving = false;
 
@@ -111,6 +114,24 @@ class _FertilizerScheduleEntryFormState
     });
   }
 
+  Future<void> _pickStartDate() async {
+    final today = DateTime.now();
+    final initial = DateTime(_startDate.year, _startDate.month, _startDate.day);
+    final earliest = DateTime(today.year - 1, today.month, today.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: initial.isBefore(earliest) ? initial : earliest,
+      lastDate: DateTime(today.year + 2, today.month, today.day),
+      helpText: AppLocalizations.of(context)!.fertScheduleStartDate,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _startDate = scheduleDateOnly(picked);
+      _startDateChanged = true;
+    });
+  }
+
   String? _required(String? value, int limit) {
     final l10n = AppLocalizations.of(context)!;
     final text = value?.trim() ?? '';
@@ -147,6 +168,14 @@ class _FertilizerScheduleEntryFormState
               ? _weekdays
               : const <int>[],
           skipOnWaterChangeDay: _skipOnWaterChange,
+          // Older rules without a start date keep their cycle unless the
+          // user picks a date explicitly.
+          startDate:
+              widget.entry.id.isEmpty ||
+                  widget.entry.startDate != null ||
+                  _startDateChanged
+              ? _startDate
+              : null,
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -265,6 +294,23 @@ class _FertilizerScheduleEntryFormState
                           l10n.fertScheduleCadence,
                           icon: Icons.event_repeat,
                         ),
+                        InkWell(
+                          key: const Key('schedule-start-date'),
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _saving ? null : _pickStartDate,
+                          child: InputDecorator(
+                            decoration: InputDecoration(
+                              labelText: l10n.fertScheduleStartDate,
+                              suffixIcon: const Icon(Icons.event),
+                            ),
+                            child: Text(
+                              MaterialLocalizations.of(
+                                context,
+                              ).formatMediumDate(_startDate),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         SegmentedButton<FertilizerCadence>(
                           segments: [
                             ButtonSegment(

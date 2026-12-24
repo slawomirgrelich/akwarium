@@ -7,6 +7,7 @@ import '../services/paywall_telemetry.dart';
 import '../services/review_prompt_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
+import '../widgets/global_promo_banner.dart';
 import '../widgets/plan_comparison_table.dart';
 import '../widgets/pro_paywall_dialog.dart';
 
@@ -39,7 +40,10 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isPro = context.watch<ProAccessService>().isProUser;
+    final pro = context.watch<ProAccessService>();
+    final isPro = pro.isProUser;
+    // A global promotion unlocks PRO without a purchase; buying stays possible.
+    final promoOnly = pro.isGlobalPromoActive && !pro.hasPaidPro;
     final muted = theme.colorScheme.onSurfaceVariant;
     final canRestore = widget.store != null || isProStorePlatformSupported();
     return Scaffold(
@@ -72,7 +76,9 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isPro
+                              promoOnly
+                                  ? l10n.promoActiveTitle
+                                  : isPro
                                   ? l10n.proActiveTitle
                                   : l10n.proFreeStatusTitle,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -81,7 +87,14 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              isPro
+                              promoOnly
+                                  ? l10n.promoActiveDescription(
+                                      formatPromoDate(
+                                        context,
+                                        pro.globalPromo.endDate!,
+                                      ),
+                                    )
+                                  : isPro
                                   ? l10n.proActiveDescription
                                   : l10n.proFreeStatusDescription,
                               style: TextStyle(color: muted),
@@ -119,7 +132,7 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
               ),
               _Note(icon: Icons.block, text: l10n.proNoAdsNote),
               const SizedBox(height: 16),
-              if (!isPro)
+              if (!pro.hasPaidPro)
                 FilledButton.icon(
                   key: const Key('proBenefitsChoosePlan'),
                   onPressed: () => _openPaywall(context),

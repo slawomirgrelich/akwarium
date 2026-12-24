@@ -6135,4 +6135,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityOpenImage => 'Open photo in full screen';
+
+  @override
+  String get adminPromoTitle => 'Global PRO promotion';
+
+  @override
+  String get adminPromoDescription =>
+      'Unlocks PRO features for all users (current and new) in the selected window. It does not change accounts or Google Play subscriptions.';
+
+  @override
+  String get adminPromoEnabled => 'Enable promotion';
+
+  @override
+  String get adminPromoStart => 'From';
+
+  @override
+  String get adminPromoEnd => 'Until';
+
+  @override
+  String get adminPromoBannerLabel => 'Banner text (optional)';
+
+  @override
+  String get adminPromoBannerHint => 'e.g. Holiday gift: PRO is on us!';
+
+  @override
+  String get adminPromoSaved => 'Promotion settings saved';
+
+  @override
+  String adminPromoSaveError(String error) {
+    return 'Could not save the promotion: $error';
+  }
+
+  @override
+  String get adminPromoInvalidRange =>
+      'The “Until” date must be later than the “From” date.';
+
+  @override
+  String get adminPromoStatusActive => 'Active now';
+
+  @override
+  String get adminPromoStatusScheduled => 'Scheduled';
+
+  @override
+  String get adminPromoStatusEnded => 'Ended';
+
+  @override
+  String get adminPromoStatusOff => 'Off';
+
+  @override
+  String promoBannerDefault(String date) {
+    return 'Promotion: all PRO features unlocked until $date';
+  }
+
+  @override
+  String get promoActiveTitle => 'PRO promotion active';
+
+  @override
+  String promoActiveDescription(String date) {
+    return 'PRO features are unlocked until $date. Your data and any subscription stay unchanged.';
+  }
+
+  @override
+  String get fertScheduleStartDate => 'Start date';
+
+  @override
+  String fertScheduleStartsOn(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String fertCalendarPlannedDose(String dose) {
+    return 'Planned dose: $dose';
+  }
 }

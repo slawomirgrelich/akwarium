@@ -11,14 +11,18 @@ import '../l10n/app_localizations.dart';
 import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
 import '../models/journal_preparation.dart';
+import '../models/tank_fertilizer_schedule.dart';
 import '../services/aquarium_journal_service.dart';
 import '../services/database_service.dart';
+import '../services/fertilizer_schedule_engine.dart';
 import '../services/firestore_service.dart';
 import '../services/module_visibility_controller.dart';
 import '../services/plan_limits.dart';
 import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
 import '../services/maintenance_reminder_scheduler.dart';
+import '../services/tank_fertilizer_schedule_service.dart';
+import 'tank_fertilizer_schedule_screen.dart';
 import '../utils/recurrence_interval.dart';
 import '../utils/recurrence_format.dart';
 import '../widgets/firestore_reminders_widget.dart' show AquariumReminderDialog;
@@ -308,6 +312,9 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
   String? _dashboardRemindersUserId;
   String? _dashboardRemindersAquariumId;
   String? _maintenanceTasksAquariumId;
+  TankFertilizerScheduleRepository? _fertilizerRepository;
+  Stream<List<TankFertilizerScheduleEntry>>? _fertilizerScheduleStream;
+  String? _fertilizerScheduleAquariumId;
   final _pendingWaterChangeMigrations = <String>{};
   JournalEntryType? _entryFilter;
   bool _journalMutationPending = false;
@@ -325,6 +332,50 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     _maintenanceTasksAquariumId = aquariumId;
     return _maintenanceTasksStream = _journalService.getMaintenanceTasks(
       aquariumId,
+    );
+  }
+
+  /// Schedule rules shown as planned doses in the calendar. Failures only
+  /// hide the doses; they never break the journal.
+  Stream<List<TankFertilizerScheduleEntry>> _fertilizerScheduleFor(
+    String aquariumId,
+  ) {
+    if (_fertilizerScheduleAquariumId == aquariumId &&
+        _fertilizerScheduleStream != null) {
+      return _fertilizerScheduleStream!;
+    }
+    _fertilizerScheduleAquariumId = aquariumId;
+    Stream<List<TankFertilizerScheduleEntry>> stream;
+    try {
+      stream =
+          (_fertilizerRepository ??= FirestoreTankFertilizerScheduleRepository())
+              .watch(aquariumId)
+              .handleError((Object error) {
+                debugPrint('Journal calendar: fertilizer schedule: $error');
+              });
+    } on Object catch (error) {
+      debugPrint('Journal calendar: fertilizer schedule: $error');
+      stream = Stream.value(const <TankFertilizerScheduleEntry>[]);
+    }
+    return _fertilizerScheduleStream = stream;
+  }
+
+  void _openFertilizerSchedule(
+    BuildContext context,
+    AquariumProvider provider,
+    String aquariumId,
+  ) {
+    final tanks = provider.aquariums
+        .map((tank) => ScheduleTankRef(tank.id, tank.name))
+        .toList(growable: false);
+    final tank =
+        tanks.where((tank) => tank.id == aquariumId).firstOrNull ??
+        ScheduleTankRef(aquariumId, '');
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            TankFertilizerScheduleScreen(tank: tank, otherTanks: tanks),
+      ),
     );
   }
 
@@ -533,6 +584,11 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                                       entry,
                                     ),
                                   ),
+                                  StreamBuilder<
+                                    List<TankFertilizerScheduleEntry>
+                                  >(
+                                    stream: _fertilizerScheduleFor(aquariumId),
+                                    builder: (context, fertilizerSnapshot) =>
                                   _CalendarTab(
                                     entries: visibleJournal,
                                     reminders: uniqueJournalReminders,
@@ -589,6 +645,16 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
                                         ),
                                     onDeleteEntry: (entry) =>
                                         _deleteJournalEntry(context, entry),
+                                    fertilizerSchedule:
+                                        fertilizerSnapshot.data ??
+                                        const <TankFertilizerScheduleEntry>[],
+                                    onOpenFertilizerSchedule: () =>
+                                        _openFertilizerSchedule(
+                                          context,
+                                          provider,
+                                          aquariumId,
+                                        ),
+                                  ),
                                   ),
                                 ],
                               ),
@@ -1692,6 +1758,9 @@ class _CalendarTab extends StatelessWidget {
     required this.isProUser,
     required this.onOpenEntry,
     required this.onDeleteEntry,
+    this.fertilizerSchedule = const [],
+    this.onOpenFertilizerSchedule,
+    this.fertilizerEngine = const FertilizerScheduleEngine(),
   });
 
   final List<JournalEntryModel> entries;
@@ -1712,10 +1781,17 @@ class _CalendarTab extends StatelessWidget {
   final bool isProUser;
   final ValueChanged<JournalEntryModel> onOpenEntry;
   final ValueChanged<JournalEntryModel> onDeleteEntry;
+  final List<TankFertilizerScheduleEntry> fertilizerSchedule;
+  final VoidCallback? onOpenFertilizerSchedule;
+  final FertilizerScheduleEngine fertilizerEngine;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    List<TankFertilizerScheduleEntry> dosesOn(DateTime day) =>
+        fertilizerEngine.plannedOn(fertilizerSchedule, day, now: now);
+    final selectedDoses = dosesOn(selectedDay);
     final calendarReminders = <_CalendarReminderItem>[
       ...reminders.map(_CalendarReminderItem.fromJournalReminder),
       ...dashboardReminders.map(_CalendarReminderItem.fromDashboardReminder),
@@ -1802,6 +1878,7 @@ class _CalendarTab extends StatelessWidget {
                       ...entries.where(
                         (entry) => isSameDay(entry.timestamp, day),
                       ),
+                      ...dosesOn(day),
                     ],
                     calendarStyle: const CalendarStyle(
                       markerDecoration: BoxDecoration(
@@ -1828,7 +1905,8 @@ class _CalendarTab extends StatelessWidget {
         const SizedBox(height: 8),
         if (selected.isEmpty &&
             selectedEntries.isEmpty &&
-            selectedMaintenance.isEmpty)
+            selectedMaintenance.isEmpty &&
+            selectedDoses.isEmpty)
           _JournalEmpty(icon: Icons.event_available, text: l10n.noTasksForDay)
         else ...[
           ...selectedEntries.map(
@@ -1844,6 +1922,12 @@ class _CalendarTab extends StatelessWidget {
               task: item.task,
               occurrenceDate: item.dueDate,
               onComplete: () => onCompleteMaintenanceTask(item.task),
+            ),
+          ),
+          ...selectedDoses.map(
+            (entry) => CalendarFertilizerDoseTile(
+              entry: entry,
+              onOpen: onOpenFertilizerSchedule,
             ),
           ),
         ],
@@ -2022,6 +2106,37 @@ class _CalendarMaintenanceTile extends StatelessWidget {
           onPressed: canComplete ? onComplete : null,
           child: Text(l10n.performTask),
         ),
+      ),
+    );
+  }
+}
+
+/// Planned dose from a tank fertilizer schedule shown in the journal calendar.
+class CalendarFertilizerDoseTile extends StatelessWidget {
+  const CalendarFertilizerDoseTile({
+    required this.entry,
+    this.onOpen,
+    super.key,
+  });
+
+  final TankFertilizerScheduleEntry entry;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Card(
+      child: ListTile(
+        key: ValueKey('calendarFertilizerDose-${entry.id}'),
+        leading: const Icon(Icons.science_outlined),
+        title: Text(entry.displayName),
+        subtitle: Text(
+          l10n.fertCalendarPlannedDose(
+            '${_formatDose(entry.dose)} ${entry.unit}',
+          ),
+        ),
+        trailing: onOpen == null ? null : const Icon(Icons.chevron_right),
+        onTap: onOpen,
       ),
     );
   }

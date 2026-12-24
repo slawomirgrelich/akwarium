@@ -81,6 +81,7 @@ import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
 import 'widgets/care_reminder_host.dart';
 import 'widgets/dashboard_quick_actions.dart';
+import 'widgets/global_promo_banner.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -758,6 +759,7 @@ class DashboardPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _DashboardHeader(),
+              const GlobalPromoBanner(padding: EdgeInsets.only(top: 12)),
               const SizedBox(height: 18),
               if (showBeginnerGuide) ...[
                 _DashboardSetupGuide(
@@ -806,6 +808,7 @@ class DashboardPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const _DashboardHeader(),
+            const GlobalPromoBanner(padding: EdgeInsets.only(top: 12)),
             const SizedBox(height: 16),
             _DashboardConditionCard(
               aquarium: activeAquarium,
@@ -1294,6 +1297,17 @@ class _DashboardConditionCard extends StatelessWidget {
   }
 }
 
+/// `25 °C` / `24.5 °C`: value first, no trailing `.0`, decimals kept.
+@visibleForTesting
+String formatDashboardTemperature(double value) {
+  var text = value.toStringAsFixed(2);
+  if (text.contains('.')) {
+    text = text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  }
+  if (text == '-0') text = '0';
+  return '$text °C';
+}
+
 @visibleForTesting
 class DashboardParameterStrip extends StatelessWidget {
   const DashboardParameterStrip({required this.test, this.enabled, super.key});
@@ -1374,9 +1388,11 @@ class DashboardParameterStrip extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    '${value.$1} '
-                    '${value.$2!.toStringAsFixed(value.$2! < 10 ? 1 : 0)}'
-                    '${value.$3.isEmpty ? '' : ' ${value.$3}'}',
+                    value.$1 == '°C'
+                        ? formatDashboardTemperature(value.$2!)
+                        : '${value.$1} '
+                              '${value.$2!.toStringAsFixed(value.$2! < 10 ? 1 : 0)}'
+                              '${value.$3.isEmpty ? '' : ' ${value.$3}'}',
                     style: const TextStyle(
                       color: Color(0xFFE2E8F0),
                       fontSize: 12,

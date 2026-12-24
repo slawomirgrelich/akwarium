@@ -63,18 +63,31 @@ class FertilizerScheduleEngine {
       entry.lastAppliedAt != null &&
       calendarDay(entry.lastAppliedAt!) == day;
 
+  /// Whether [day] precedes the entry's start date (no dose before it).
+  bool startsAfter(TankFertilizerScheduleEntry entry, DateTime day) =>
+      entry.startDate != null && day.isBefore(entry.startDate!);
+
+  /// Day of the last dose; doses from before the start date are ignored so
+  /// moving the start date restarts the "every N days" cycle from it.
+  DateTime? _lastDoseDay(TankFertilizerScheduleEntry entry) {
+    final last = entry.lastAppliedAt;
+    if (last == null) return null;
+    final day = calendarDay(last);
+    return startsAfter(entry, day) ? null : day;
+  }
+
   /// Whether the cadence asks for a dose on [day] (a [calendarDay] value),
   /// ignoring the water change rule and whether it was already given.
   bool isScheduledOn(TankFertilizerScheduleEntry entry, DateTime day) {
+    if (startsAfter(entry, day)) return false;
     switch (entry.cadence) {
       case FertilizerCadence.daily:
         return true;
       case FertilizerCadence.weekdays:
         return entry.weekdays.contains(day.weekday);
       case FertilizerCadence.everyNDays:
-        final last = entry.lastAppliedAt;
-        if (last == null) return true;
-        final lastDay = calendarDay(last);
+        final lastDay = _lastDoseDay(entry);
+        if (lastDay == null) return true;
         return lastDay == day ||
             _daysBetween(lastDay, day) >= entry.intervalDays;
     }
@@ -89,23 +102,44 @@ class FertilizerScheduleEngine {
     DateTime day, {
     required DateTime today,
   }) {
-    if (day.isBefore(today) || wasAppliedOn(entry, day)) return false;
+    if (day.isBefore(today) ||
+        wasAppliedOn(entry, day) ||
+        startsAfter(entry, day)) {
+      return false;
+    }
     switch (entry.cadence) {
       case FertilizerCadence.daily:
         return true;
       case FertilizerCadence.weekdays:
         return entry.weekdays.contains(day.weekday);
       case FertilizerCadence.everyNDays:
-        final last = entry.lastAppliedAt == null
-            ? null
-            : calendarDay(entry.lastAppliedAt!);
+        final last = _lastDoseDay(entry);
         var first = last == null
-            ? today
+            ? entry.startDate ?? today
             : last.add(Duration(days: entry.intervalDays));
         if (first.isBefore(today)) first = today;
         if (day.isBefore(first)) return false;
         return _daysBetween(first, day) % entry.intervalDays == 0;
     }
+  }
+
+  /// Doses expected on the calendar date of [day] (its own year/month/day,
+  /// e.g. a TableCalendar day), for calendar views. Past days and doses
+  /// already given that day are left out, as they appear as journal entries.
+  List<TankFertilizerScheduleEntry> plannedOn(
+    Iterable<TankFertilizerScheduleEntry> entries,
+    DateTime day, {
+    required DateTime now,
+  }) {
+    final target = scheduleDateOnly(day);
+    final today = calendarDay(now);
+    return [
+      for (final entry in deduplicate(entries))
+        if (entry.active &&
+            entry.hasValidDose &&
+            isPlannedOn(entry, target, today: today))
+          entry,
+    ];
   }
 
   /// Doses still to give today, grouped by tank. Entries already given today
@@ -169,16 +203,20 @@ class FertilizerScheduleEngine {
   }
 
   int _weeklyCount(TankFertilizerScheduleEntry entry, DateTime today) {
+    final week = [
+      for (var offset = 0; offset < 7; offset++)
+        today.add(Duration(days: offset)),
+    ].where((day) => !startsAfter(entry, day));
     switch (entry.cadence) {
       case FertilizerCadence.daily:
-        return 7;
+        return week.length;
       case FertilizerCadence.weekdays:
-        return entry.weekdays.length;
+        return week.where((day) => entry.weekdays.contains(day.weekday)).length;
       case FertilizerCadence.everyNDays:
-        final last = entry.lastAppliedAt == null
-            ? null
-            : calendarDay(entry.lastAppliedAt!);
-        var next = last == null || last == today
+        final last = _lastDoseDay(entry);
+        var next = last == null
+            ? entry.startDate ?? today
+            : last == today
             ? today
             : last.add(Duration(days: entry.intervalDays));
         if (next.isBefore(today)) next = today;

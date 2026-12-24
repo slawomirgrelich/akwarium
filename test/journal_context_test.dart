@@ -1,5 +1,6 @@
 import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_model.dart';
+import 'package:akwarium/models/tank_fertilizer_schedule.dart';
 import 'package:akwarium/screens/journal_and_reminders_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,5 +106,40 @@ void main() {
     expect(find.textContaining('07.12.2026 · 10:00'), findsOneWidget);
     expect(find.textContaining('Przypomnienie wykonane'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('calendar dose tile shows the planned dose and opens schedule', (
+    tester,
+  ) async {
+    var opened = 0;
+    final entry = TankFertilizerScheduleEntry(
+      id: 'dose',
+      tankId: 'tank',
+      fertilizerId: 'npk',
+      fertilizerNameSnapshot: 'Makro NPK',
+      dose: 2.5,
+      unit: 'ml',
+      startDate: DateTime(2026, 12, 26),
+      updatedAt: DateTime.utc(2026, 12, 24),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CalendarFertilizerDoseTile(
+            entry: entry,
+            onOpen: () => opened++,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Makro NPK'), findsOneWidget);
+    expect(find.text('Zaplanowane nawożenie: 2.5 ml'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('calendarFertilizerDose-dose')));
+    expect(opened, 1);
   });
 }

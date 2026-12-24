@@ -4,9 +4,11 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/admin_insights.dart';
+import '../models/global_promo_config.dart';
 import '../models/partner_model.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../models/ticket_models.dart';
+import 'global_promo_service.dart';
 
 class AdminService {
   AdminService({
@@ -20,6 +22,15 @@ class AdminService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final FirebaseFunctions _functions;
+
+  GlobalPromoService get _promo =>
+      GlobalPromoService(firestore: _firestore, auth: _auth);
+
+  Future<GlobalPromoConfig> loadGlobalPromo() => _promo.load();
+
+  /// Writes only `app_config/promo`; user documents stay untouched.
+  Future<void> saveGlobalPromo(GlobalPromoConfig config) =>
+      _promo.save(config);
 
   Stream<bool> watchAdminAccess(String userId) => _firestore
       .collection('users')

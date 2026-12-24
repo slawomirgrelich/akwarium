@@ -46,6 +46,13 @@ void main() {
     expect(message, isNot(contains('code:')));
   });
 
+  test('dashboard temperature puts the value before the unit', () {
+    expect(formatDashboardTemperature(25), '25 °C');
+    expect(formatDashboardTemperature(24.0), '24 °C');
+    expect(formatDashboardTemperature(24.5), '24.5 °C');
+    expect(formatDashboardTemperature(24.55), '24.55 °C');
+  });
+
   testWidgets('dashboard recent parameters are wrapped in a premium frame', (
     tester,
   ) async {
@@ -78,6 +85,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Ostatnie parametry'), findsOneWidget);
+    expect(find.textContaining('25 °C'), findsOneWidget);
+    expect(find.textContaining('°C 25'), findsNothing);
     expect(find.textContaining('NO3'), findsNothing);
     expect(find.textContaining('Chlor'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -169,21 +178,26 @@ void main() {
     expect(find.textContaining('KH, GH, Fe, chlor'), findsOneWidget);
   });
 
-  test('advanced mode description and guidance do not repeat each other', () async {
-    for (final locale in const [Locale('pl'), Locale('en')]) {
-      final l10n = await AppLocalizations.delegate.load(locale);
-      Set<String> words(String text) => {
-        for (final word in text.toLowerCase().split(RegExp(r'[^\p{L}]+', unicode: true)))
-          if (word.length >= 5) word,
-      };
-      expect(
-        words(l10n.advancedModeDescription)
-            .intersection(words(l10n.advancedModeGuidance)),
-        isEmpty,
-        reason: locale.languageCode,
-      );
-    }
-  });
+  test(
+    'advanced mode description and guidance do not repeat each other',
+    () async {
+      for (final locale in const [Locale('pl'), Locale('en')]) {
+        final l10n = await AppLocalizations.delegate.load(locale);
+        Set<String> words(String text) => {
+          for (final word in text.toLowerCase().split(
+            RegExp(r'[^\p{L}]+', unicode: true),
+          ))
+            if (word.length >= 5) word,
+        };
+        expect(
+          words(l10n.advancedModeDescription)
+              .intersection(words(l10n.advancedModeGuidance)),
+          isEmpty,
+          reason: locale.languageCode,
+        );
+      }
+    },
+  );
 
   testWidgets('pokazuje ekran logowania bez aktywnej sesji', (
     WidgetTester tester,

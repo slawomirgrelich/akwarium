@@ -467,7 +467,8 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final isPro = context.watch<ProAccessService>().isProUser;
+    // A global promotion must not hide the purchase options.
+    final isPro = context.watch<ProAccessService>().hasPaidPro;
     final showProActive = isPro && !_activating;
     final selectedStatusText = _messageText(l10n);
     return PopScope(

@@ -1967,4 +1967,29 @@
   ,"appPackageNameLabel": "Package ID"
   ,"adminReplyReadUnknown": "No read receipt (older ticket)"
   ,"communityOpenImage": "Open photo in full screen"
+  ,"adminPromoTitle": "Global PRO promotion"
+  ,"adminPromoDescription": "Unlocks PRO features for all users (current and new) in the selected window. It does not change accounts or Google Play subscriptions."
+  ,"adminPromoEnabled": "Enable promotion"
+  ,"adminPromoStart": "From"
+  ,"adminPromoEnd": "Until"
+  ,"adminPromoBannerLabel": "Banner text (optional)"
+  ,"adminPromoBannerHint": "e.g. Holiday gift: PRO is on us!"
+  ,"adminPromoSaved": "Promotion settings saved"
+  ,"adminPromoSaveError": "Could not save the promotion: {error}"
+  ,"@adminPromoSaveError": {"placeholders": {"error": {"type": "String"}}}
+  ,"adminPromoInvalidRange": "The “Until” date must be later than the “From” date."
+  ,"adminPromoStatusActive": "Active now"
+  ,"adminPromoStatusScheduled": "Scheduled"
+  ,"adminPromoStatusEnded": "Ended"
+  ,"adminPromoStatusOff": "Off"
+  ,"promoBannerDefault": "Promotion: all PRO features unlocked until {date}"
+  ,"@promoBannerDefault": {"placeholders": {"date": {"type": "String"}}}
+  ,"promoActiveTitle": "PRO promotion active"
+  ,"promoActiveDescription": "PRO features are unlocked until {date}. Your data and any subscription stay unchanged."
+  ,"@promoActiveDescription": {"placeholders": {"date": {"type": "String"}}}
+  ,"fertScheduleStartDate": "Start date"
+  ,"fertScheduleStartsOn": "Starts {date}"
+  ,"@fertScheduleStartsOn": {"placeholders": {"date": {"type": "String"}}}
+  ,"fertCalendarPlannedDose": "Planned dose: {dose}"
+  ,"@fertCalendarPlannedDose": {"placeholders": {"dose": {"type": "String"}}}
 }

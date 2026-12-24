@@ -231,6 +231,72 @@ void main() {
       expect(validateScheduleInterval(l10n, '366'), isNotNull);
       expect(validateScheduleInterval(l10n, '1.5'), isNotNull);
     });
+
+    testWidgets('start date defaults to today and accepts a later day', (
+      tester,
+    ) async {
+      TankFertilizerScheduleEntry? saved;
+      tester.view.physicalSize = const Size(1080, 3200);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app(
+          FertilizerScheduleEntryForm(
+            entry: scheduleEntry('', fertilizerId: '', name: 'Makro'),
+            catalog: const [],
+            onSave: (entry) async => saved = entry,
+          ),
+        ),
+      );
+      final materialL10n = MaterialLocalizations.of(
+        tester.element(find.byType(FertilizerScheduleEntryForm)),
+      );
+      final today = scheduleDateOnly(DateTime.now());
+      expect(find.text('Data rozpoczęcia'), findsOneWidget);
+      expect(find.text(materialL10n.formatMediumDate(today)), findsOneWidget);
+
+      final inTwoDays = DateTime(today.year, today.month, today.day + 2);
+      await tapVisible(tester, find.byKey(const Key('schedule-start-date')));
+      await tester.tap(find.byTooltip(materialL10n.inputDateModeButtonLabel));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(DatePickerDialog),
+          matching: find.byType(TextField),
+        ),
+        materialL10n.formatCompactDate(inTwoDays),
+      );
+      await tester.tap(find.text(materialL10n.okButtonLabel));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(materialL10n.formatMediumDate(inTwoDays)),
+        findsOneWidget,
+      );
+
+      await tapVisible(tester, find.text('Zapisz'));
+      expect(saved!.startDate, scheduleDateOnly(inTwoDays));
+    });
+
+    testWidgets('editing an older rule keeps it without a start date', (
+      tester,
+    ) async {
+      TankFertilizerScheduleEntry? saved;
+      tester.view.physicalSize = const Size(1080, 3200);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        app(
+          FertilizerScheduleEntryForm(
+            entry: scheduleEntry('legacy'),
+            catalog: const [],
+            onSave: (entry) async => saved = entry,
+          ),
+        ),
+      );
+      await tapVisible(tester, find.text('Zapisz'));
+      expect(saved!.id, 'legacy');
+      expect(saved!.startDate, isNull);
+    });
   });
 
   group('TankFertilizerScheduleScreen', () {

@@ -1973,4 +1973,29 @@
   ,"appPackageNameLabel": "Identyfikator pakietu"
   ,"adminReplyReadUnknown": "Brak potwierdzenia odczytu (starsze zgłoszenie)"
   ,"communityOpenImage": "Otwórz zdjęcie na pełnym ekranie"
+  ,"adminPromoTitle": "Globalna promocja PRO"
+  ,"adminPromoDescription": "Odblokowuje funkcje PRO wszystkim użytkownikom (obecnym i nowym) w wybranym czasie. Nie zmienia kont ani subskrypcji Google Play."
+  ,"adminPromoEnabled": "Włącz promocję"
+  ,"adminPromoStart": "Od"
+  ,"adminPromoEnd": "Do"
+  ,"adminPromoBannerLabel": "Tekst banera (opcjonalnie)"
+  ,"adminPromoBannerHint": "np. Świąteczny prezent: masz PRO za darmo!"
+  ,"adminPromoSaved": "Zapisano ustawienia promocji"
+  ,"adminPromoSaveError": "Nie udało się zapisać promocji: {error}"
+  ,"@adminPromoSaveError": {"placeholders": {"error": {"type": "String"}}}
+  ,"adminPromoInvalidRange": "Data „Do” musi być późniejsza niż data „Od”."
+  ,"adminPromoStatusActive": "Aktywna teraz"
+  ,"adminPromoStatusScheduled": "Zaplanowana"
+  ,"adminPromoStatusEnded": "Zakończona"
+  ,"adminPromoStatusOff": "Wyłączona"
+  ,"promoBannerDefault": "Promocja: wszystkie funkcje PRO odblokowane do {date}"
+  ,"@promoBannerDefault": {"placeholders": {"date": {"type": "String"}}}
+  ,"promoActiveTitle": "Promocja PRO aktywna"
+  ,"promoActiveDescription": "Funkcje PRO są odblokowane do {date}. Twoje dane i ewentualna subskrypcja pozostają bez zmian."
+  ,"@promoActiveDescription": {"placeholders": {"date": {"type": "String"}}}
+  ,"fertScheduleStartDate": "Data rozpoczęcia"
+  ,"fertScheduleStartsOn": "Start: {date}"
+  ,"@fertScheduleStartsOn": {"placeholders": {"date": {"type": "String"}}}
+  ,"fertCalendarPlannedDose": "Zaplanowane nawożenie: {dose}"
+  ,"@fertCalendarPlannedDose": {"placeholders": {"dose": {"type": "String"}}}
 }

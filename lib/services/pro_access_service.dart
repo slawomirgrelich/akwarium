@@ -8,7 +8,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/global_promo_config.dart';
 import '../models/user_data_model.dart';
+import 'global_promo_service.dart';
 import 'plan_limits.dart';
 import 'referral_service.dart';
 
@@ -27,7 +29,10 @@ class ProAccessService extends ChangeNotifier {
     this.firebaseAuth,
     this.firestore,
     this.functions,
-  }) : _user = user ?? const UserDataModel(uid: '');
+    this.promoStream,
+    DateTime Function()? clock,
+  }) : _user = user ?? const UserDataModel(uid: ''),
+       _clock = clock ?? DateTime.now;
 
   static const proStatusKey = 'is_pro_active';
   static const _hasUsedTrialKey = 'has_used_trial';
@@ -56,6 +61,10 @@ class ProAccessService extends ChangeNotifier {
   final FirebaseAuth? firebaseAuth;
   final FirebaseFirestore? firestore;
   final FirebaseFunctions? functions;
+
+  /// Source of `app_config/promo`; defaults to Firestore for signed-in users.
+  final Stream<GlobalPromoConfig> Function()? promoStream;
+  final DateTime Function() _clock;
   SharedPreferences? _loadedPreferences;
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
@@ -63,8 +72,18 @@ class ProAccessService extends ChangeNotifier {
   Timer? _proExpiryTimer;
   bool _trialExpired = false;
   String? _lastTrialError;
+  GlobalPromoConfig _promo = GlobalPromoConfig.disabled;
+  StreamSubscription<GlobalPromoConfig>? _promoSubscription;
+  Timer? _promoTimer;
 
-  bool get isProUser => _user.isProUser;
+  /// PRO features are unlocked by a paid/trial plan or a global promotion.
+  bool get isProUser => hasPaidPro || isGlobalPromoActive;
+
+  /// PRO from the user's own subscription, trial or grant (no promotion).
+  bool get hasPaidPro => _user.isProUser;
+
+  bool get isGlobalPromoActive => _promo.isActiveAt(_clock());
+  GlobalPromoConfig get globalPromo => _promo;
   UserDataModel get user => _user;
   bool get trialExpired => _trialExpired;
   String? get lastTrialError => _lastTrialError;
@@ -79,6 +98,7 @@ class ProAccessService extends ChangeNotifier {
     final storedPreferences = await _getPreferences();
     final auth = _tryGetAuth();
     if (auth == null) {
+      if (promoStream != null) _listenToPromo();
       await _applyStatus(uid: '', isPro: false, preferences: storedPreferences);
       return;
     }
@@ -133,9 +153,9 @@ class ProAccessService extends ChangeNotifier {
       }
 
       final deviceId = await _getDeviceId();
-      final result = await functions
-          .httpsCallable('activateFreeTrial')
-          .call({'deviceId': deviceId});
+      final result = await functions.httpsCallable('activateFreeTrial').call({
+        'deviceId': deviceId,
+      });
       final data = result.data;
       if (data is! Map || data['active'] != true) {
         throw StateError('Trial activation was not confirmed by the backend.');
@@ -209,7 +229,9 @@ class ProAccessService extends ChangeNotifier {
   void dispose() {
     unawaited(_authSubscription?.cancel());
     unawaited(_userDocumentSubscription?.cancel());
+    unawaited(_promoSubscription?.cancel());
     _proExpiryTimer?.cancel();
+    _promoTimer?.cancel();
     super.dispose();
   }
 
@@ -219,9 +241,11 @@ class ProAccessService extends ChangeNotifier {
     _userDocumentSubscription = null;
     final storedPreferences = await _getPreferences();
     if (firebaseUser == null) {
+      await _stopPromo();
       await _applyStatus(uid: '', isPro: false, preferences: storedPreferences);
       return;
     }
+    _listenToPromo();
 
     final uid = firebaseUser.uid;
     var isPro = false;
@@ -289,6 +313,59 @@ class ProAccessService extends ChangeNotifier {
       onError: (Object error) =>
           debugPrint('Firestore PRO status listener failed: $error'),
     );
+  }
+
+  void _listenToPromo() {
+    if (_promoSubscription != null) return;
+    Stream<GlobalPromoConfig>? stream;
+    try {
+      stream = promoStream?.call();
+      if (stream == null) {
+        final firestore = _tryGetFirestore();
+        if (firestore != null) {
+          stream = GlobalPromoService(firestore: firestore).watch();
+        }
+      }
+    } catch (error) {
+      debugPrint('Global promo is unavailable: $error');
+    }
+    if (stream == null) return;
+    _promoSubscription = stream.listen(
+      _applyPromo,
+      onError: (Object error) =>
+          debugPrint('Global promo listener failed: $error'),
+    );
+  }
+
+  Future<void> _stopPromo() async {
+    final subscription = _promoSubscription;
+    _promoSubscription = null;
+    await subscription?.cancel();
+    _applyPromo(GlobalPromoConfig.disabled);
+  }
+
+  void _applyPromo(GlobalPromoConfig config) {
+    final changed = config != _promo;
+    _promo = config;
+    _schedulePromoTransition();
+    if (changed) notifyListeners();
+  }
+
+  /// Re-notifies listeners when the promotion starts or ends so gates update
+  /// without an app restart.
+  void _schedulePromoTransition() {
+    _promoTimer?.cancel();
+    _promoTimer = null;
+    final now = _clock();
+    final next = _promo.nextTransitionAfter(now);
+    if (next == null) return;
+    var delay = next.difference(now);
+    if (delay.isNegative) delay = Duration.zero;
+    if (delay > const Duration(days: 1)) delay = const Duration(days: 1);
+    _promoTimer = Timer(delay, () {
+      _schedulePromoTransition();
+      notifyListeners();
+    });
   }
 
   void _scheduleProExpiry(String uid, DateTime? expiresAt) {
@@ -368,12 +445,10 @@ class ProAccessService extends ChangeNotifier {
   }
 
   static ({bool isPro, DateTime? proExpiryDate, bool expiredTrial})
-  proAccessStateFromUserData(
-    Map<String, dynamic> data, {
-    DateTime? now,
-  }) {
+  proAccessStateFromUserData(Map<String, dynamic> data, {DateTime? now}) {
     final currentTime = (now ?? DateTime.now()).toUtc();
-    final plan = data['subscriptionPlan']?.toString().toLowerCase().trim() ?? '';
+    final plan =
+        data['subscriptionPlan']?.toString().toLowerCase().trim() ?? '';
     final isLifetime = plan == 'lifetime' && data['isPro'] == true;
     if (isLifetime) {
       return (isPro: true, proExpiryDate: null, expiredTrial: false);
@@ -389,8 +464,7 @@ class ProAccessService extends ChangeNotifier {
     final trialEndsAt = readDate(data['trialEndsAt']);
     final proExpiryDate =
         readDate(data['proUntil']) ?? readDate(data['proExpiryDate']);
-    final trialActive =
-        trialEndsAt != null && trialEndsAt.isAfter(currentTime);
+    final trialActive = trialEndsAt != null && trialEndsAt.isAfter(currentTime);
     final proGrantActive =
         proExpiryDate == null || proExpiryDate.isAfter(currentTime);
     final explicitlyPro =
