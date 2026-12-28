@@ -5524,11 +5524,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get plantScanGoalIdentifyHint =>
-      'AI rozpozna gatunek rośliny i poda możliwe alternatywy.';
+      'AI rozpozna gatunek ryby, bezkręgowca lub rośliny i poda możliwe alternatywy.';
 
   @override
   String get plantScanGoalDiagnoseHint =>
-      'AI oceni kondycję: niedobory, glony, gubienie liści.';
+      'AI oceni kondycję: objawy chorób i pasożytów u ryb, a u roślin niedobory, glony i gubienie liści.';
 
   @override
   String get plantScanGoalBothHint =>
@@ -5536,7 +5536,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get plantScanIntro =>
-      'Zrób wyraźne zdjęcie rośliny w dobrym świetle i wybierz cel skanu przed analizą.';
+      'Zrób wyraźne zdjęcie ryby lub rośliny w dobrym świetle i wybierz cel skanu przed analizą.';
 
   @override
   String get plantScanSpeciesSection => 'Rozpoznany gatunek';
@@ -5558,7 +5558,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get plantScanNoDiagnosis => 'Odpowiedź nie zawiera oceny kondycji.';
 
   @override
-  String get plantScanConditionHealthy => 'Roślina wygląda zdrowo';
+  String get plantScanConditionHealthy => 'Wygląda zdrowo';
 
   @override
   String get plantScanConditionMinor => 'Drobne problemy';
@@ -5579,7 +5579,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get plantScanIssueLeafLoss => 'Gubienie liści';
 
   @override
-  String get plantScanIssuePest => 'Szkodniki';
+  String get plantScanIssuePest => 'Szkodniki / pasożyty';
 
   @override
   String get plantScanIssueOther => 'Inne obserwacje';
@@ -5877,7 +5877,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie udało się przygotować obrazu — udostępniono wersję tekstową.';
 
   @override
-  String get plantScanShareTitle => 'Wynik skanu rośliny';
+  String get plantScanShareTitle => 'Wynik skanu AI';
 
   @override
   String calculatorShareConcentrationPerMl(String element) {

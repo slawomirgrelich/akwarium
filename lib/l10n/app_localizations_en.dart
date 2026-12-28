@@ -5493,11 +5493,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantScanGoalIdentifyHint =>
-      'AI identifies the plant species and lists possible alternatives.';
+      'AI identifies the fish, invertebrate or plant species and lists possible alternatives.';
 
   @override
   String get plantScanGoalDiagnoseHint =>
-      'AI checks plant condition: deficiencies, algae, leaf loss.';
+      'AI checks condition: signs of disease and parasites in fish, deficiencies, algae and leaf loss in plants.';
 
   @override
   String get plantScanGoalBothHint =>
@@ -5505,7 +5505,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantScanIntro =>
-      'Take a clear photo of the plant in good light and pick the scan goal before analysis.';
+      'Take a clear photo of a fish or plant in good light and pick the scan goal before analysis.';
 
   @override
   String get plantScanSpeciesSection => 'Identified species';
@@ -5528,7 +5528,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The answer contains no condition assessment.';
 
   @override
-  String get plantScanConditionHealthy => 'The plant looks healthy';
+  String get plantScanConditionHealthy => 'Looks healthy';
 
   @override
   String get plantScanConditionMinor => 'Minor issues';
@@ -5549,7 +5549,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plantScanIssueLeafLoss => 'Leaf loss';
 
   @override
-  String get plantScanIssuePest => 'Pests';
+  String get plantScanIssuePest => 'Pests / parasites';
 
   @override
   String get plantScanIssueOther => 'Other observations';
@@ -5844,7 +5844,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t prepare the image — shared as text instead.';
 
   @override
-  String get plantScanShareTitle => 'Plant scan result';
+  String get plantScanShareTitle => 'AI scan result';
 
   @override
   String calculatorShareConcentrationPerMl(String element) {

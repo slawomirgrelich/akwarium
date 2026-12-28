@@ -22,7 +22,7 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
 const PLAY_LIFETIME_PRODUCT_ID = 'akwarysta_pro_lifetime';
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const GEMINI_MODEL =
-  process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+  process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 const MAX_IMAGE_BASE64_LENGTH = 8_000_000;
 const MAX_IMAGE_BYTES = 6_000_000;
 const SUPPORTED_IMAGE_MIME_TYPES = new Set([
@@ -349,13 +349,26 @@ function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
     : goal === 'diagnose'
       ? diagnosis
       : `${identification},${diagnosis}`;
+  const subject =
+    'Analizuj główny obiekt na pierwszym planie zdjęcia: rybę akwariową, ' +
+    'bezkręgowca (np. krewetkę, ślimaka) albo roślinę akwariową.';
+  const identifyTask =
+    'Rozpoznaj gatunek głównego obiektu na pierwszym planie (maks. 3 alternatywy).';
+  const diagnoseTask =
+    'Oceń kondycję głównego obiektu. Dla ryb i bezkręgowców: objawy chorób, ' +
+    'pasożyty, uszkodzenia płetw lub łusek, stres, oznaki problemów z ' +
+    'parametrami wody. Dla roślin: niedobory, glony, gubienie liści, szkodniki.';
+  const issueTypes =
+    'W "issues" używaj wyłącznie podanych typów: dla roślin deficiency, algae, ' +
+    'leaf_loss, pest lub other; dla ryb i bezkręgowców "pest" (pasożyty) albo ' +
+    '"other" (choroby, uszkodzenia płetw lub łusek, stres, problemy z wodą).';
   const task = goal === 'identify'
-    ? 'Rozpoznaj gatunek rośliny akwariowej (maks. 3 alternatywy).'
+    ? identifyTask
     : goal === 'diagnose'
-      ? 'Oceń kondycję rośliny: niedobory, glony, gubienie liści, szkodniki. Nie identyfikuj gatunku.'
-      : 'Rozpoznaj gatunek rośliny akwariowej (maks. 3 alternatywy) ORAZ oddzielnie oceń jej kondycję: niedobory, glony, gubienie liści, szkodniki.';
-  return 'Jesteś ostrożnym ekspertem od roślin akwariowych. ' +
-    `${task} Odpowiadaj po ${language}. Pewność podawaj w skali 0-100. ` +
+      ? `${diagnoseTask} Nie identyfikuj gatunku. ${issueTypes}`
+      : `${identifyTask} ORAZ oddzielnie, w osobnej sekcji: ${diagnoseTask} ${issueTypes}`;
+  return 'Jesteś ostrożnym ekspertem akwarystycznym (ryby, bezkręgowce i rośliny akwariowe). ' +
+    `${subject} ${task} Odpowiadaj po ${language}. Pewność podawaj w skali 0-100. ` +
     'Jeśli nie masz pewności, obniż confidence zamiast zgadywać. ' +
     `Zwróć WYŁĄCZNIE poprawny JSON: {${sections}}.`;
 }
@@ -380,7 +393,7 @@ function isUsablePlantResult(value: unknown, goal: PlantScanGoal): boolean {
 }
 
 const GEMINI_FALLBACK_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash-lite';
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.8-flash';
 const GEMINI_TIMEOUT_MS = 35_000;
 const RETRYABLE_GEMINI_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 

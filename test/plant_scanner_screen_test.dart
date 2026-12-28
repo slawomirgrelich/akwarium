@@ -169,6 +169,51 @@ void main() {
     expect(history.records, hasLength(1));
   });
 
+  testWidgets('fish diagnosis uses the unchanged issue types and labels', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _app(
+        _screen(
+          backend: (payload) async => {
+            'goal': 'diagnose',
+            'result': {
+              'diagnosis': {
+                'condition': 'attention',
+                'summary': 'Białe kropki na płetwach.',
+                'issues': [
+                  {'type': 'pest', 'name': 'Ospa rybia', 'confidence': 60},
+                  {'type': 'other', 'name': 'Postrzępione płetwy'},
+                ],
+                'actions': ['Sprawdź parametry wody'],
+              },
+            },
+            'quota': {'plan': 'pro'},
+          },
+        ),
+        pro: true,
+      ),
+    );
+    final l10n = await AppLocalizations.delegate.load(const Locale('pl'));
+    expect(find.textContaining('ryby lub rośliny'), findsOneWidget);
+
+    await tester.tap(find.text(l10n.plantScanGoalDiagnose));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    final diagnosis = find.byKey(const Key('plantScanDiagnosisSection'));
+    expect(diagnosis, findsOneWidget);
+    expect(find.byKey(const Key('plantScanSpeciesSection')), findsNothing);
+    for (final text in ['Szkodniki / pasożyty', 'Inne obserwacje', 'Ospa']) {
+      expect(
+        find.descendant(of: diagnosis, matching: find.textContaining(text)),
+        findsWidgets,
+      );
+    }
+  });
+
   testWidgets('backend errors show a localized message without leaking data', (
     tester,
   ) async {

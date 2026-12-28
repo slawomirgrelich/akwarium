@@ -9718,13 +9718,13 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanGoalIdentifyHint.
   ///
   /// In pl, this message translates to:
-  /// **'AI rozpozna gatunek rośliny i poda możliwe alternatywy.'**
+  /// **'AI rozpozna gatunek ryby, bezkręgowca lub rośliny i poda możliwe alternatywy.'**
   String get plantScanGoalIdentifyHint;
 
   /// No description provided for @plantScanGoalDiagnoseHint.
   ///
   /// In pl, this message translates to:
-  /// **'AI oceni kondycję: niedobory, glony, gubienie liści.'**
+  /// **'AI oceni kondycję: objawy chorób i pasożytów u ryb, a u roślin niedobory, glony i gubienie liści.'**
   String get plantScanGoalDiagnoseHint;
 
   /// No description provided for @plantScanGoalBothHint.
@@ -9736,7 +9736,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanIntro.
   ///
   /// In pl, this message translates to:
-  /// **'Zrób wyraźne zdjęcie rośliny w dobrym świetle i wybierz cel skanu przed analizą.'**
+  /// **'Zrób wyraźne zdjęcie ryby lub rośliny w dobrym świetle i wybierz cel skanu przed analizą.'**
   String get plantScanIntro;
 
   /// No description provided for @plantScanSpeciesSection.
@@ -9778,7 +9778,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanConditionHealthy.
   ///
   /// In pl, this message translates to:
-  /// **'Roślina wygląda zdrowo'**
+  /// **'Wygląda zdrowo'**
   String get plantScanConditionHealthy;
 
   /// No description provided for @plantScanConditionMinor.
@@ -9820,7 +9820,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanIssuePest.
   ///
   /// In pl, this message translates to:
-  /// **'Szkodniki'**
+  /// **'Szkodniki / pasożyty'**
   String get plantScanIssuePest;
 
   /// No description provided for @plantScanIssueOther.
@@ -10318,7 +10318,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantScanShareTitle.
   ///
   /// In pl, this message translates to:
-  /// **'Wynik skanu rośliny'**
+  /// **'Wynik skanu AI'**
   String get plantScanShareTitle;
 
   /// No description provided for @calculatorShareConcentrationPerMl.
