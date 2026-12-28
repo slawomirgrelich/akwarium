@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../ai_scanner_service.dart';
 import '../services/plan_limits.dart';
+import 'partner_offer.dart';
 
 /// What the user wants the AI plant scanner to do with the photo.
 enum PlantScanGoal {
@@ -51,7 +52,10 @@ class PlantSpeciesMatch {
     if (raw is! Map) return null;
     final match = PlantSpeciesMatch(
       commonName: _text(
-        raw['commonName'] ?? raw['namePl'] ?? raw['nazwa_polska'] ?? raw['name'],
+        raw['commonName'] ??
+            raw['namePl'] ??
+            raw['nazwa_polska'] ??
+            raw['name'],
       ),
       latinName: _text(
         raw['latinName'] ?? raw['nameLatin'] ?? raw['nazwa_lacinska'],
@@ -115,7 +119,8 @@ enum PlantIssueKind {
   static PlantIssueKind fromWire(Object? value) {
     final normalized = '$value'.trim().toLowerCase().replaceAll(' ', '_');
     for (final kind in values) {
-      if (kind.wireName == normalized || kind.name.toLowerCase() == normalized) {
+      if (kind.wireName == normalized ||
+          kind.name.toLowerCase() == normalized) {
         return kind;
       }
     }
@@ -189,12 +194,17 @@ class PlantDiagnosis {
     this.summary = '',
     this.issues = const [],
     this.actions = const [],
+    this.recommendedTags = const [],
   });
 
   final PlantCondition condition;
   final String summary;
   final List<PlantIssue> issues;
   final List<String> actions;
+
+  /// Partner-offer tags suggested by the AI (closed list, max 2). Absent in
+  /// older scans and backend versions.
+  final List<String> recommendedTags;
 
   bool get isEmpty =>
       summary.isEmpty && issues.isEmpty && condition == PlantCondition.unknown;
@@ -214,6 +224,7 @@ class PlantDiagnosis {
       summary: _text(raw['summary']),
       issues: List.unmodifiable(issues),
       actions: _textList(raw['actions']),
+      recommendedTags: sanitizePartnerOfferTags(raw['recommendedTags']),
     );
     return diagnosis.isEmpty ? null : diagnosis;
   }
@@ -246,6 +257,7 @@ class PlantDiagnosis {
     'summary': summary,
     'issues': [for (final issue in issues) issue.toMap()],
     'actions': actions,
+    if (recommendedTags.isNotEmpty) 'recommendedTags': recommendedTags,
   };
 }
 
@@ -336,16 +348,15 @@ class PlantScanResult {
     if (diagnosis == null) return null;
     final firstIssue = diagnosis.issues.isEmpty ? null : diagnosis.issues.first;
     final species = identification?.primary.displayName ?? '';
-    final name = firstIssue?.name ??
-        (species.isNotEmpty ? species : fallbackSummary);
+    final name =
+        firstIssue?.name ?? (species.isNotEmpty ? species : fallbackSummary);
     return AiDiagnosisResult(
       problemName: name,
       category: diagnosis.issues.any((i) => i.kind == PlantIssueKind.algae)
           ? AiDiagnosisCategory.algae
           : AiDiagnosisCategory.plantIssue,
-      confidence: firstIssue?.confidence ??
-          identification?.primary.confidence ??
-          50,
+      confidence:
+          firstIssue?.confidence ?? identification?.primary.confidence ?? 50,
       summary: diagnosis.summary.isNotEmpty ? diagnosis.summary : name,
       actions: diagnosis.actions,
     );

@@ -187,6 +187,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // AI water advisor quota (Free weekly use + PRO fair-use counter):
+    // written only by the analyzeWaterParameters function.
+    match /ai_water_advisor_quota/{userId} {
+      allow read: if ownsUser(userId);
+      allow write: if false;
+    }
+
     match /community_posts/{postId} {
       allow read: if signedIn();
       allow create: if signedIn()
@@ -387,6 +394,62 @@ service cloud.firestore {
             request.resource.data.tipText is string
             && request.resource.data.tipText.size() <= 600
           ));
+      allow delete: if isAdmin();
+    }
+
+    // Partner offers (physical aquarium goods only) and PRO discount codes.
+    // Tags must come from the closed list shared with the backend.
+    match /partner_offers/{offerId} {
+      allow read: if request.auth != null;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title', 'subtitle', 'partnerName', 'url', 'ctaLabel', 'locale',
+          'tags', 'proCouponCode', 'proDiscountLabel', 'priority', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'title', 'partnerName', 'url', 'locale', 'tags', 'priority', 'active'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.partnerName is string
+        && request.resource.data.partnerName.size() > 0
+        && request.resource.data.partnerName.size() <= 80
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 1000
+        && request.resource.data.url.matches('^https://[^\\s]+$')
+        && request.resource.data.locale in ['pl', 'en', 'de']
+        && request.resource.data.tags is list
+        && request.resource.data.tags.size() >= 1
+        && request.resource.data.tags.size() <= 8
+        && request.resource.data.tags.hasOnly([
+          'root_tabs', 'micro_fertilizer', 'macro_fertilizer', 'water_tests',
+          'algae_control', 'co2_accessories', 'bacteria_starter',
+          'water_conditioner'
+        ])
+        && request.resource.data.priority is int
+        && request.resource.data.active is bool
+        && (!('subtitle' in request.resource.data)
+          || request.resource.data.subtitle == null
+          || (request.resource.data.subtitle is string
+            && request.resource.data.subtitle.size() <= 160))
+        && (!('ctaLabel' in request.resource.data)
+          || request.resource.data.ctaLabel == null
+          || (request.resource.data.ctaLabel is string
+            && request.resource.data.ctaLabel.size() <= 40))
+        && (!('proCouponCode' in request.resource.data)
+          || request.resource.data.proCouponCode == null
+          || (request.resource.data.proCouponCode is string
+            && request.resource.data.proCouponCode.size() <= 40))
+        && (!('proDiscountLabel' in request.resource.data)
+          || request.resource.data.proDiscountLabel == null
+          || (request.resource.data.proDiscountLabel is string
+            && request.resource.data.proDiscountLabel.size() <= 40))
+        && (!('createdAt' in request.resource.data)
+          || request.resource.data.createdAt is timestamp)
+        && (!('updatedAt' in request.resource.data)
+          || request.resource.data.updatedAt is timestamp);
       allow delete: if isAdmin();
     }
 

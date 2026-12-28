@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../local_reminder_service.dart';
 import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
+import '../models/partner_offer.dart';
 import '../models/plant_scan.dart';
 import '../services/ai_diagnostic_case_service.dart';
 import '../services/database_service.dart';
@@ -24,6 +25,7 @@ import '../services/review_prompt_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../widgets/recommended_products_section.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../widgets/share_summary_card.dart';
 import 'tank_fertilizer_schedule_screen.dart';
@@ -1557,6 +1559,10 @@ class _DiagnosisBody extends StatelessWidget {
               ),
             ),
         ],
+        RecommendedProductsSection(
+          tags: diagnosis.recommendedTags,
+          source: PartnerOfferSource.aiScanner,
+        ),
       ],
     );
   }

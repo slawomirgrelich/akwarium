@@ -10,6 +10,7 @@ import '../services/pro_store_gateway.dart';
 import '../widgets/global_promo_banner.dart';
 import '../widgets/plan_comparison_table.dart';
 import '../widgets/pro_paywall_dialog.dart';
+import '../widgets/recommended_products_section.dart';
 
 /// Free vs PRO overview with purchase and restore entry points. Works fully
 /// offline: the comparison is static and store errors are handled by the
@@ -131,6 +132,9 @@ class _ProBenefitsScreenState extends State<ProBenefitsScreen> {
                 text: l10n.proDataNeverBlocked,
               ),
               _Note(icon: Icons.block, text: l10n.proNoAdsNote),
+              ProPartnerCouponsSection(
+                onUnlockPro: () => _openPaywall(context),
+              ),
               const SizedBox(height: 16),
               if (!pro.hasPaidPro)
                 FilledButton.icon(

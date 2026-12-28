@@ -13,6 +13,7 @@ import '../models/paywall_telemetry_models.dart';
 import '../models/ticket_models.dart';
 import '../services/admin_service.dart';
 import '../widgets/admin_global_promo_card.dart';
+import 'admin_partner_offers_screen.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -67,7 +68,7 @@ class _AdminDashboardTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.adminDashboardTitle),
@@ -97,6 +98,10 @@ class _AdminDashboardTabs extends StatelessWidget {
                 icon: const Icon(Icons.handshake_outlined),
                 text: l10n.adminPartnersTab,
               ),
+              Tab(
+                icon: const Icon(Icons.local_offer_outlined),
+                text: l10n.adminPartnerOffersTab,
+              ),
             ],
           ),
         ),
@@ -107,6 +112,7 @@ class _AdminDashboardTabs extends StatelessWidget {
             AdminUsersTab(service: service),
             _AdminSubscriptionsTab(service: service),
             _AdminPartnersTab(service: service),
+            const AdminPartnerOffersScreen(),
           ],
         ),
       ),

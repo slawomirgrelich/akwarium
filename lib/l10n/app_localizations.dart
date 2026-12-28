@@ -10944,6 +10944,468 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zaplanowane nawożenie: {dose}'**
   String fertCalendarPlannedDose(String dose);
+
+  /// No description provided for @partnerTagRootTabs.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kapsułki pod korzenie'**
+  String get partnerTagRootTabs;
+
+  /// No description provided for @partnerTagMicroFertilizer.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawozy mikro'**
+  String get partnerTagMicroFertilizer;
+
+  /// No description provided for @partnerTagMacroFertilizer.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawozy makro'**
+  String get partnerTagMacroFertilizer;
+
+  /// No description provided for @partnerTagWaterTests.
+  ///
+  /// In pl, this message translates to:
+  /// **'Testy wody'**
+  String get partnerTagWaterTests;
+
+  /// No description provided for @partnerTagAlgaeControl.
+  ///
+  /// In pl, this message translates to:
+  /// **'Walka z glonami'**
+  String get partnerTagAlgaeControl;
+
+  /// No description provided for @partnerTagCo2Accessories.
+  ///
+  /// In pl, this message translates to:
+  /// **'Akcesoria CO₂'**
+  String get partnerTagCo2Accessories;
+
+  /// No description provided for @partnerTagBacteriaStarter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bakterie startowe'**
+  String get partnerTagBacteriaStarter;
+
+  /// No description provided for @partnerTagWaterConditioner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uzdatniacze wody'**
+  String get partnerTagWaterConditioner;
+
+  /// No description provided for @partnerOffersSectionTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Polecane produkty'**
+  String get partnerOffersSectionTitle;
+
+  /// No description provided for @partnerOffersDisclosure.
+  ///
+  /// In pl, this message translates to:
+  /// **'Linki partnerskie – zakupy wspierają rozwój aplikacji bez dodatkowych kosztów dla Ciebie.'**
+  String get partnerOffersDisclosure;
+
+  /// No description provided for @partnerOfferCodeCopied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skopiowano kod {code}. Otwieram sklep…'**
+  String partnerOfferCodeCopied(String code);
+
+  /// No description provided for @partnerOfferLinkFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się otworzyć linku partnera.'**
+  String get partnerOfferLinkFailed;
+
+  /// No description provided for @partnerOfferOpenShop.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zobacz w sklepie'**
+  String get partnerOfferOpenShop;
+
+  /// No description provided for @partnerOfferProDiscountDefault.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rabat PRO'**
+  String get partnerOfferProDiscountDefault;
+
+  /// No description provided for @partnerOfferCodeLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kod PRO: {code}'**
+  String partnerOfferCodeLabel(String code);
+
+  /// No description provided for @partnerOfferCopyAndOpen.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skopiuj kod i otwórz sklep'**
+  String get partnerOfferCopyAndOpen;
+
+  /// No description provided for @partnerOfferProHook.
+  ///
+  /// In pl, this message translates to:
+  /// **'Z Akwarysta PRO dodatkowo kod rabatowy'**
+  String get partnerOfferProHook;
+
+  /// No description provided for @partnerCouponsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kody rabatowe u partnerów'**
+  String get partnerCouponsTitle;
+
+  /// No description provided for @partnerCouponsDescriptionPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twoje kody rabatowe w sklepach partnerskich. Kod kopiuje się automatycznie przed otwarciem sklepu.'**
+  String get partnerCouponsDescriptionPro;
+
+  /// No description provided for @partnerCouponsDescriptionFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'W PRO odblokujesz kody rabatowe u partnerów. Linki do sklepów działają też w planie Free.'**
+  String get partnerCouponsDescriptionFree;
+
+  /// No description provided for @partnerCouponsUnlock.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odblokuj kody z PRO'**
+  String get partnerCouponsUnlock;
+
+  /// No description provided for @waterAdvisorTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Doradca AI parametrów wody'**
+  String get waterAdvisorTitle;
+
+  /// No description provided for @waterAdvisorEntryTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przeanalizuj parametry z AI'**
+  String get waterAdvisorEntryTitle;
+
+  /// No description provided for @waterAdvisorEntrySubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ocena ostatnich pomiarów i konkretne kroki do wykonania.'**
+  String get waterAdvisorEntrySubtitle;
+
+  /// No description provided for @waterAdvisorEntryNoData.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj pomiar wody, aby skorzystać z analizy AI.'**
+  String get waterAdvisorEntryNoData;
+
+  /// No description provided for @waterAdvisorIntro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analiza obejmie ostatnie pomiary tego zbiornika: {count} (maks. 6).'**
+  String waterAdvisorIntro(int count);
+
+  /// No description provided for @waterAdvisorQuotaFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Free: 1 analiza tygodniowo · PRO: bez limitu'**
+  String get waterAdvisorQuotaFree;
+
+  /// No description provided for @waterAdvisorQuotaNext.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kolejna darmowa analiza: {date}. W PRO bez limitu.'**
+  String waterAdvisorQuotaNext(String date);
+
+  /// No description provided for @waterAdvisorQuotaPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'PRO: analizy bez limitu'**
+  String get waterAdvisorQuotaPro;
+
+  /// No description provided for @waterAdvisorAnalyze.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analizuj parametry'**
+  String get waterAdvisorAnalyze;
+
+  /// No description provided for @waterAdvisorAnalyzeAgain.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analizuj ponownie'**
+  String get waterAdvisorAnalyzeAgain;
+
+  /// No description provided for @waterAdvisorLoading.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analizuję pomiary…'**
+  String get waterAdvisorLoading;
+
+  /// No description provided for @waterAdvisorNoData.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak pomiarów do analizy. Dodaj co najmniej jeden pomiar parametrów wody.'**
+  String get waterAdvisorNoData;
+
+  /// No description provided for @waterAdvisorFairUse.
+  ///
+  /// In pl, this message translates to:
+  /// **'Osiągnięto dzienny limit analiz. Spróbuj ponownie jutro.'**
+  String get waterAdvisorFairUse;
+
+  /// No description provided for @waterAdvisorFreeLimit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykorzystano darmową analizę w tym tygodniu. Z PRO analizujesz bez limitu.'**
+  String get waterAdvisorFreeLimit;
+
+  /// No description provided for @waterAdvisorFreeLimitUntil.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykorzystano darmową analizę. Kolejna będzie dostępna {date}. Z PRO analizujesz bez limitu.'**
+  String waterAdvisorFreeLimitUntil(String date);
+
+  /// No description provided for @waterAdvisorUnlockPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odblokuj bez limitu z PRO'**
+  String get waterAdvisorUnlockPro;
+
+  /// No description provided for @waterAdvisorStatusOptimal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Optymalnie'**
+  String get waterAdvisorStatusOptimal;
+
+  /// No description provided for @waterAdvisorStatusAttention.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wymaga uwagi'**
+  String get waterAdvisorStatusAttention;
+
+  /// No description provided for @waterAdvisorStatusCritical.
+  ///
+  /// In pl, this message translates to:
+  /// **'Krytycznie'**
+  String get waterAdvisorStatusCritical;
+
+  /// No description provided for @waterAdvisorFindingsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najważniejsze obserwacje'**
+  String get waterAdvisorFindingsTitle;
+
+  /// No description provided for @waterAdvisorActionsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zalecane kroki'**
+  String get waterAdvisorActionsTitle;
+
+  /// No description provided for @waterAdvisorDisclaimer.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analiza AI ma charakter pomocniczy i może się mylić. W razie nagłych problemów (śnięcie ryb, wysokie NO₂/NH₃) wykonaj podmianę wody i skonsultuj się ze specjalistą.'**
+  String get waterAdvisorDisclaimer;
+
+  /// No description provided for @adminPartnerOffersTab.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oferty i kody'**
+  String get adminPartnerOffersTab;
+
+  /// No description provided for @adminPartnerOffersSummary.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oferty: {total} · aktywne: {active}'**
+  String adminPartnerOffersSummary(int total, int active);
+
+  /// No description provided for @adminPartnerOffersAdd.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj ofertę'**
+  String get adminPartnerOffersAdd;
+
+  /// No description provided for @adminPartnerOffersAllLocales.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie języki'**
+  String get adminPartnerOffersAllLocales;
+
+  /// No description provided for @adminPartnerOffersEmpty.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak ofert partnerskich dla wybranego filtra.'**
+  String get adminPartnerOffersEmpty;
+
+  /// No description provided for @adminPartnerOfferPriorityShort.
+  ///
+  /// In pl, this message translates to:
+  /// **'priorytet {priority}'**
+  String adminPartnerOfferPriorityShort(int priority);
+
+  /// No description provided for @adminPartnerOfferEdit.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj'**
+  String get adminPartnerOfferEdit;
+
+  /// No description provided for @adminPartnerOfferDelete.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get adminPartnerOfferDelete;
+
+  /// No description provided for @adminPartnerOfferDeleteTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć ofertę?'**
+  String get adminPartnerOfferDeleteTitle;
+
+  /// No description provided for @adminPartnerOfferDeleteMessage.
+  ///
+  /// In pl, this message translates to:
+  /// **'Oferta „{title}” zniknie z aplikacji dla wszystkich użytkowników.'**
+  String adminPartnerOfferDeleteMessage(String title);
+
+  /// No description provided for @adminPartnerOfferDeleted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunięto ofertę.'**
+  String get adminPartnerOfferDeleted;
+
+  /// No description provided for @adminPartnerOfferSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano ofertę.'**
+  String get adminPartnerOfferSaved;
+
+  /// No description provided for @adminPartnerOfferSaveError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać oferty: {error}'**
+  String adminPartnerOfferSaveError(String error);
+
+  /// No description provided for @adminPartnerOfferNewTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowa oferta partnerska'**
+  String get adminPartnerOfferNewTitle;
+
+  /// No description provided for @adminPartnerOfferEditTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj ofertę partnerską'**
+  String get adminPartnerOfferEditTitle;
+
+  /// No description provided for @adminPartnerOfferFieldTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tytuł'**
+  String get adminPartnerOfferFieldTitle;
+
+  /// No description provided for @adminPartnerOfferFieldSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podtytuł (opcjonalnie)'**
+  String get adminPartnerOfferFieldSubtitle;
+
+  /// No description provided for @adminPartnerOfferFieldPartner.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nazwa partnera'**
+  String get adminPartnerOfferFieldPartner;
+
+  /// No description provided for @adminPartnerOfferFieldUrl.
+  ///
+  /// In pl, this message translates to:
+  /// **'Link (https://)'**
+  String get adminPartnerOfferFieldUrl;
+
+  /// No description provided for @adminPartnerOfferFieldCta.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tekst przycisku (opcjonalnie)'**
+  String get adminPartnerOfferFieldCta;
+
+  /// No description provided for @adminPartnerOfferFieldLocale.
+  ///
+  /// In pl, this message translates to:
+  /// **'Język oferty'**
+  String get adminPartnerOfferFieldLocale;
+
+  /// No description provided for @adminPartnerOfferFieldTags.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tagi (kiedy pokazywać ofertę)'**
+  String get adminPartnerOfferFieldTags;
+
+  /// No description provided for @adminPartnerOfferFieldCoupon.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kod rabatowy PRO (opcjonalnie)'**
+  String get adminPartnerOfferFieldCoupon;
+
+  /// No description provided for @adminPartnerOfferCouponHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kod zostanie zapisany wielkimi literami, bez spacji na końcach.'**
+  String get adminPartnerOfferCouponHint;
+
+  /// No description provided for @adminPartnerOfferFieldDiscount.
+  ///
+  /// In pl, this message translates to:
+  /// **'Etykieta rabatu (np. -10%)'**
+  String get adminPartnerOfferFieldDiscount;
+
+  /// No description provided for @adminPartnerOfferFieldPriority.
+  ///
+  /// In pl, this message translates to:
+  /// **'Priorytet'**
+  String get adminPartnerOfferFieldPriority;
+
+  /// No description provided for @adminPartnerOfferPriorityHint.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wyższy priorytet = wyżej na liście (domyślnie 10).'**
+  String get adminPartnerOfferPriorityHint;
+
+  /// No description provided for @adminPartnerOfferPriorityInvalid.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podaj liczbę całkowitą.'**
+  String get adminPartnerOfferPriorityInvalid;
+
+  /// No description provided for @adminPartnerOfferFieldActive.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywna'**
+  String get adminPartnerOfferFieldActive;
+
+  /// No description provided for @adminPartnerOfferRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pole wymagane.'**
+  String get adminPartnerOfferRequired;
+
+  /// No description provided for @adminPartnerOfferUrlInvalid.
+  ///
+  /// In pl, this message translates to:
+  /// **'Link musi zaczynać się od https:// i nie może zawierać spacji.'**
+  String get adminPartnerOfferUrlInvalid;
+
+  /// No description provided for @adminPartnerOfferTagsRequired.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz co najmniej jeden tag.'**
+  String get adminPartnerOfferTagsRequired;
+
+  /// No description provided for @adminPartnerOfferPreviewPro.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podgląd: użytkownik PRO'**
+  String get adminPartnerOfferPreviewPro;
+
+  /// No description provided for @adminPartnerOfferPreviewFree.
+  ///
+  /// In pl, this message translates to:
+  /// **'Podgląd: użytkownik Free'**
+  String get adminPartnerOfferPreviewFree;
 }
 
 class _AppLocalizationsDelegate

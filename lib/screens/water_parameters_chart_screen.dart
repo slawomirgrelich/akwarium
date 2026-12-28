@@ -21,6 +21,7 @@ import '../utils/temporary_share_png_io.dart'
 import '../widgets/experience_mode_banner.dart';
 import '../widgets/measurement_date_time_field.dart';
 import '../widgets/report_range_selector.dart';
+import 'water_advisor_screen.dart';
 import '../models/water_parameter_config.dart';
 import '../services/review_prompt_service.dart';
 
@@ -604,6 +605,11 @@ class _ChartContent extends StatelessWidget {
                   onPressed: onAddMeasurement,
                   icon: const Icon(Icons.add),
                   label: Text(l10n.chartAddAnotherMeasurement),
+                ),
+                const SizedBox(height: 16),
+                WaterAdvisorEntryCard(
+                  aquarium: aquarium,
+                  measurements: measurements,
                 ),
               ],
             ),

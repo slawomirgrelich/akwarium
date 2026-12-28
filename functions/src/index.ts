@@ -282,31 +282,55 @@ function hasActivePro(userData: FirebaseFirestore.DocumentData | undefined): boo
     (!proUntil || proUntil.toDate() > new Date());
 }
 
+interface FreeQuotaStore {
+  collection: string;
+  lastUsedField: string;
+  label: string;
+  usedMessage: string;
+  busyMessage: string;
+}
+
+const SCAN_QUOTA_STORE: FreeQuotaStore = {
+  collection: 'ai_scan_quota',
+  lastUsedField: 'lastScanAt',
+  label: 'analyzeAquariumImage',
+  usedMessage: 'The weekly Free scan has already been used.',
+  busyMessage: 'Another Free scan is already in progress.',
+};
+
+const ADVISOR_QUOTA_STORE: FreeQuotaStore = {
+  collection: 'ai_water_advisor_quota',
+  lastUsedField: 'lastAnalysisAt',
+  label: 'analyzeWaterParameters',
+  usedMessage: 'The weekly Free water analysis has already been used.',
+  busyMessage: 'Another Free water analysis is already in progress.',
+};
+
 /**
- * Reserves the single weekly Free scan. The reservation is committed only
+ * Reserves the single weekly Free use. The reservation is committed only
  * after a valid model answer, so network/model failures never consume it.
- * The quota document lives outside `users/` because clients may write there.
+ * Quota documents live outside `users/` because clients may write there.
  */
-async function reserveFreeScan(uid: string): Promise<void> {
-  const ref = db.collection('ai_scan_quota').doc(uid);
+async function reserveFreeQuota(store: FreeQuotaStore, uid: string): Promise<void> {
+  const ref = db.collection(store.collection).doc(uid);
   await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
     const now = Date.now();
-    const lastScanAt = (snapshot.get('lastScanAt') as Timestamp | undefined)
+    const lastUsedAt = (snapshot.get(store.lastUsedField) as Timestamp | undefined)
       ?.toMillis();
     const reservedUntil = (snapshot.get('reservedUntil') as Timestamp | undefined)
       ?.toMillis();
-    if (lastScanAt != null && now - lastScanAt < FREE_SCAN_PERIOD_MS) {
+    if (lastUsedAt != null && now - lastUsedAt < FREE_SCAN_PERIOD_MS) {
       throw new HttpsError(
         'permission-denied',
-        'The weekly Free scan has already been used.',
-        { reason: 'free-quota', renewsAt: lastScanAt + FREE_SCAN_PERIOD_MS },
+        store.usedMessage,
+        { reason: 'free-quota', renewsAt: lastUsedAt + FREE_SCAN_PERIOD_MS },
       );
     }
     if (reservedUntil != null && reservedUntil > now) {
       throw new HttpsError(
         'permission-denied',
-        'Another Free scan is already in progress.',
+        store.busyMessage,
         { reason: 'free-quota-busy' },
       );
     }
@@ -316,24 +340,76 @@ async function reserveFreeScan(uid: string): Promise<void> {
   });
 }
 
-async function commitFreeScan(uid: string): Promise<number> {
+async function commitFreeQuota(store: FreeQuotaStore, uid: string): Promise<number> {
   const now = Date.now();
-  await db.collection('ai_scan_quota').doc(uid).set({
-    lastScanAt: Timestamp.fromMillis(now),
+  await db.collection(store.collection).doc(uid).set({
+    [store.lastUsedField]: Timestamp.fromMillis(now),
     reservedUntil: FieldValue.delete(),
   }, { merge: true });
   return now + FREE_SCAN_PERIOD_MS;
 }
 
-async function releaseFreeScan(uid: string): Promise<void> {
+async function releaseFreeQuota(store: FreeQuotaStore, uid: string): Promise<void> {
   try {
-    await db.collection('ai_scan_quota').doc(uid).set({
+    await db.collection(store.collection).doc(uid).set({
       reservedUntil: FieldValue.delete(),
     }, { merge: true });
   } catch (_) {
-    console.warn('analyzeAquariumImage: could not release scan reservation.');
+    console.warn(`${store.label}: could not release quota reservation.`);
   }
 }
+
+function reserveFreeScan(uid: string): Promise<void> {
+  return reserveFreeQuota(SCAN_QUOTA_STORE, uid);
+}
+
+function commitFreeScan(uid: string): Promise<number> {
+  return commitFreeQuota(SCAN_QUOTA_STORE, uid);
+}
+
+function releaseFreeScan(uid: string): Promise<void> {
+  return releaseFreeQuota(SCAN_QUOTA_STORE, uid);
+}
+
+/**
+ * Closed list of partner offer categories, identical to `kPartnerOfferTags`
+ * in lib/models/partner_offer.dart. Gemini only ever returns these tags;
+ * shops, brands and URLs come exclusively from the admin-managed
+ * `partner_offers` collection.
+ */
+const PARTNER_OFFER_TAGS = [
+  'root_tabs',
+  'micro_fertilizer',
+  'macro_fertilizer',
+  'water_tests',
+  'algae_control',
+  'co2_accessories',
+  'bacteria_starter',
+  'water_conditioner',
+] as const;
+const PARTNER_OFFER_TAG_SET: ReadonlySet<string> = new Set(PARTNER_OFFER_TAGS);
+const MAX_RECOMMENDED_TAGS = 2;
+
+/** Keeps at most 2 unique tags from [PARTNER_OFFER_TAGS]; drops the rest. */
+function sanitizeRecommendedTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const tags: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const tag = item.trim().toLowerCase();
+    if (!PARTNER_OFFER_TAG_SET.has(tag) || tags.includes(tag)) continue;
+    tags.push(tag);
+    if (tags.length >= MAX_RECOMMENDED_TAGS) break;
+  }
+  return tags;
+}
+
+const RECOMMENDED_TAGS_INSTRUCTION =
+  'W "recommendedTags" podaj maks. 2 tagi WYŁĄCZNIE z listy: ' +
+  `${PARTNER_OFFER_TAGS.join(', ')} – tylko gdy zakup preparatu, testu lub ` +
+  'akcesorium realnie pomoże. Jeśli wystarczy podmiana wody, korekta ' +
+  'światła albo dawkowania, zwróć pustą tablicę []. Nigdy nie podawaj nazw ' +
+  'sklepów, marek ani linków.';
 
 function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
   const language = languageCode.startsWith('pl') ? 'polsku' : 'angielsku';
@@ -343,7 +419,7 @@ function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
   const diagnosis =
     '"diagnosis":{"condition":"healthy|minor|attention|unknown","summary":"...",' +
     '"issues":[{"type":"deficiency|algae|leaf_loss|pest|other","name":"...",' +
-    '"confidence":0,"details":"..."}],"actions":["..."]}';
+    '"confidence":0,"details":"..."}],"actions":["..."],"recommendedTags":[]}';
   const sections = goal === 'identify'
     ? identification
     : goal === 'diagnose'
@@ -365,8 +441,10 @@ function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
   const task = goal === 'identify'
     ? identifyTask
     : goal === 'diagnose'
-      ? `${diagnoseTask} Nie identyfikuj gatunku. ${issueTypes}`
-      : `${identifyTask} ORAZ oddzielnie, w osobnej sekcji: ${diagnoseTask} ${issueTypes}`;
+      ? `${diagnoseTask} Nie identyfikuj gatunku. ${issueTypes} ` +
+        RECOMMENDED_TAGS_INSTRUCTION
+      : `${identifyTask} ORAZ oddzielnie, w osobnej sekcji: ${diagnoseTask} ` +
+        `${issueTypes} ${RECOMMENDED_TAGS_INSTRUCTION}`;
   return 'Jesteś ostrożnym ekspertem akwarystycznym (ryby, bezkręgowce i rośliny akwariowe). ' +
     `${subject} ${task} Odpowiadaj po ${language}. Pewność podawaj w skali 0-100. ` +
     'Jeśli nie masz pewności, obniż confidence zamiast zgadywać. ' +
@@ -379,6 +457,25 @@ function legacyPrompt(mode: AiScanMode, languageCode: string): string {
     : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
         languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
       }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
+}
+
+/**
+ * Puts sanitized `recommendedTags` inside `diagnosis` (older app versions
+ * ignore unknown keys there). Defaults to `[]` when the model omits them.
+ */
+function attachRecommendedTags(result: unknown): void {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return;
+  const record = result as Record<string, unknown>;
+  const rootTags = record.recommendedTags;
+  delete record.recommendedTags;
+  const diagnosis = record.diagnosis;
+  if (!diagnosis || typeof diagnosis !== 'object' || Array.isArray(diagnosis)) {
+    return;
+  }
+  const diagnosisRecord = diagnosis as Record<string, unknown>;
+  diagnosisRecord.recommendedTags = sanitizeRecommendedTags(
+    diagnosisRecord.recommendedTags ?? rootTags,
+  );
 }
 
 function isUsablePlantResult(value: unknown, goal: PlantScanGoal): boolean {
@@ -397,13 +494,54 @@ const GEMINI_FALLBACK_MODEL =
 const GEMINI_TIMEOUT_MS = 35_000;
 const RETRYABLE_GEMINI_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
-async function callGemini(
+interface GeminiImageInput {
+  mimeType: string;
+  data: Buffer;
+}
+
+interface GeminiCallOptions {
+  /** Optional inline image; text-only prompts omit it. */
+  image?: GeminiImageInput;
+  /** Function name used as the log prefix. */
+  logLabel: string;
+  /** Request kind for logs (never user data). */
+  mode: string;
+}
+
+function callGemini(
   apiKey: string,
   prompt: string,
   mimeType: string,
   image: Buffer,
   mode: AiScanMode,
 ): Promise<unknown> {
+  return callGeminiJson(apiKey, prompt, {
+    image: { mimeType, data: image },
+    logLabel: 'analyzeAquariumImage',
+    mode,
+  });
+}
+
+/**
+ * Calls Gemini (primary model, then fallback on network errors and
+ * retryable statuses) and returns the parsed JSON answer. Thought parts are
+ * dropped; logs contain model, status and sizes only.
+ */
+async function callGeminiJson(
+  apiKey: string,
+  prompt: string,
+  options: GeminiCallOptions,
+): Promise<unknown> {
+  const { image, logLabel, mode } = options;
+  const parts: Array<Record<string, unknown>> = [{ text: prompt }];
+  if (image) {
+    parts.push({
+      inline_data: {
+        mime_type: image.mimeType,
+        data: image.data.toString('base64'),
+      },
+    });
+  }
   const modelsToTry = Array.from(
     new Set([GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean)),
   );
@@ -428,17 +566,7 @@ async function callGemini(
           },
           signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: image.toString('base64'),
-                  },
-                },
-              ],
-            }],
+            contents: [{ parts }],
             generationConfig: {
               response_mime_type: 'application/json',
               thinkingConfig: {
@@ -451,7 +579,7 @@ async function callGemini(
     } catch (error) {
       const errorType = error instanceof Error ? error.name : typeof error;
       if (!isLastModel) {
-        console.warn('analyzeAquariumImage: Gemini request failed; falling back.', {
+        console.warn(`${logLabel}: Gemini request failed; falling back.`, {
           model,
           fallbackModel: modelsToTry[i + 1],
           errorType,
@@ -459,7 +587,7 @@ async function callGemini(
         continue;
       }
       // Only the error class is logged: messages may echo request details.
-      console.error('analyzeAquariumImage: Gemini network request failed.', {
+      console.error(`${logLabel}: Gemini network request failed.`, {
         model,
         errorType,
       });
@@ -472,7 +600,7 @@ async function callGemini(
 
     if (RETRYABLE_GEMINI_STATUSES.has(response.status) && !isLastModel) {
       await response.body?.cancel().catch(() => undefined);
-      console.warn('analyzeAquariumImage: Gemini overloaded; falling back.', {
+      console.warn(`${logLabel}: Gemini overloaded; falling back.`, {
         model,
         fallbackModel: modelsToTry[i + 1],
         status: response.status,
@@ -494,7 +622,7 @@ async function callGemini(
   if (!response.ok) {
     const details = await response.text();
     const providerError = summarizeGeminiError(details);
-    console.error('analyzeAquariumImage: Gemini request rejected.', {
+    console.error(`${logLabel}: Gemini request rejected.`, {
       model: usedModel,
       status: response.status,
       providerError,
@@ -532,7 +660,7 @@ async function callGemini(
     .trim();
 
   if (!text) {
-    console.error('analyzeAquariumImage: Gemini returned an empty response.', {
+    console.error(`${logLabel}: Gemini returned an empty response.`, {
       model: usedModel,
       mode,
     });
@@ -541,13 +669,13 @@ async function callGemini(
 
   try {
     const parsed = JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
-    console.info('analyzeAquariumImage: Gemini request succeeded.', {
+    console.info(`${logLabel}: Gemini request succeeded.`, {
       model: usedModel,
       mode,
     });
     return parsed;
   } catch (_) {
-    console.error('analyzeAquariumImage: Gemini returned invalid JSON.', {
+    console.error(`${logLabel}: Gemini returned invalid JSON.`, {
       model: usedModel,
       mode,
       responseLength: text.length,
@@ -647,6 +775,7 @@ export const analyzeAquariumImage = onCall({
     throw error;
   }
 
+  if (mode === 'plant') attachRecommendedTags(result);
   const renewsAt = isPro ? null : await commitFreeScan(uid);
   if (mode !== 'plant') return result;
   const quota: ScanQuota = {
@@ -657,6 +786,337 @@ export const analyzeAquariumImage = onCall({
     renewsAt,
   };
   return { goal, result, quota };
+});
+
+const MAX_ADVISOR_MEASUREMENTS = 6;
+const PRO_ADVISOR_DAILY_LIMIT = 20;
+const ADVISOR_MEASUREMENT_FIELDS = [
+  'ph', 'kh', 'gh', 'no2', 'no3', 'po4', 'nh3', 'temperature', 'fe', 'k',
+  'mg', 'co2', 'tds', 'chlorine',
+] as const;
+const ADVISOR_STATUSES = new Set(['optimal', 'attention', 'critical']);
+const ADVISOR_FINDING_STATUSES = new Set(['ok', 'warn', 'danger']);
+const MAX_ADVISOR_DATE_MS = 8.64e15;
+
+type AdvisorMeasurement = Record<string, number | string>;
+
+interface AdvisorTank {
+  tankName?: string;
+  volumeLiters?: number;
+  tankType?: string;
+  hasCo2?: boolean;
+  hasPlants?: boolean;
+}
+
+interface AdvisorFinding {
+  label: string;
+  status: string;
+  details: string;
+}
+
+interface AdvisorResult {
+  status: string;
+  headline: string;
+  summary: string;
+  keyFindings: AdvisorFinding[];
+  actions: string[];
+  recommendedTags: string[];
+}
+
+function invalidAdvisorInput(message: string): HttpsError {
+  return new HttpsError('invalid-argument', message);
+}
+
+function optionalAdvisorText(value: unknown, field: string, max: number): string | undefined {
+  if (value == null) return undefined;
+  if (typeof value !== 'string' || value.length > max) {
+    throw invalidAdvisorInput(`${field} must be a string up to ${max} characters.`);
+  }
+  const trimmed = value.trim();
+  return trimmed || undefined;
+}
+
+function optionalAdvisorBool(value: unknown, field: string): boolean | undefined {
+  if (value == null) return undefined;
+  if (typeof value !== 'boolean') {
+    throw invalidAdvisorInput(`${field} must be a boolean.`);
+  }
+  return value;
+}
+
+function parseAdvisorTank(data: Record<string, unknown>): AdvisorTank {
+  const tank: AdvisorTank = {
+    tankName: optionalAdvisorText(data.tankName, 'tankName', 80),
+    tankType: optionalAdvisorText(data.tankType, 'tankType', 40),
+    hasCo2: optionalAdvisorBool(data.hasCo2, 'hasCo2'),
+    hasPlants: optionalAdvisorBool(data.hasPlants, 'hasPlants'),
+  };
+  const volume = data.volumeLiters;
+  if (volume != null) {
+    if (typeof volume !== 'number' || !Number.isFinite(volume) ||
+      volume <= 0 || volume > 100_000) {
+      throw invalidAdvisorInput('volumeLiters must be a positive number.');
+    }
+    tank.volumeLiters = Math.round(volume * 10) / 10;
+  }
+  return tank;
+}
+
+function advisorMeasuredAt(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  let millis: number;
+  if (typeof value === 'number') {
+    millis = value;
+  } else if (typeof value === 'string' && value.length <= 40) {
+    millis = Date.parse(value);
+  } else {
+    throw invalidAdvisorInput('measuredAt must be an ISO date or epoch millis.');
+  }
+  if (!Number.isFinite(millis) || Math.abs(millis) > MAX_ADVISOR_DATE_MS) {
+    throw invalidAdvisorInput('measuredAt is not a valid date.');
+  }
+  return new Date(millis).toISOString();
+}
+
+/** Validates 1–6 measurements; unknown keys are dropped, not forwarded. */
+function parseAdvisorMeasurements(raw: unknown): AdvisorMeasurement[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw invalidAdvisorInput('At least one measurement is required.');
+  }
+  if (raw.length > MAX_ADVISOR_MEASUREMENTS) {
+    throw invalidAdvisorInput(
+      `At most ${MAX_ADVISOR_MEASUREMENTS} measurements are allowed.`,
+    );
+  }
+  const measurements = raw.map((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw invalidAdvisorInput('Each measurement must be an object.');
+    }
+    const record = item as Record<string, unknown>;
+    const measurement: AdvisorMeasurement = {};
+    const measuredAt = advisorMeasuredAt(record.measuredAt);
+    if (measuredAt) measurement.measuredAt = measuredAt;
+    let values = 0;
+    for (const field of ADVISOR_MEASUREMENT_FIELDS) {
+      const value = record[field];
+      if (value == null) continue;
+      if (typeof value !== 'number' || !Number.isFinite(value) ||
+        value < 0 || value > 10_000) {
+        throw invalidAdvisorInput(`${field} must be a non-negative number.`);
+      }
+      measurement[field] = Math.round(value * 1000) / 1000;
+      values += 1;
+    }
+    if (values === 0) {
+      throw invalidAdvisorInput('A measurement must contain at least one value.');
+    }
+    return measurement;
+  });
+  return measurements.sort((first, second) =>
+    String(first.measuredAt ?? '').localeCompare(String(second.measuredAt ?? '')));
+}
+
+function waterAdvisorPrompt(
+  tank: AdvisorTank,
+  measurements: AdvisorMeasurement[],
+  languageCode: string,
+): string {
+  const language = languageCode.startsWith('pl')
+    ? 'polsku'
+    : languageCode.startsWith('de')
+      ? 'niemiecku'
+      : 'angielsku';
+  return 'Jesteś ostrożnym ekspertem akwarystyki słodkowodnej. Przeanalizuj ' +
+    'trendy z ostatnich pomiarów parametrów wody jednego zbiornika. ' +
+    'Uwzględnij: cykl azotowy (NH3/NH4 jako "nh3", NO2, NO3), stosunek ' +
+    'NO3:PO4 (Redfield, orientacyjnie ok. 10:1–20:1 w akwarium roślinnym), ' +
+    'szacowane CO2 z pH i KH (CO2 ≈ 3 × KH × 10^(7 − pH)), jeśli oba są ' +
+    'podane, stabilność temperatury oraz twardości (GH, KH). Stężenia są w ' +
+    'mg/l, GH i KH w stopniach niemieckich, temperatura w °C. Brakujące ' +
+    'parametry pomiń i nie zgaduj ich wartości. Nie stawiaj pewnych diagnoz – ' +
+    'to wstępna wskazówka. "status": optimal (wszystko w normie), attention ' +
+    '(wymaga obserwacji lub korekty) albo critical (pilna reakcja, np. ' +
+    'wykryty NH3 lub NO2). W "keyFindings" maks. 6 obserwacji, w "actions" ' +
+    `maks. 5 konkretnych działań. ${RECOMMENDED_TAGS_INSTRUCTION} ` +
+    `Odpowiadaj po ${language}. Zwróć WYŁĄCZNIE poprawny JSON: ` +
+    '{"status":"optimal|attention|critical","headline":"...","summary":"...",' +
+    '"keyFindings":[{"label":"...","status":"ok|warn|danger","details":"..."}],' +
+    '"actions":["..."],"recommendedTags":[]}. ' +
+    `Dane zbiornika: ${JSON.stringify(tank)}. ` +
+    `Pomiary od najstarszego do najnowszego: ${JSON.stringify(measurements)}.`;
+}
+
+function advisorText(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+/** Returns `null` when the answer has no usable content. */
+function normalizeAdvisorResult(raw: unknown): AdvisorResult | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const keyFindings: AdvisorFinding[] = [];
+  if (Array.isArray(record.keyFindings)) {
+    for (const item of record.keyFindings) {
+      if (!item || typeof item !== 'object') continue;
+      const finding = item as Record<string, unknown>;
+      const label = advisorText(finding.label, 120);
+      const details = advisorText(finding.details, 600);
+      if (!label && !details) continue;
+      keyFindings.push({
+        label,
+        status: typeof finding.status === 'string' &&
+          ADVISOR_FINDING_STATUSES.has(finding.status)
+          ? finding.status
+          : 'warn',
+        details,
+      });
+      if (keyFindings.length >= 8) break;
+    }
+  }
+  const actions = Array.isArray(record.actions)
+    ? record.actions.map((action) => advisorText(action, 400))
+      .filter((action) => action.length > 0)
+      .slice(0, 8)
+    : [];
+  const headline = advisorText(record.headline, 160);
+  const summary = advisorText(record.summary, 1500);
+  if (!headline && !summary && keyFindings.length === 0) return null;
+  return {
+    status: typeof record.status === 'string' && ADVISOR_STATUSES.has(record.status)
+      ? record.status
+      : 'attention',
+    headline,
+    summary,
+    keyFindings,
+    actions,
+    recommendedTags: sanitizeRecommendedTags(record.recommendedTags),
+  };
+}
+
+function utcDayKey(millis: number): string {
+  return new Date(millis).toISOString().slice(0, 10);
+}
+
+/**
+ * Silent PRO fair-use guard (protects the Lifetime plan margin). Counts per
+ * UTC day on the same `ai_water_advisor_quota/{uid}` document.
+ */
+async function reserveProAdvisorUse(uid: string): Promise<string> {
+  const ref = db.collection(ADVISOR_QUOTA_STORE.collection).doc(uid);
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const now = Date.now();
+    const day = utcDayKey(now);
+    const storedCount = Number(snapshot.get('proDayCount'));
+    const count = snapshot.get('proDayKey') === day && Number.isFinite(storedCount)
+      ? storedCount
+      : 0;
+    if (count >= PRO_ADVISOR_DAILY_LIMIT) {
+      const nextDay = new Date(`${day}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000;
+      throw new HttpsError(
+        'resource-exhausted',
+        'The daily fair-use limit of water analyses has been reached.',
+        { reason: 'fair-use', renewsAt: nextDay },
+      );
+    }
+    transaction.set(ref, { proDayKey: day, proDayCount: count + 1 }, { merge: true });
+    return day;
+  });
+}
+
+async function releaseProAdvisorUse(uid: string, day: string): Promise<void> {
+  const ref = db.collection(ADVISOR_QUOTA_STORE.collection).doc(uid);
+  try {
+    await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      const count = Number(snapshot.get('proDayCount'));
+      if (snapshot.get('proDayKey') !== day || !Number.isFinite(count) || count <= 0) {
+        return;
+      }
+      transaction.set(ref, { proDayCount: count - 1 }, { merge: true });
+    });
+  } catch (_) {
+    console.warn('analyzeWaterParameters: could not release fair-use slot.');
+  }
+}
+
+/**
+ * AI water parameter advisor. Free: 1 analysis per 7 days (same
+ * reserve → commit / release pattern as the scanner, so AI errors never use
+ * the quota). PRO: unlimited weekly, with a silent daily fair-use cap.
+ */
+export const analyzeWaterParameters = onCall({
+  region: 'us-central1',
+  secrets: [geminiApiKey],
+  timeoutSeconds: 120,
+  memory: '512MiB',
+}, async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw invalidAdvisorInput('A request payload is required.');
+  }
+  const payload = data as Record<string, unknown>;
+  const languageCode = typeof payload.languageCode === 'string'
+    ? payload.languageCode.trim().slice(0, 10)
+    : 'pl';
+  const tank = parseAdvisorTank(payload);
+  const measurements = parseAdvisorMeasurements(payload.measurements);
+
+  const apiKey = geminiApiKey.value().trim();
+  if (!apiKey) {
+    console.error('analyzeWaterParameters: GEMINI_API_KEY secret is missing.', {
+      model: GEMINI_MODEL,
+    });
+    throw new HttpsError(
+      'failed-precondition',
+      'Gemini API is not configured.',
+      { model: GEMINI_MODEL, secret: 'GEMINI_API_KEY' },
+    );
+  }
+
+  const user = await db.collection('users').doc(uid).get();
+  const isPro = hasActivePro(user.data()) || await isGlobalPromoActive();
+  const fairUseDay = isPro ? await reserveProAdvisorUse(uid) : null;
+  if (!isPro) await reserveFreeQuota(ADVISOR_QUOTA_STORE, uid);
+
+  console.info('analyzeWaterParameters: Gemini request started.', {
+    plan: isPro ? 'pro' : 'free',
+    model: GEMINI_MODEL,
+    measurements: measurements.length,
+  });
+  let result: AdvisorResult | null;
+  try {
+    result = normalizeAdvisorResult(await callGeminiJson(
+      apiKey,
+      waterAdvisorPrompt(tank, measurements, languageCode),
+      { logLabel: 'analyzeWaterParameters', mode: 'water' },
+    ));
+    if (!result) {
+      console.error('analyzeWaterParameters: result is missing content.', {
+        model: GEMINI_MODEL,
+      });
+      throw new HttpsError(
+        'internal',
+        'Gemini returned an incomplete water analysis.',
+        { model: GEMINI_MODEL },
+      );
+    }
+  } catch (error) {
+    if (fairUseDay != null) await releaseProAdvisorUse(uid, fairUseDay);
+    if (!isPro) await releaseFreeQuota(ADVISOR_QUOTA_STORE, uid);
+    throw error;
+  }
+
+  const renewsAt = isPro ? null : await commitFreeQuota(ADVISOR_QUOTA_STORE, uid);
+  const quota: ScanQuota = {
+    plan: isPro ? 'pro' : 'free',
+    limit: isPro ? -1 : FREE_SCANS_PER_PERIOD,
+    remaining: isPro ? -1 : 0,
+    periodDays: FREE_SCAN_PERIOD_DAYS,
+    renewsAt,
+  };
+  return { result, quota };
 });
 
 export const adminGetUserAuthProviders = onCall(async (request) => {

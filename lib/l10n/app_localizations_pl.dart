@@ -6244,4 +6244,267 @@ class AppLocalizationsPl extends AppLocalizations {
   String fertCalendarPlannedDose(String dose) {
     return 'Zaplanowane nawożenie: $dose';
   }
+
+  @override
+  String get partnerTagRootTabs => 'Kapsułki pod korzenie';
+
+  @override
+  String get partnerTagMicroFertilizer => 'Nawozy mikro';
+
+  @override
+  String get partnerTagMacroFertilizer => 'Nawozy makro';
+
+  @override
+  String get partnerTagWaterTests => 'Testy wody';
+
+  @override
+  String get partnerTagAlgaeControl => 'Walka z glonami';
+
+  @override
+  String get partnerTagCo2Accessories => 'Akcesoria CO₂';
+
+  @override
+  String get partnerTagBacteriaStarter => 'Bakterie startowe';
+
+  @override
+  String get partnerTagWaterConditioner => 'Uzdatniacze wody';
+
+  @override
+  String get partnerOffersSectionTitle => 'Polecane produkty';
+
+  @override
+  String get partnerOffersDisclosure =>
+      'Linki partnerskie – zakupy wspierają rozwój aplikacji bez dodatkowych kosztów dla Ciebie.';
+
+  @override
+  String partnerOfferCodeCopied(String code) {
+    return 'Skopiowano kod $code. Otwieram sklep…';
+  }
+
+  @override
+  String get partnerOfferLinkFailed => 'Nie udało się otworzyć linku partnera.';
+
+  @override
+  String get partnerOfferOpenShop => 'Zobacz w sklepie';
+
+  @override
+  String get partnerOfferProDiscountDefault => 'Rabat PRO';
+
+  @override
+  String partnerOfferCodeLabel(String code) {
+    return 'Kod PRO: $code';
+  }
+
+  @override
+  String get partnerOfferCopyAndOpen => 'Skopiuj kod i otwórz sklep';
+
+  @override
+  String get partnerOfferProHook => 'Z Akwarysta PRO dodatkowo kod rabatowy';
+
+  @override
+  String get partnerCouponsTitle => 'Kody rabatowe u partnerów';
+
+  @override
+  String get partnerCouponsDescriptionPro =>
+      'Twoje kody rabatowe w sklepach partnerskich. Kod kopiuje się automatycznie przed otwarciem sklepu.';
+
+  @override
+  String get partnerCouponsDescriptionFree =>
+      'W PRO odblokujesz kody rabatowe u partnerów. Linki do sklepów działają też w planie Free.';
+
+  @override
+  String get partnerCouponsUnlock => 'Odblokuj kody z PRO';
+
+  @override
+  String get waterAdvisorTitle => 'Doradca AI parametrów wody';
+
+  @override
+  String get waterAdvisorEntryTitle => 'Przeanalizuj parametry z AI';
+
+  @override
+  String get waterAdvisorEntrySubtitle =>
+      'Ocena ostatnich pomiarów i konkretne kroki do wykonania.';
+
+  @override
+  String get waterAdvisorEntryNoData =>
+      'Dodaj pomiar wody, aby skorzystać z analizy AI.';
+
+  @override
+  String waterAdvisorIntro(int count) {
+    return 'Analiza obejmie ostatnie pomiary tego zbiornika: $count (maks. 6).';
+  }
+
+  @override
+  String get waterAdvisorQuotaFree =>
+      'Free: 1 analiza tygodniowo · PRO: bez limitu';
+
+  @override
+  String waterAdvisorQuotaNext(String date) {
+    return 'Kolejna darmowa analiza: $date. W PRO bez limitu.';
+  }
+
+  @override
+  String get waterAdvisorQuotaPro => 'PRO: analizy bez limitu';
+
+  @override
+  String get waterAdvisorAnalyze => 'Analizuj parametry';
+
+  @override
+  String get waterAdvisorAnalyzeAgain => 'Analizuj ponownie';
+
+  @override
+  String get waterAdvisorLoading => 'Analizuję pomiary…';
+
+  @override
+  String get waterAdvisorNoData =>
+      'Brak pomiarów do analizy. Dodaj co najmniej jeden pomiar parametrów wody.';
+
+  @override
+  String get waterAdvisorFairUse =>
+      'Osiągnięto dzienny limit analiz. Spróbuj ponownie jutro.';
+
+  @override
+  String get waterAdvisorFreeLimit =>
+      'Wykorzystano darmową analizę w tym tygodniu. Z PRO analizujesz bez limitu.';
+
+  @override
+  String waterAdvisorFreeLimitUntil(String date) {
+    return 'Wykorzystano darmową analizę. Kolejna będzie dostępna $date. Z PRO analizujesz bez limitu.';
+  }
+
+  @override
+  String get waterAdvisorUnlockPro => 'Odblokuj bez limitu z PRO';
+
+  @override
+  String get waterAdvisorStatusOptimal => 'Optymalnie';
+
+  @override
+  String get waterAdvisorStatusAttention => 'Wymaga uwagi';
+
+  @override
+  String get waterAdvisorStatusCritical => 'Krytycznie';
+
+  @override
+  String get waterAdvisorFindingsTitle => 'Najważniejsze obserwacje';
+
+  @override
+  String get waterAdvisorActionsTitle => 'Zalecane kroki';
+
+  @override
+  String get waterAdvisorDisclaimer =>
+      'Analiza AI ma charakter pomocniczy i może się mylić. W razie nagłych problemów (śnięcie ryb, wysokie NO₂/NH₃) wykonaj podmianę wody i skonsultuj się ze specjalistą.';
+
+  @override
+  String get adminPartnerOffersTab => 'Oferty i kody';
+
+  @override
+  String adminPartnerOffersSummary(int total, int active) {
+    return 'Oferty: $total · aktywne: $active';
+  }
+
+  @override
+  String get adminPartnerOffersAdd => 'Dodaj ofertę';
+
+  @override
+  String get adminPartnerOffersAllLocales => 'Wszystkie języki';
+
+  @override
+  String get adminPartnerOffersEmpty =>
+      'Brak ofert partnerskich dla wybranego filtra.';
+
+  @override
+  String adminPartnerOfferPriorityShort(int priority) {
+    return 'priorytet $priority';
+  }
+
+  @override
+  String get adminPartnerOfferEdit => 'Edytuj';
+
+  @override
+  String get adminPartnerOfferDelete => 'Usuń';
+
+  @override
+  String get adminPartnerOfferDeleteTitle => 'Usunąć ofertę?';
+
+  @override
+  String adminPartnerOfferDeleteMessage(String title) {
+    return 'Oferta „$title” zniknie z aplikacji dla wszystkich użytkowników.';
+  }
+
+  @override
+  String get adminPartnerOfferDeleted => 'Usunięto ofertę.';
+
+  @override
+  String get adminPartnerOfferSaved => 'Zapisano ofertę.';
+
+  @override
+  String adminPartnerOfferSaveError(String error) {
+    return 'Nie udało się zapisać oferty: $error';
+  }
+
+  @override
+  String get adminPartnerOfferNewTitle => 'Nowa oferta partnerska';
+
+  @override
+  String get adminPartnerOfferEditTitle => 'Edytuj ofertę partnerską';
+
+  @override
+  String get adminPartnerOfferFieldTitle => 'Tytuł';
+
+  @override
+  String get adminPartnerOfferFieldSubtitle => 'Podtytuł (opcjonalnie)';
+
+  @override
+  String get adminPartnerOfferFieldPartner => 'Nazwa partnera';
+
+  @override
+  String get adminPartnerOfferFieldUrl => 'Link (https://)';
+
+  @override
+  String get adminPartnerOfferFieldCta => 'Tekst przycisku (opcjonalnie)';
+
+  @override
+  String get adminPartnerOfferFieldLocale => 'Język oferty';
+
+  @override
+  String get adminPartnerOfferFieldTags => 'Tagi (kiedy pokazywać ofertę)';
+
+  @override
+  String get adminPartnerOfferFieldCoupon => 'Kod rabatowy PRO (opcjonalnie)';
+
+  @override
+  String get adminPartnerOfferCouponHint =>
+      'Kod zostanie zapisany wielkimi literami, bez spacji na końcach.';
+
+  @override
+  String get adminPartnerOfferFieldDiscount => 'Etykieta rabatu (np. -10%)';
+
+  @override
+  String get adminPartnerOfferFieldPriority => 'Priorytet';
+
+  @override
+  String get adminPartnerOfferPriorityHint =>
+      'Wyższy priorytet = wyżej na liście (domyślnie 10).';
+
+  @override
+  String get adminPartnerOfferPriorityInvalid => 'Podaj liczbę całkowitą.';
+
+  @override
+  String get adminPartnerOfferFieldActive => 'Aktywna';
+
+  @override
+  String get adminPartnerOfferRequired => 'Pole wymagane.';
+
+  @override
+  String get adminPartnerOfferUrlInvalid =>
+      'Link musi zaczynać się od https:// i nie może zawierać spacji.';
+
+  @override
+  String get adminPartnerOfferTagsRequired => 'Wybierz co najmniej jeden tag.';
+
+  @override
+  String get adminPartnerOfferPreviewPro => 'Podgląd: użytkownik PRO';
+
+  @override
+  String get adminPartnerOfferPreviewFree => 'Podgląd: użytkownik Free';
 }
