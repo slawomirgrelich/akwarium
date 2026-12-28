@@ -379,6 +379,11 @@ function isUsablePlantResult(value: unknown, goal: PlantScanGoal): boolean {
   return hasIdentification || hasDiagnosis;
 }
 
+const GEMINI_FALLBACK_MODEL =
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash-lite';
+const GEMINI_TIMEOUT_MS = 35_000;
+const RETRYABLE_GEMINI_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
 async function callGemini(
   apiKey: string,
   prompt: string,
@@ -386,17 +391,29 @@ async function callGemini(
   image: Buffer,
   mode: AiScanMode,
 ): Promise<unknown> {
+  const modelsToTry = Array.from(
+    new Set([GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean)),
+  );
+
   let response: Response | null = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  let usedModel = GEMINI_MODEL;
+
+  for (let i = 0; i < modelsToTry.length; i += 1) {
+    const model = modelsToTry[i];
+    const isLastModel = i === modelsToTry.length - 1;
+    usedModel = model;
+    response = null;
+
     try {
       response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey,
           },
+          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
           body: JSON.stringify({
             contents: [{
               parts: [
@@ -411,46 +428,61 @@ async function callGemini(
             }],
             generationConfig: {
               response_mime_type: 'application/json',
-              temperature: 0.2,
+              thinkingConfig: {
+                thinkingLevel: 'LOW',
+              },
             },
           }),
         },
       );
     } catch (error) {
+      const errorType = error instanceof Error ? error.name : typeof error;
+      if (!isLastModel) {
+        console.warn('analyzeAquariumImage: Gemini request failed; falling back.', {
+          model,
+          fallbackModel: modelsToTry[i + 1],
+          errorType,
+        });
+        continue;
+      }
       // Only the error class is logged: messages may echo request details.
       console.error('analyzeAquariumImage: Gemini network request failed.', {
-        model: GEMINI_MODEL,
-        attempt: attempt + 1,
-        errorType: error instanceof Error ? error.name : typeof error,
+        model,
+        errorType,
       });
       throw new HttpsError(
         'unavailable',
         'Could not connect to Gemini.',
-        { model: GEMINI_MODEL },
+        { model },
       );
     }
-    if (response.status === 503 && attempt === 0) {
-      console.warn('analyzeAquariumImage: Gemini overloaded; retrying once.', {
-        model: GEMINI_MODEL,
-        attempt: attempt + 1,
+
+    if (RETRYABLE_GEMINI_STATUSES.has(response.status) && !isLastModel) {
+      await response.body?.cancel().catch(() => undefined);
+      console.warn('analyzeAquariumImage: Gemini overloaded; falling back.', {
+        model,
+        fallbackModel: modelsToTry[i + 1],
+        status: response.status,
       });
-      await new Promise((resolve) => setTimeout(resolve, 750));
       continue;
     }
+
     break;
   }
+
   if (!response) {
     throw new HttpsError(
       'unavailable',
       'Gemini did not return a response.',
-      { model: GEMINI_MODEL },
+      { model: usedModel },
     );
   }
+
   if (!response.ok) {
     const details = await response.text();
     const providerError = summarizeGeminiError(details);
     console.error('analyzeAquariumImage: Gemini request rejected.', {
-      model: GEMINI_MODEL,
+      model: usedModel,
       status: response.status,
       providerError,
     });
@@ -464,47 +496,62 @@ async function callGemini(
             : response.status === 401 || response.status === 403
               ? 'failed-precondition'
               : response.status >= 500
-                  ? 'unavailable'
+                ? 'unavailable'
                 : 'internal',
       `Gemini request failed with status ${response.status}.`,
       {
-        model: GEMINI_MODEL,
+        model: usedModel,
         providerStatus: response.status,
         providerError,
       },
     );
   }
+
   const payload = await response.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+    }>;
   };
-  const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  const text = payload.candidates?.[0]?.content?.parts
+    ?.filter((part) => !part.thought && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('')
+    .trim();
+
   if (!text) {
     console.error('analyzeAquariumImage: Gemini returned an empty response.', {
-      model: GEMINI_MODEL,
+      model: usedModel,
       mode,
     });
     throw new HttpsError('internal', 'Gemini returned an empty response.');
   }
+
   try {
-    return JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
+    const parsed = JSON.parse(text.replace(/```(?:json)?|```/g, '').trim());
+    console.info('analyzeAquariumImage: Gemini request succeeded.', {
+      model: usedModel,
+      mode,
+    });
+    return parsed;
   } catch (_) {
     console.error('analyzeAquariumImage: Gemini returned invalid JSON.', {
-      model: GEMINI_MODEL,
+      model: usedModel,
       mode,
       responseLength: text.length,
     });
     throw new HttpsError(
       'internal',
       'Gemini returned an invalid JSON response.',
-      { model: GEMINI_MODEL },
+      { model: usedModel },
     );
   }
 }
 
+
 export const analyzeAquariumImage = onCall({
   region: 'us-central1',
   secrets: [geminiApiKey],
-  timeoutSeconds: 90,
+  timeoutSeconds: 120,
   memory: '512MiB',
 }, async (request) => {
   const uid = requireAuth(request);
