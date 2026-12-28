@@ -10780,7 +10780,7 @@ abstract class AppLocalizations {
   /// No description provided for @proRestoreUnavailableHint.
   ///
   /// In pl, this message translates to:
-  /// **'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.'**
+  /// **'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play lub App Store.'**
   String get proRestoreUnavailableHint;
 
   /// No description provided for @appVersionDetailsTitle.
@@ -11406,6 +11406,120 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Podgląd: użytkownik Free'**
   String get adminPartnerOfferPreviewFree;
+
+  /// No description provided for @signInWithApple.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zaloguj się przez Apple'**
+  String get signInWithApple;
+
+  /// No description provided for @appleSignInFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Logowanie przez Apple nie powiodło się. Spróbuj ponownie.'**
+  String get appleSignInFailed;
+
+  /// No description provided for @proAutoRenewDisclosureAppStore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plany miesięczny i roczny to subskrypcje odnawiane automatycznie w podanej cenie za każdy okres, dopóki nie wyłączysz odnawiania co najmniej 24 godziny przed końcem bieżącego okresu. Płatność zostanie pobrana z konta Apple ID po potwierdzeniu zakupu. Subskrypcją zarządzasz i anulujesz ją w Ustawieniach konta App Store. Plan dożywotni to jednorazowa płatność bez odnawiania.'**
+  String get proAutoRenewDisclosureAppStore;
+
+  /// No description provided for @proAutoRenewDisclosureGooglePlay.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plany miesięczny i roczny to subskrypcje odnawiane automatycznie w podanej cenie za każdy okres, dopóki ich nie anulujesz. Płatność zostanie pobrana z konta Google Play po potwierdzeniu zakupu. Subskrypcją zarządzasz i anulujesz ją w Google Play (Płatności i subskrypcje → Subskrypcje). Plan dożywotni to jednorazowa płatność bez odnawiania.'**
+  String get proAutoRenewDisclosureGooglePlay;
+
+  /// No description provided for @legalPrivacyPolicy.
+  ///
+  /// In pl, this message translates to:
+  /// **'Polityka prywatności'**
+  String get legalPrivacyPolicy;
+
+  /// No description provided for @legalTermsOfUse.
+  ///
+  /// In pl, this message translates to:
+  /// **'Regulamin (EULA)'**
+  String get legalTermsOfUse;
+
+  /// No description provided for @legalPrivacyPolicySubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Jak przetwarzamy i chronimy Twoje dane'**
+  String get legalPrivacyPolicySubtitle;
+
+  /// No description provided for @legalTermsOfUseSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Warunki korzystania z aplikacji i subskrypcji'**
+  String get legalTermsOfUseSubtitle;
+
+  /// No description provided for @legalLinkOpenFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się otworzyć linku.'**
+  String get legalLinkOpenFailed;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń konto'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Trwale usuń konto i wszystkie zapisane dane'**
+  String get deleteAccountSubtitle;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć konto?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmBody.
+  ///
+  /// In pl, this message translates to:
+  /// **'Twoje konto oraz wszystkie dane (zbiorniki, dziennik, nawozy, harmonogramy, skany, zdjęcia i zgłoszenia) zostaną trwale usunięte. Tej operacji nie można cofnąć.'**
+  String get deleteAccountConfirmBody;
+
+  /// No description provided for @deleteAccountSubscriptionNote.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunięcie konta nie anuluje subskrypcji w sklepie. Jeśli masz aktywną subskrypcję PRO, anuluj ją w App Store lub Google Play.'**
+  String get deleteAccountSubscriptionNote;
+
+  /// No description provided for @deleteAccountConfirmAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń na zawsze'**
+  String get deleteAccountConfirmAction;
+
+  /// No description provided for @deleteAccountInProgress.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuwanie konta…'**
+  String get deleteAccountInProgress;
+
+  /// No description provided for @deleteAccountSuccess.
+  ///
+  /// In pl, this message translates to:
+  /// **'Konto zostało usunięte.'**
+  String get deleteAccountSuccess;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się usunąć konta. Spróbuj ponownie później.'**
+  String get deleteAccountFailed;
+
+  /// No description provided for @faqSubscriptionAnswerAppStore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Subskrypcję PRO anulujesz lub zmienisz w Ustawieniach iPhone\'a (Twoje imię → Subskrypcje) albo w App Store. Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.'**
+  String get faqSubscriptionAnswerAppStore;
 }
 
 class _AppLocalizationsDelegate

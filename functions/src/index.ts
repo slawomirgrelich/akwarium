@@ -1,4 +1,10 @@
-import { createHash, randomBytes } from 'node:crypto';
+import {
+  createHash,
+  randomBytes,
+  sign as cryptoSign,
+  verify as cryptoVerify,
+  X509Certificate,
+} from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
@@ -20,6 +26,10 @@ const PLAY_SUBSCRIPTION_IDS = new Set([
   'akwarysta_pro_yearly',
 ]);
 const PLAY_LIFETIME_PRODUCT_ID = 'akwarysta_pro_lifetime';
+const APP_STORE_BUNDLE_ID = 'com.slawek.grelich.akwarium';
+const appStoreKeyId = defineSecret('APP_STORE_KEY_ID');
+const appStoreIssuerId = defineSecret('APP_STORE_ISSUER_ID');
+const appStorePrivateKey = defineSecret('APP_STORE_PRIVATE_KEY');
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const GEMINI_MODEL =
   process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
@@ -1168,6 +1178,16 @@ export const adminDeleteUser = onCall(async (request) => {
     );
   }
 
+  return {
+    deleted: true,
+    ...(await deleteUserDataAndAccount(userId)),
+  };
+});
+
+async function deleteUserDataAndAccount(
+  userId: string,
+  { releasePurchaseLinks = false }: { releasePurchaseLinks?: boolean } = {},
+): Promise<{ deletedFiles: number; deletedTopLevelDocuments: number }> {
   const deletedTopLevelCounts = await Promise.all([
     deleteMatchingDocuments('tickets', 'userId', userId),
     deleteMatchingDocuments('referrals', 'referrerId', userId),
@@ -1175,6 +1195,13 @@ export const adminDeleteUser = onCall(async (request) => {
     deleteMatchingDocuments('referral_codes', 'ownerId', userId),
     deleteMatchingDocuments('used_devices', 'userId', userId),
     deleteMatchingDocuments('trial_registrations', 'uid', userId),
+    // Lets the store purchase be restored on a new account later.
+    ...(releasePurchaseLinks
+      ? [
+          deleteMatchingDocuments('play_purchases', 'uid', userId),
+          deleteMatchingDocuments('app_store_purchases', 'uid', userId),
+        ]
+      : []),
   ]);
   const [userStorageFiles] = await storage.bucket().getFiles({
     prefix: `users/${userId}/`,
@@ -1184,16 +1211,32 @@ export const adminDeleteUser = onCall(async (request) => {
   });
   const storageFiles = [...userStorageFiles, ...ticketStorageFiles];
   await Promise.all(storageFiles.map((file) => file.delete()));
-  await db.recursiveDelete(userReference);
+  await db.recursiveDelete(db.collection('users').doc(userId));
   await getAuth().deleteUser(userId);
 
   return {
-    deleted: true,
     deletedFiles: storageFiles.length,
     deletedTopLevelDocuments: deletedTopLevelCounts.reduce(
       (total, count) => total + count,
       0,
     ),
+  };
+}
+
+/** Self-service account deletion (App Store Guideline 5.1.1(v)). */
+export const deleteMyAccount = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const profile = await db.collection('users').doc(uid).get();
+  const profileData = profile.data();
+  if (profileData?.isAdmin === true || profileData?.role === 'admin') {
+    throw new HttpsError(
+      'failed-precondition',
+      'Administrator accounts must be removed by another administrator.',
+    );
+  }
+  return {
+    deleted: true,
+    ...(await deleteUserDataAndAccount(uid, { releasePurchaseLinks: true })),
   };
 });
 
@@ -1712,3 +1755,454 @@ export const verifyGooglePlayPurchase = onCall(async (request) => {
     orderId,
   };
 });
+
+// ---------------------------------------------------------------------------
+// App Store (iOS) purchases — App Store Server API v2.
+// Writes the same subscription model on users/{uid} as verifyGooglePlayPurchase.
+// ---------------------------------------------------------------------------
+
+const APP_STORE_API_HOSTS = {
+  Production: 'https://api.storekit.itunes.apple.com',
+  Sandbox: 'https://api.storekit-sandbox.itunes.apple.com',
+} as const;
+type AppStoreEnvironment = keyof typeof APP_STORE_API_HOSTS;
+const APP_STORE_ENVIRONMENTS: AppStoreEnvironment[] = ['Production', 'Sandbox'];
+const APP_STORE_TIMEOUT_MS = 15_000;
+// SHA-256 fingerprint of "Apple Root CA - G3", the root of every App Store JWS.
+const APPLE_ROOT_CA_G3_SHA256 =
+  '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79';
+const APP_STORE_TRANSACTION_ID_PATTERN = /^\d{1,40}$/;
+
+type AppleSignedPayload = Record<string, unknown>;
+
+function appStoreApiToken(): string {
+  const keyId = appStoreKeyId.value().trim();
+  const issuerId = appStoreIssuerId.value().trim();
+  const privateKey = appStorePrivateKey.value().replace(/\\n/g, '\n').trim();
+  if (!keyId || !issuerId || !privateKey) {
+    throw new HttpsError(
+      'failed-precondition',
+      'App Store verification is not configured.',
+    );
+  }
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  const signingInput = `${encode({ alg: 'ES256', kid: keyId, typ: 'JWT' })}.${encode({
+    iss: issuerId,
+    iat: issuedAt,
+    exp: issuedAt + 15 * 60,
+    aud: 'appstoreconnect-v1',
+    bid: APP_STORE_BUNDLE_ID,
+  })}`;
+  const signature = cryptoSign('sha256', Buffer.from(signingInput), {
+    key: privateKey,
+    dsaEncoding: 'ieee-p1363',
+  });
+  return `${signingInput}.${signature.toString('base64url')}`;
+}
+
+/** Verifies the x5c chain (pinned to Apple Root CA G3) and the ES256 signature. */
+function decodeAppleSignedPayload(jws: string): AppleSignedPayload {
+  const parts = jws.split('.');
+  if (parts.length !== 3) {
+    throw new HttpsError('invalid-argument', 'Malformed App Store payload.');
+  }
+  let valid = false;
+  try {
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const chain: unknown = header?.x5c;
+    if (header?.alg === 'ES256' && Array.isArray(chain) && chain.length >= 3) {
+      const certificates = chain.map(
+        (entry) => new X509Certificate(Buffer.from(String(entry), 'base64')),
+      );
+      const [leaf, intermediate, root] = certificates;
+      const now = Date.now();
+      valid =
+        root.fingerprint256 === APPLE_ROOT_CA_G3_SHA256 &&
+        root.verify(root.publicKey) &&
+        intermediate.verify(root.publicKey) &&
+        leaf.verify(intermediate.publicKey) &&
+        certificates.every(
+          (certificate) =>
+            Date.parse(certificate.validFrom) <= now &&
+            now <= Date.parse(certificate.validTo),
+        ) &&
+        cryptoVerify(
+          'sha256',
+          Buffer.from(`${parts[0]}.${parts[1]}`),
+          { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' },
+          Buffer.from(parts[2], 'base64url'),
+        );
+    }
+  } catch (error) {
+    console.warn('App Store JWS verification failed', error);
+    valid = false;
+  }
+  if (!valid) {
+    throw new HttpsError(
+      'permission-denied',
+      'The App Store signature could not be verified.',
+    );
+  }
+  return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+}
+
+async function appStoreGet(
+  environment: AppStoreEnvironment,
+  path: string,
+  token: string,
+): Promise<{ status: number; body: any }> {
+  let response: Response;
+  try {
+    response = await fetch(`${APP_STORE_API_HOSTS[environment]}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(APP_STORE_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new HttpsError('unavailable', 'The App Store API is unreachable.', error);
+  }
+  const text = await response.text();
+  let body: any = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  return { status: response.status, body };
+}
+
+function appStoreApiError(status: number): HttpsError {
+  if (status === 401) {
+    return new HttpsError(
+      'failed-precondition',
+      'App Store API credentials were rejected.',
+    );
+  }
+  if (status === 400) {
+    return new HttpsError('invalid-argument', 'Invalid App Store transaction.');
+  }
+  return new HttpsError('unavailable', `App Store API error (${status}).`);
+}
+
+/** Looks the transaction up in Production first, then Sandbox (TestFlight). */
+async function fetchAppStoreTransaction(transactionId: string): Promise<{
+  environment: AppStoreEnvironment;
+  token: string;
+  transaction: AppleSignedPayload;
+}> {
+  const token = appStoreApiToken();
+  for (const environment of APP_STORE_ENVIRONMENTS) {
+    const { status, body } = await appStoreGet(
+      environment,
+      `/inApps/v1/transactions/${encodeURIComponent(transactionId)}`,
+      token,
+    );
+    if (status === 200 && typeof body?.signedTransactionInfo === 'string') {
+      return {
+        environment,
+        token,
+        transaction: decodeAppleSignedPayload(body.signedTransactionInfo),
+      };
+    }
+    if (status === 404) continue;
+    throw appStoreApiError(status);
+  }
+  throw new HttpsError('not-found', 'The App Store transaction was not found.');
+}
+
+async function fetchAppStoreSubscriptionStatus(
+  environment: AppStoreEnvironment,
+  token: string,
+  transactionId: string,
+  originalTransactionId: string,
+): Promise<{
+  status: number;
+  transaction: AppleSignedPayload;
+  renewal: AppleSignedPayload | null;
+} | null> {
+  const { status, body } = await appStoreGet(
+    environment,
+    `/inApps/v1/subscriptions/${encodeURIComponent(transactionId)}`,
+    token,
+  );
+  if (status === 404) return null;
+  if (status !== 200) throw appStoreApiError(status);
+  const groups: any[] = Array.isArray(body?.data) ? body.data : [];
+  for (const group of groups) {
+    const items: any[] = Array.isArray(group?.lastTransactions)
+      ? group.lastTransactions
+      : [];
+    const item = items.find(
+      (entry) => String(entry?.originalTransactionId) === originalTransactionId,
+    );
+    if (item && typeof item.signedTransactionInfo === 'string') {
+      return {
+        status: Number(item.status),
+        transaction: decodeAppleSignedPayload(item.signedTransactionInfo),
+        renewal:
+          typeof item.signedRenewalInfo === 'string'
+            ? decodeAppleSignedPayload(item.signedRenewalInfo)
+            : null,
+      };
+    }
+  }
+  return null;
+}
+
+function appleMillis(value: unknown): number | null {
+  const millis = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(millis) && millis > 0 ? millis : null;
+}
+
+/** Maps App Store status codes to the vocabulary used for Google Play. */
+function appStoreSubscriptionStatusFor(
+  status: number,
+  autoRenewEnabled: boolean,
+): string {
+  switch (status) {
+    case 1:
+      return autoRenewEnabled ? 'ACTIVE' : 'CANCELED';
+    case 4:
+      return 'ACTIVE';
+    case 2:
+      return 'EXPIRED';
+    case 3:
+      return 'ON_HOLD';
+    case 5:
+      return 'REVOKED';
+    default:
+      return 'UNKNOWN';
+  }
+}
+
+function requestedAppStoreTransactionId(data: any): string {
+  const direct =
+    typeof data?.transactionId === 'string' ? data.transactionId.trim() : '';
+  if (APP_STORE_TRANSACTION_ID_PATTERN.test(direct)) return direct;
+  // StoreKit 2 clients may send only the signed transaction (JWS).
+  const signed =
+    typeof data?.signedTransaction === 'string'
+      ? data.signedTransaction.trim()
+      : '';
+  if (signed && signed.length <= 20_000) {
+    const payload = decodeAppleSignedPayload(signed);
+    const fromJws = String(payload.transactionId ?? '');
+    if (APP_STORE_TRANSACTION_ID_PATTERN.test(fromJws)) return fromJws;
+  }
+  throw new HttpsError(
+    'invalid-argument',
+    'A valid App Store transactionId is required.',
+  );
+}
+
+export const verifyAppStorePurchase = onCall(
+  { secrets: [appStoreKeyId, appStoreIssuerId, appStorePrivateKey] },
+  async (request) => {
+    const uid = requireAuth(request);
+    const productId =
+      typeof request.data?.productId === 'string'
+        ? request.data.productId.trim()
+        : '';
+    const isLifetime = productId === PLAY_LIFETIME_PRODUCT_ID;
+    if (!isLifetime && !PLAY_SUBSCRIPTION_IDS.has(productId)) {
+      throw new HttpsError('invalid-argument', 'Unknown PRO product.');
+    }
+    const transactionId = requestedAppStoreTransactionId(request.data);
+
+    const { environment, token, transaction } =
+      await fetchAppStoreTransaction(transactionId);
+    if (transaction.bundleId !== APP_STORE_BUNDLE_ID) {
+      throw new HttpsError(
+        'permission-denied',
+        'The transaction belongs to a different application.',
+      );
+    }
+    if (transaction.productId !== productId) {
+      throw new HttpsError(
+        'invalid-argument',
+        'The transaction does not match the requested product.',
+      );
+    }
+    const originalTransactionId = String(
+      transaction.originalTransactionId ?? transactionId,
+    );
+    const userRef = db.collection('users').doc(uid);
+    const purchaseRef = db
+      .collection('app_store_purchases')
+      .doc(originalTransactionId);
+    const existingPurchase = await purchaseRef.get();
+    if (existingPurchase.exists && existingPurchase.get('uid') !== uid) {
+      throw new HttpsError(
+        'already-exists',
+        'The purchase is already linked to another account.',
+      );
+    }
+    const originalPurchaseMillis =
+      appleMillis(transaction.originalPurchaseDate) ??
+      appleMillis(transaction.purchaseDate);
+    const purchasedAt = originalPurchaseMillis
+      ? Timestamp.fromMillis(originalPurchaseMillis)
+      : null;
+
+    if (isLifetime) {
+      if (transaction.revocationDate != null) {
+        throw new HttpsError(
+          'failed-precondition',
+          'The lifetime purchase was refunded or revoked.',
+        );
+      }
+      await db.runTransaction(async (tx) => {
+        const purchase = await tx.get(purchaseRef);
+        if (purchase.exists && purchase.get('uid') !== uid) {
+          throw new HttpsError(
+            'already-exists',
+            'The purchase is already linked to another account.',
+          );
+        }
+        tx.set(purchaseRef, {
+          uid,
+          productId,
+          bundleId: APP_STORE_BUNDLE_ID,
+          environment,
+          transactionId,
+          originalTransactionId,
+          verifiedAt: purchase.get('verifiedAt') ?? FieldValue.serverTimestamp(),
+          lastVerifiedAt: FieldValue.serverTimestamp(),
+          purchasedAt: purchasedAt ?? FieldValue.serverTimestamp(),
+          status: 'active',
+          plan: 'lifetime',
+          purchaseType: 'one_time',
+        }, { merge: true });
+        tx.set(userRef, {
+          isPro: true,
+          subscriptionStatus: 'active',
+          subscriptionPlan: 'lifetime',
+          basePlanId: FieldValue.delete(),
+          proUntil: FieldValue.delete(),
+          proExpiryDate: FieldValue.delete(),
+          purchasedAt: purchasedAt ?? FieldValue.serverTimestamp(),
+          lastVerifiedAt: FieldValue.serverTimestamp(),
+          orderId: originalTransactionId,
+          store: 'app_store',
+          appStoreProductId: productId,
+          appStoreOriginalTransactionId: originalTransactionId,
+          appStoreEnvironment: environment,
+          purchaseVerifiedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      });
+      return { active: true, lifetime: true };
+    }
+
+    const subscriptionState = await fetchAppStoreSubscriptionStatus(
+      environment,
+      token,
+      transactionId,
+      originalTransactionId,
+    );
+    // Fall back to the looked-up transaction when the status call is empty.
+    const latest = subscriptionState?.transaction ?? transaction;
+    const latestProductId =
+      typeof latest.productId === 'string' && PLAY_SUBSCRIPTION_IDS.has(latest.productId)
+        ? latest.productId
+        : productId;
+    const renewal = subscriptionState?.renewal ?? null;
+    const expiresMillis = appleMillis(latest.expiresDate);
+    const graceMillis = appleMillis(renewal?.gracePeriodExpiresDate);
+    const accessUntilMillis = Math.max(expiresMillis ?? 0, graceMillis ?? 0);
+    const appleStatus =
+      subscriptionState?.status ??
+      (expiresMillis != null && expiresMillis > Date.now() ? 1 : 2);
+    const subscriptionStatus = appStoreSubscriptionStatusFor(
+      appleStatus,
+      renewal == null || Number(renewal.autoRenewStatus) === 1,
+    );
+    const subscriptionPlan = subscriptionPlanFor(latestProductId);
+    const isActive =
+      (appleStatus === 1 || appleStatus === 4) &&
+      latest.revocationDate == null &&
+      accessUntilMillis > Date.now();
+    if (accessUntilMillis <= 0) {
+      throw new HttpsError(
+        'failed-precondition',
+        'The App Store did not return an expiration date.',
+      );
+    }
+    const latestTransactionId = String(latest.transactionId ?? transactionId);
+    const proUntil = Timestamp.fromMillis(accessUntilMillis);
+    let activeAfterVerification = isActive;
+
+    await db.runTransaction(async (tx) => {
+      const [purchase, user] = await Promise.all([
+        tx.get(purchaseRef),
+        tx.get(userRef),
+      ]);
+      if (purchase.exists && purchase.get('uid') !== uid) {
+        throw new HttpsError(
+          'already-exists',
+          'The purchase is already linked to another account.',
+        );
+      }
+      const existingUntil =
+        (user.get('proUntil') as Timestamp | undefined) ??
+        (user.get('proExpiryDate') as Timestamp | undefined);
+      const finalUntil =
+        existingUntil && existingUntil.toMillis() > accessUntilMillis
+          ? existingUntil
+          : proUntil;
+      const hasLifetimeAccess =
+        user.get('subscriptionPlan') === 'lifetime' &&
+        user.get('isPro') === true;
+      if (hasLifetimeAccess) activeAfterVerification = true;
+
+      tx.set(purchaseRef, {
+        uid,
+        productId: latestProductId,
+        bundleId: APP_STORE_BUNDLE_ID,
+        environment,
+        transactionId: latestTransactionId,
+        originalTransactionId,
+        verifiedAt: purchase.get('verifiedAt') ?? FieldValue.serverTimestamp(),
+        lastVerifiedAt: FieldValue.serverTimestamp(),
+        purchasedAt:
+          purchase.get('purchasedAt') ?? purchasedAt ?? FieldValue.serverTimestamp(),
+        status: subscriptionStatus,
+        plan: subscriptionPlan,
+        appleStatus,
+        expiryTimeMillis: accessUntilMillis,
+      }, { merge: true });
+      if (!hasLifetimeAccess) {
+        const isNewOrder =
+          user.get('appStoreOriginalTransactionId') !== originalTransactionId;
+        tx.set(userRef, {
+          isPro: isActive,
+          subscriptionStatus,
+          subscriptionPlan,
+          basePlanId: FieldValue.delete(),
+          proUntil: finalUntil,
+          purchasedAt: isNewOrder
+            ? purchasedAt ?? FieldValue.serverTimestamp()
+            : user.get('purchasedAt') ?? purchasedAt ?? FieldValue.serverTimestamp(),
+          lastVerifiedAt: FieldValue.serverTimestamp(),
+          orderId: latestTransactionId,
+          store: 'app_store',
+          appStoreProductId: latestProductId,
+          appStoreOriginalTransactionId: originalTransactionId,
+          appStoreEnvironment: environment,
+          purchaseVerifiedAt: FieldValue.serverTimestamp(),
+          proExpiryDate: FieldValue.delete(),
+        }, { merge: true });
+      }
+    });
+
+    return {
+      active: activeAfterVerification,
+      proUntil: new Date(accessUntilMillis).toISOString(),
+      purchasedAt: purchasedAt?.toDate().toISOString() ?? null,
+      lastVerifiedAt: new Date().toISOString(),
+      subscriptionPlan,
+      subscriptionStatus,
+      orderId: latestTransactionId,
+    };
+  },
+);

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,8 +37,10 @@ class AuthService {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
+    FirebaseFunctions? functions,
     this._preferences,
-  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+  }) : _functions = functions,
+       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
        _googleSignIn =
            googleSignIn ?? googleSignInForPlatform(defaultTargetPlatform);
@@ -46,11 +49,37 @@ class AuthService {
   final FirebaseFirestore _firestore;
   final SharedPreferences? _preferences;
   final GoogleSignIn _googleSignIn;
+  final FirebaseFunctions? _functions;
   static const _googleServerClientId =
       '760131458678-o12l0h1a3huqdvrutfnrrhrgpnrhhb3n.apps.googleusercontent.com';
-  static const _googleIosClientId = String.fromEnvironment(
+  static const _googleIosClientIdOverride = String.fromEnvironment(
     'GOOGLE_IOS_CLIENT_ID',
   );
+
+  /// CLIENT_ID from ios/Runner/GoogleService-Info.plist.
+  @visibleForTesting
+  static const defaultGoogleIosClientId =
+      '760131458678-7s5mdfvtuvfob08t0kapbqff5neqg86i.apps.googleusercontent.com';
+  static const _googleIosClientId = _googleIosClientIdOverride == ''
+      ? defaultGoogleIosClientId
+      : _googleIosClientIdOverride;
+
+  static const _appleCancelCodes = {
+    'canceled',
+    'cancelled',
+    'user-cancelled',
+    'web-context-canceled',
+    'web-context-cancelled',
+    'popup-closed-by-user',
+    '1001',
+  };
+
+  /// Sign in with Apple is offered where Apple requires it (iOS/macOS apps).
+  static bool isAppleSignInAvailable({TargetPlatform? platform}) {
+    if (kIsWeb) return false;
+    final target = platform ?? defaultTargetPlatform;
+    return target == TargetPlatform.iOS || target == TargetPlatform.macOS;
+  }
 
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
 
@@ -187,6 +216,135 @@ class AuthService {
         diagnosticStackTrace: stackTrace,
       );
     }
+  }
+
+  /// Native Sign in with Apple. FlutterFire generates and hashes the nonce
+  /// (SHA-256) through ASAuthorizationController, so Firebase validates it.
+  Future<UserCredential?> signInWithApple() async {
+    if (!isAppleSignInAvailable()) {
+      throw const AuthException(
+        'Sign in with Apple is not supported on this platform.',
+        code: 'apple-sign-in-unsupported',
+      );
+    }
+    try {
+      final credential = await _firebaseAuth.signInWithProvider(
+        _appleProvider(),
+      );
+      final user = credential.user;
+      if (user != null) {
+        final isNewUser = credential.additionalUserInfo?.isNewUser ?? false;
+        if (isNewUser) {
+          await _logSignUp('apple');
+          unawaited(_createUserProfile(user));
+        } else {
+          unawaited(_recordLoginActivity(user));
+        }
+      }
+      return credential;
+    } on FirebaseAuthException catch (error, stackTrace) {
+      if (_isAppleCancel(error.code, error.message)) return null;
+      debugPrint(
+        'Sign in with Apple failed: code=${error.code}, '
+        'message=${error.message}\n$stackTrace',
+      );
+      throw AuthException(
+        _messageForCode(error.code),
+        code: error.code,
+        diagnosticStage: 'firebase.signInWithProvider.apple',
+        diagnosticCode: error.code,
+        diagnosticMessage: error.message,
+        diagnosticStackTrace: stackTrace,
+      );
+    } on PlatformException catch (error, stackTrace) {
+      if (_isAppleCancel(error.code, error.message)) return null;
+      debugPrint(
+        'Sign in with Apple platform error: code=${error.code}, '
+        'message=${error.message}\n$stackTrace',
+      );
+      throw AuthException(
+        _messageForCode('apple-sign-in-failed'),
+        code: 'apple-sign-in-failed',
+        diagnosticStage: 'apple.signIn',
+        diagnosticCode: error.code,
+        diagnosticMessage: error.message,
+        diagnosticStackTrace: stackTrace,
+      );
+    }
+  }
+
+  AppleAuthProvider _appleProvider() => AppleAuthProvider()
+    ..addScope('email')
+    ..addScope('name');
+
+  static bool _isAppleCancel(String code, String? message) {
+    if (_appleCancelCodes.contains(code.toLowerCase())) return true;
+    final text = (message ?? '').toLowerCase();
+    return text.contains('canceled') || text.contains('cancelled');
+  }
+
+  /// Permanently deletes the signed-in account and its data (server-side),
+  /// revoking the Apple token first when the account uses Sign in with Apple.
+  /// Store subscriptions are not cancelled here; users manage them in the store.
+  Future<void> deleteAccount() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw AuthException(
+        _messageForCode('requires-recent-login'),
+        code: 'requires-recent-login',
+      );
+    }
+    final usesApple = user.providerData.any(
+      (info) => info.providerId == 'apple.com',
+    );
+    if (usesApple && isAppleSignInAvailable()) {
+      try {
+        final credential = await user.reauthenticateWithProvider(
+          _appleProvider(),
+        );
+        final authorizationCode =
+            credential.additionalUserInfo?.authorizationCode;
+        if (authorizationCode != null && authorizationCode.isNotEmpty) {
+          await _firebaseAuth.revokeTokenWithAuthorizationCode(
+            authorizationCode,
+          );
+        }
+      } on FirebaseAuthException catch (error) {
+        if (_isAppleCancel(error.code, error.message)) {
+          throw const AuthException(
+            'Usuwanie konta zostało anulowane.',
+            code: 'canceled',
+          );
+        }
+        throw AuthException(_messageForCode(error.code), code: error.code);
+      }
+    }
+    try {
+      final functions = _functions ?? FirebaseFunctions.instance;
+      await functions.httpsCallable('deleteMyAccount').call<dynamic>();
+    } on FirebaseFunctionsException catch (error, stackTrace) {
+      debugPrint(
+        'deleteMyAccount failed: code=${error.code}, '
+        'message=${error.message}\n$stackTrace',
+      );
+      throw AuthException(
+        _messageForCode('delete-account-failed'),
+        code: error.code,
+        diagnosticMessage: error.message,
+      );
+    }
+    try {
+      await _firebaseAuth.signOut();
+    } on Object catch (error) {
+      debugPrint('Sign-out after account deletion failed: $error');
+    }
+    try {
+      await _googleSignIn.signOut();
+    } on Object catch (error) {
+      debugPrint('Google sign-out after account deletion failed: $error');
+    }
+    final preferences = _preferences ?? await SharedPreferences.getInstance();
+    await preferences.setBool('is_pro_active', false);
   }
 
   @visibleForTesting
@@ -361,6 +519,12 @@ class AuthService {
         return 'Google Sign-In is not supported on this platform.';
       case 'google-sign-in-failed':
         return 'Google Sign-In failed. Try again.';
+      case 'apple-sign-in-unsupported':
+        return 'Logowanie przez Apple nie jest dostępne na tej platformie.';
+      case 'apple-sign-in-failed':
+        return 'Logowanie przez Apple nie powiodło się. Spróbuj ponownie.';
+      case 'delete-account-failed':
+        return 'Nie udało się usunąć konta. Spróbuj ponownie później.';
       case 'invalid-email':
         return 'Podany adres e-mail jest nieprawidłowy.';
       case 'user-disabled':

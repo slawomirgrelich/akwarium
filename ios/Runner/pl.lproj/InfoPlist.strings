@@ -1,0 +1,6 @@
+/* Zlokalizowane komunikaty uprawnień (polski). */
+"CFBundleDisplayName" = "Akwarysta Pro";
+"NSCameraUsageDescription" = "Aparat służy do robienia zdjęć ryb, roślin i akwarium na potrzeby skanera AI oraz dziennika zdjęć zbiornika.";
+"NSMicrophoneUsageDescription" = "Mikrofon może być użyty tylko podczas nagrywania wideo aparatem. Akwarysta Pro sam nie nagrywa dźwięku.";
+"NSPhotoLibraryAddUsageDescription" = "Akwarysta Pro zapisuje wykresy i karty wyników skanów w Twojej galerii tylko wtedy, gdy sam to wybierzesz.";
+"NSPhotoLibraryUsageDescription" = "Dostęp do zdjęć pozwala wybrać zdjęcie akwarium, ryby lub rośliny do skanera AI, dziennika zdjęć i galerii społeczności.";

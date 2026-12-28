@@ -60,20 +60,24 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAgUSopUL3fczymCg6QdMQzLAmMTeIWFAs',
-    appId: '1:760131458678:ios:5a027a51df17df5c113157',
+    appId: '1:760131458678:ios:fcc81cc1f789b6b5113157',
     messagingSenderId: '760131458678',
     projectId: 'moje-akwarium-40a75',
     storageBucket: 'moje-akwarium-40a75.firebasestorage.app',
-    iosBundleId: 'com.example.akwarium',
+    iosClientId:
+        '760131458678-7s5mdfvtuvfob08t0kapbqff5neqg86i.apps.googleusercontent.com',
+    iosBundleId: 'com.slawek.grelich.akwarium',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAgUSopUL3fczymCg6QdMQzLAmMTeIWFAs',
-    appId: '1:760131458678:ios:5a027a51df17df5c113157',
+    appId: '1:760131458678:ios:fcc81cc1f789b6b5113157',
     messagingSenderId: '760131458678',
     projectId: 'moje-akwarium-40a75',
     storageBucket: 'moje-akwarium-40a75.firebasestorage.app',
-    iosBundleId: 'com.example.akwarium',
+    iosClientId:
+        '760131458678-7s5mdfvtuvfob08t0kapbqff5neqg86i.apps.googleusercontent.com',
+    iosBundleId: 'com.slawek.grelich.akwarium',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

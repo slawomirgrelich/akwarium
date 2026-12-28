@@ -14,6 +14,7 @@ import '../services/pro_store_gateway.dart';
 import 'plan_comparison_table.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
+import 'package:akwarium/utils/legal_links.dart';
 
 enum ProPlanOption { monthly, yearly, lifetime }
 
@@ -144,6 +145,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   bool get _storePlatformSupported => isProStorePlatformSupported();
 
   String? get _applicationUserName {
+    // StoreKit maps this to a UUID appAccountToken; Firebase uids are not
+    // UUIDs, so App Store purchases are linked to the user on the backend.
+    if (_isAppStorePlatform) return null;
     final uid = context.read<ProAccessService>().user.uid.trim();
     return uid.isEmpty ? null : uid;
   }
@@ -347,10 +351,18 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
         throw StateError('Missing store purchase token.');
       }
       if (!mounted) return;
-      await context.read<ProAccessService>().verifyGooglePlayPurchase(
-        productId: purchase.productID,
-        purchaseToken: purchaseToken,
-      );
+      if (_isAppStorePlatform) {
+        await context.read<ProAccessService>().verifyAppStorePurchase(
+          productId: purchase.productID,
+          transactionId: purchase.purchaseID,
+          signedTransaction: purchaseToken,
+        );
+      } else {
+        await context.read<ProAccessService>().verifyGooglePlayPurchase(
+          productId: purchase.productID,
+          purchaseToken: purchaseToken,
+        );
+      }
     } on Object catch (error) {
       activationFailed = true;
       // Never log the purchase token or raw backend messages.
@@ -573,6 +585,16 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
                       key: const Key('proRestoreUnavailableHint'),
                       style: TextStyle(color: muted, fontSize: 12),
                     ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isAppStorePlatform
+                        ? l10n.proAutoRenewDisclosureAppStore
+                        : l10n.proAutoRenewDisclosureGooglePlay,
+                    key: const Key('proAutoRenewDisclosure'),
+                    style: TextStyle(color: muted, fontSize: 11),
+                  ),
+                  const SizedBox(height: 4),
+                  const LegalLinksRow(),
                 ],
               ],
             ),
@@ -639,9 +661,15 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   }
 }
 
-/// Purchases and restore are only wired to Google Play (Android).
+/// Purchases and restore are wired to Google Play (Android) and the
+/// App Store (iOS).
 bool isProStorePlatformSupported() =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
+
+bool get _isAppStorePlatform =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
 enum _PurchaseMessage {
   storeUnavailable,

@@ -67,6 +67,14 @@ void main() {
         find.byKey(const Key('proRestoreUnavailableHint')),
         findsOneWidget,
       );
+      final disclosure = find.byKey(const Key('proAutoRenewDisclosure'));
+      await tester.ensureVisible(disclosure);
+      expect(
+        tester.widget<Text>(disclosure).data,
+        contains('odnawiane automatycznie'),
+      );
+      expect(find.byKey(const Key('legalPrivacyPolicyLink')), findsOneWidget);
+      expect(find.byKey(const Key('legalTermsOfUseLink')), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       debugDefaultTargetPlatformOverride = null;

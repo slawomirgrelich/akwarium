@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
@@ -156,7 +157,9 @@ class _FaqSection extends StatelessWidget {
         'subscription',
         Icons.credit_card_outlined,
         l10n.faqSubscriptionTitle,
-        l10n.faqSubscriptionAnswer,
+        defaultTargetPlatform == TargetPlatform.iOS
+            ? l10n.faqSubscriptionAnswerAppStore
+            : l10n.faqSubscriptionAnswer,
       ),
       (
         'transfer',

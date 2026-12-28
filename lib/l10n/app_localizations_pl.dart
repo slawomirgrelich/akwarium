@@ -6148,7 +6148,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get proRestoreUnavailableHint =>
-      'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play.';
+      'Przywracanie zakupów działa w aplikacji zainstalowanej z Google Play lub App Store.';
 
   @override
   String get appVersionDetailsTitle => 'Informacje techniczne';
@@ -6507,4 +6507,71 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get adminPartnerOfferPreviewFree => 'Podgląd: użytkownik Free';
+
+  @override
+  String get signInWithApple => 'Zaloguj się przez Apple';
+
+  @override
+  String get appleSignInFailed =>
+      'Logowanie przez Apple nie powiodło się. Spróbuj ponownie.';
+
+  @override
+  String get proAutoRenewDisclosureAppStore =>
+      'Plany miesięczny i roczny to subskrypcje odnawiane automatycznie w podanej cenie za każdy okres, dopóki nie wyłączysz odnawiania co najmniej 24 godziny przed końcem bieżącego okresu. Płatność zostanie pobrana z konta Apple ID po potwierdzeniu zakupu. Subskrypcją zarządzasz i anulujesz ją w Ustawieniach konta App Store. Plan dożywotni to jednorazowa płatność bez odnawiania.';
+
+  @override
+  String get proAutoRenewDisclosureGooglePlay =>
+      'Plany miesięczny i roczny to subskrypcje odnawiane automatycznie w podanej cenie za każdy okres, dopóki ich nie anulujesz. Płatność zostanie pobrana z konta Google Play po potwierdzeniu zakupu. Subskrypcją zarządzasz i anulujesz ją w Google Play (Płatności i subskrypcje → Subskrypcje). Plan dożywotni to jednorazowa płatność bez odnawiania.';
+
+  @override
+  String get legalPrivacyPolicy => 'Polityka prywatności';
+
+  @override
+  String get legalTermsOfUse => 'Regulamin (EULA)';
+
+  @override
+  String get legalPrivacyPolicySubtitle =>
+      'Jak przetwarzamy i chronimy Twoje dane';
+
+  @override
+  String get legalTermsOfUseSubtitle =>
+      'Warunki korzystania z aplikacji i subskrypcji';
+
+  @override
+  String get legalLinkOpenFailed => 'Nie udało się otworzyć linku.';
+
+  @override
+  String get deleteAccountTitle => 'Usuń konto';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Trwale usuń konto i wszystkie zapisane dane';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Usunąć konto?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Twoje konto oraz wszystkie dane (zbiorniki, dziennik, nawozy, harmonogramy, skany, zdjęcia i zgłoszenia) zostaną trwale usunięte. Tej operacji nie można cofnąć.';
+
+  @override
+  String get deleteAccountSubscriptionNote =>
+      'Usunięcie konta nie anuluje subskrypcji w sklepie. Jeśli masz aktywną subskrypcję PRO, anuluj ją w App Store lub Google Play.';
+
+  @override
+  String get deleteAccountConfirmAction => 'Usuń na zawsze';
+
+  @override
+  String get deleteAccountInProgress => 'Usuwanie konta…';
+
+  @override
+  String get deleteAccountSuccess => 'Konto zostało usunięte.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Nie udało się usunąć konta. Spróbuj ponownie później.';
+
+  @override
+  String get faqSubscriptionAnswerAppStore =>
+      'Subskrypcję PRO anulujesz lub zmienisz w Ustawieniach iPhone\'a (Twoje imię → Subskrypcje) albo w App Store. Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.';
 }

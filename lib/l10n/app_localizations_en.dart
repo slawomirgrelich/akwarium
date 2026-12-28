@@ -6113,7 +6113,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proRestoreUnavailableHint =>
-      'Restoring purchases works in the app installed from Google Play.';
+      'Restoring purchases works in the app installed from Google Play or the App Store.';
 
   @override
   String get appVersionDetailsTitle => 'Technical details';
@@ -6470,4 +6470,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminPartnerOfferPreviewFree => 'Preview: Free user';
+
+  @override
+  String get signInWithApple => 'Sign in with Apple';
+
+  @override
+  String get appleSignInFailed =>
+      'Sign in with Apple failed. Please try again.';
+
+  @override
+  String get proAutoRenewDisclosureAppStore =>
+      'The monthly and yearly plans are auto-renewing subscriptions charged at the price shown for each period until you turn off auto-renew at least 24 hours before the end of the current period. Payment is charged to your Apple ID account at confirmation of purchase. Manage or cancel your subscription in your App Store account settings. The lifetime plan is a one-time payment that does not renew.';
+
+  @override
+  String get proAutoRenewDisclosureGooglePlay =>
+      'The monthly and yearly plans are auto-renewing subscriptions charged at the price shown for each period until you cancel. Payment is charged to your Google Play account at confirmation of purchase. Manage or cancel your subscription in Google Play (Payments & subscriptions → Subscriptions). The lifetime plan is a one-time payment that does not renew.';
+
+  @override
+  String get legalPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get legalTermsOfUse => 'Terms of Use (EULA)';
+
+  @override
+  String get legalPrivacyPolicySubtitle =>
+      'How we process and protect your data';
+
+  @override
+  String get legalTermsOfUseSubtitle =>
+      'Terms for using the app and subscriptions';
+
+  @override
+  String get legalLinkOpenFailed => 'Couldn\'t open the link.';
+
+  @override
+  String get deleteAccountTitle => 'Delete account';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Permanently delete your account and all saved data';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Your account and all data (tanks, journal, fertilizers, schedules, scans, photos and support tickets) will be permanently deleted. This cannot be undone.';
+
+  @override
+  String get deleteAccountSubscriptionNote =>
+      'Deleting your account does not cancel a store subscription. If you have an active PRO subscription, cancel it in the App Store or Google Play.';
+
+  @override
+  String get deleteAccountConfirmAction => 'Delete permanently';
+
+  @override
+  String get deleteAccountInProgress => 'Deleting account…';
+
+  @override
+  String get deleteAccountSuccess => 'Your account has been deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Couldn\'t delete your account. Please try again later.';
+
+  @override
+  String get faqSubscriptionAnswerAppStore =>
+      'Cancel or change your PRO subscription in iPhone Settings (your name → Subscriptions) or in the App Store. The app shows no ads in either the Free or the PRO plan. If you go back to Free, your data stays: you can still view, edit and archive tanks, fertilizers, scans and entries — limits only apply to adding new items.';
 }

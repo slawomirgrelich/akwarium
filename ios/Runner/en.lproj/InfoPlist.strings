@@ -1,0 +1,6 @@
+/* Localized permission prompts (English). */
+"CFBundleDisplayName" = "Akwarysta Pro";
+"NSCameraUsageDescription" = "The camera is used to take photos of your fish, plants and aquarium for the AI scanner and your tank photo journal.";
+"NSMicrophoneUsageDescription" = "The microphone may be used only if you record a video with the camera. Akwarysta Pro does not record audio on its own.";
+"NSPhotoLibraryAddUsageDescription" = "Akwarysta Pro saves charts and scan result cards to your photo library only when you choose to save them.";
+"NSPhotoLibraryUsageDescription" = "Photo library access lets you choose aquarium, fish or plant photos for the AI scanner, the photo journal and the community gallery.";

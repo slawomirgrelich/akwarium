@@ -221,6 +221,52 @@ class ProAccessService extends ChangeNotifier {
     await _completeReferralAfterActivation();
   }
 
+  Future<void> verifyAppStorePurchase({
+    required String productId,
+    String? transactionId,
+    String? signedTransaction,
+  }) async {
+    final currentUser = _tryGetAuth()?.currentUser;
+    final functions = _tryGetFunctions();
+    if (currentUser == null || functions == null) {
+      throw StateError('Zaloguj się ponownie, aby zweryfikować zakup.');
+    }
+    final normalizedProductId = productId.trim();
+    final normalizedTransactionId = transactionId?.trim() ?? '';
+    final normalizedSignedTransaction = signedTransaction?.trim() ?? '';
+    final hasTransactionId = RegExp(r'^\d+$').hasMatch(normalizedTransactionId);
+    // StoreKit 2 passes a JWS; StoreKit 1 passes a receipt the backend ignores.
+    final hasSignedTransaction =
+        normalizedSignedTransaction.split('.').length == 3;
+    if (normalizedProductId.isEmpty ||
+        (!hasTransactionId && !hasSignedTransaction)) {
+      throw ArgumentError('Brakuje identyfikatora produktu lub transakcji.');
+    }
+    final result = await functions.httpsCallable('verifyAppStorePurchase').call(
+      {
+        'productId': normalizedProductId,
+        if (hasTransactionId) 'transactionId': normalizedTransactionId,
+        if (hasSignedTransaction)
+          'signedTransaction': normalizedSignedTransaction,
+      },
+    );
+    final data = result.data;
+    if (data is! Map || data['active'] != true) {
+      throw StateError('App Store nie potwierdził aktywnego zakupu PRO.');
+    }
+    await _applyStatus(
+      uid: currentUser.uid,
+      isPro: true,
+      preferences: await _getPreferences(),
+    );
+    if (normalizedProductId == 'akwarysta_pro_lifetime') {
+      _proExpiryTimer?.cancel();
+      _proExpiryTimer = null;
+      _trialExpired = false;
+    }
+    await _completeReferralAfterActivation();
+  }
+
   Future<void> activateFreeTrial() async {
     await startFreeTrial();
   }

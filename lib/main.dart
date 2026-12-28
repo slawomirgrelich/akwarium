@@ -74,6 +74,7 @@ import 'services/user_activity_service.dart';
 import 'services/tank_care_schedule_service.dart';
 import 'theme/app_theme.dart';
 import 'water_test_screen.dart';
+import 'widgets/account_legal_section.dart';
 import 'widgets/pro_paywall_dialog.dart';
 import 'widgets/review_settings_section.dart';
 import 'models/paywall_telemetry_models.dart';
@@ -2639,6 +2640,8 @@ class ProfilePage extends StatelessWidget {
               subtitle: l10n.logOutSubtitle,
               onTap: () => _signOut(context),
             ),
+            const SizedBox(height: 10),
+            const AccountLegalSection(),
             if (safeFirebaseCurrentUser('ProfilePage')
                 case final adminCandidate?) ...[
               const SizedBox(height: 10),

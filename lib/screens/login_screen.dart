@@ -28,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isRegistering = false;
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  bool _isAppleLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   String? _errorMessage;
@@ -238,6 +239,31 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                             const SizedBox(height: 12),
+                            if (AuthService.isAppleSignInAvailable()) ...[
+                              FilledButton.icon(
+                                key: const Key('appleSignInButton'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.black,
+                                  foregroundColor: Colors.white,
+                                  disabledBackgroundColor: Colors.black54,
+                                  disabledForegroundColor: Colors.white70,
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                onPressed: _isLoading ? null : _signInWithApple,
+                                icon: _isAppleLoading
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.apple, size: 22),
+                                label: Text(l10n.signInWithApple),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
                             OutlinedButton.icon(
                               onPressed: _isLoading ? null : _signInWithGoogle,
                               icon: _isGoogleLoading
@@ -447,6 +473,33 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() {
           _isLoading = false;
           _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _isLoading = true;
+      _isAppleLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final credential = await _auth.signInWithApple();
+      if (!mounted || credential == null) return;
+      await Navigator.of(context).pushReplacementNamed('/dashboard');
+    } on Object catch (error) {
+      debugPrint('Sign in with Apple failed: $error');
+      if (!mounted) return;
+      final message = AppLocalizations.of(context)!.appleSignInFailed;
+      setState(() => _errorMessage = message);
+      _showMessage(message, error: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isAppleLoading = false;
         });
       }
     }

@@ -7,11 +7,16 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Akwarium</string>
+	<string>Akwarysta Pro</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+	</array>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -24,12 +29,30 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- REVERSED_CLIENT_ID from GoogleService-Info.plist (Google Sign-In). -->
+				<string>com.googleusercontent.apps.760131458678-7s5mdfvtuvfob08t0kapbqff5neqg86i</string>
+			</array>
+		</dict>
+	</array>
+	<key>GIDClientID</key>
+	<string>760131458678-7s5mdfvtuvfob08t0kapbqff5neqg86i.apps.googleusercontent.com</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Aplikacja używa aparatu, aby rozpoznać ryby i rośliny.</string>
+	<string>The camera is used to take photos of your fish, plants and aquarium for the AI scanner and your tank photo journal.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Aplikacja może potrzebować mikrofonu podczas korzystania z funkcji aparatu.</string>
+	<string>The microphone may be used only if you record a video with the camera. Akwarysta Pro does not record audio on its own.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Akwarysta Pro saves charts and scan result cards to your photo library only when you choose to save them.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Aplikacja używa galerii, aby wybrać zdjęcie do rozpoznania.</string>
+	<string>Photo library access lets you choose aquarium, fish or plant photos for the AI scanner, the photo journal and the community gallery.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

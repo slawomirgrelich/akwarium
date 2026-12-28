@@ -147,4 +147,14 @@ void main() {
     expect(reminders, contains('locally'));
     expect(reminders, contains('Reminder after a longer break'));
   });
+
+  testWidgets('[pl] subscription answer points iOS users to the App Store', (
+    tester,
+  ) async {
+    await _pump(tester, 'pl');
+    final subscription = await _expand(tester, 'subscription');
+    expect(subscription, contains('App Store'));
+    expect(subscription, isNot(contains('Google Play')));
+    expect(subscription, contains('nie wyświetla reklam'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
