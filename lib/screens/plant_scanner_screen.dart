@@ -174,7 +174,7 @@ ShareSummaryData buildPlantScanShareData(
     subtitle: diagnosis?.summary.isNotEmpty == true
         ? diagnosis!.summary
         : plantScanGoalLabel(l10n, result.goal),
-    icon: Icons.local_florist_outlined,
+    icon: Icons.auto_awesome_outlined,
     rows: rows,
     notesTitle: diagnosis == null ? null : l10n.plantScanRecommendedActions,
     notes: diagnosis?.actions ?? const [],
@@ -997,7 +997,7 @@ class _GoalSelector extends StatelessWidget {
               segments: [
                 segment(
                   PlantScanGoal.identify,
-                  Icons.local_florist_outlined,
+                  Icons.auto_awesome_outlined,
                   l10n.plantScanGoalIdentify,
                 ),
                 segment(
@@ -1305,7 +1305,7 @@ class PlantScanResultView extends StatelessWidget {
         if (result.goal.wantsIdentification)
           _SectionCard(
             key: const Key('plantScanSpeciesSection'),
-            icon: Icons.local_florist_outlined,
+            icon: Icons.auto_awesome_outlined,
             title: l10n.plantScanSpeciesSection,
             child: _SpeciesBody(identification: result.identification),
           ),
@@ -1931,7 +1931,7 @@ class _Thumbnail extends StatelessWidget {
       width: size,
       height: size,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.local_florist_outlined),
+      child: const Icon(Icons.auto_awesome_outlined),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),

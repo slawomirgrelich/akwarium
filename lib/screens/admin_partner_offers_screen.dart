@@ -113,16 +113,18 @@ class _AdminPartnerOffersScreenState extends State<AdminPartnerOffersScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            Row(
+Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Text(
-                    l10n.adminPartnerOffersSummary(
-                      all.length,
-                      all.where((offer) => offer.active).length,
-                    ),
-                    style: Theme.of(context).textTheme.bodySmall,
+                Text(
+                  l10n.adminPartnerOffersSummary(
+                    all.length,
+                    all.where((offer) => offer.active).length,
                   ),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
                 FilledButton.icon(
                   key: const Key('adminPartnerOfferAdd'),
