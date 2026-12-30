@@ -482,11 +482,23 @@ abstract class AppLocalizations {
   /// **'Otwarto Google Play. Kontynuuj aktualizację w sklepie.'**
   String get appUpdateStoreOpened;
 
+  /// No description provided for @appUpdateStoreOpenedAppStore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwarto App Store. Kontynuuj aktualizację w sklepie.'**
+  String get appUpdateStoreOpenedAppStore;
+
   /// No description provided for @appUpdateStartFailed.
   ///
   /// In pl, this message translates to:
   /// **'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.'**
   String get appUpdateStartFailed;
+
+  /// No description provided for @appUpdateStartFailedAppStore.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się uruchomić aktualizacji. Sprawdź App Store i spróbuj ponownie.'**
+  String get appUpdateStartFailedAppStore;
 
   /// No description provided for @appUpdateCheckAction.
   ///
@@ -503,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @appUpdateLatest.
   ///
   /// In pl, this message translates to:
-  /// **'Masz zainstalowaną najnowszą wersję.'**
+  /// **'Masz najnowszą wersję aplikacji'**
   String get appUpdateLatest;
 
   /// No description provided for @appUpdateCheckFailed.
@@ -515,7 +527,7 @@ abstract class AppLocalizations {
   /// No description provided for @appUpdateUnsupported.
   ///
   /// In pl, this message translates to:
-  /// **'Aktualizacje w aplikacji są dostępne na Androidzie.'**
+  /// **'Sprawdzanie aktualizacji jest dostępne na Androidzie i iOS.'**
   String get appUpdateUnsupported;
 
   /// No description provided for @appUpdateCheckInProgress.
@@ -1653,7 +1665,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardWaterFreshness.
   ///
   /// In pl, this message translates to:
-  /// **'{days, plural, =1{Ostatnia podmiana: 1 dzień temu} other{Ostatnia podmiana: {days} dni temu}}'**
+  /// **'{days, plural, =0{Ostatnia podmiana: dzisiaj} =1{Ostatnia podmiana: 1 dzień temu} other{Ostatnia podmiana: {days} dni temu}}'**
   String dashboardWaterFreshness(int days);
 
   /// No description provided for @dashboardWaterStatusFresh.
@@ -10420,13 +10432,13 @@ abstract class AppLocalizations {
   /// No description provided for @planRowRemindersPro.
   ///
   /// In pl, this message translates to:
-  /// **'Wszystkie zbiorniki, stały cykl podmian, przypomnienia cykliczne'**
+  /// **'Wszystkie zbiorniki\nCykliczne alerty\ni podmiany'**
   String get planRowRemindersPro;
 
   /// No description provided for @planRowScanner.
   ///
   /// In pl, this message translates to:
-  /// **'Skaner AI roślin'**
+  /// **'Skaner AI'**
   String get planRowScanner;
 
   /// No description provided for @planRowScannerFree.
@@ -11634,6 +11646,18 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Warunki korzystania z aplikacji i subskrypcji'**
   String get legalTermsOfUseSubtitle;
+
+  /// No description provided for @supportFaq.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wsparcie / FAQ'**
+  String get supportFaq;
+
+  /// No description provided for @supportFaqSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomoc, odpowiedzi i kontakt'**
+  String get supportFaqSubtitle;
 
   /// No description provided for @legalLinkOpenFailed.
   ///

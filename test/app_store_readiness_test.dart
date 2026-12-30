@@ -129,12 +129,29 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('opens privacy policy and EULA links', (tester) async {
+    testWidgets('opens privacy policy, EULA and support links', (tester) async {
       await pump(tester, () async {});
+      expect(
+        LegalLinks.privacyPolicy.toString(),
+        'https://slawomirgrelich.github.io/akwarium1/',
+      );
+      expect(
+        LegalLinks.termsOfUse.toString(),
+        'https://slawomirgrelich.github.io/akwarium1/#eula',
+      );
+      expect(
+        LegalLinks.support.toString(),
+        'https://slawomirgrelich.github.io/akwarium1/#support',
+      );
       await tester.tap(find.byKey(const Key('profilePrivacyPolicyTile')));
       await tester.tap(find.byKey(const Key('profileTermsOfUseTile')));
+      await tester.tap(find.byKey(const Key('profileSupportFaqTile')));
       await tester.pump();
-      expect(opened, [LegalLinks.privacyPolicy, LegalLinks.termsOfUse]);
+      expect(opened, [
+        LegalLinks.privacyPolicy,
+        LegalLinks.termsOfUse,
+        LegalLinks.support,
+      ]);
     });
 
     testWidgets('cancelling the dialog keeps the account', (tester) async {

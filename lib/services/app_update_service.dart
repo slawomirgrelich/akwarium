@@ -103,7 +103,10 @@ class AppUpdateConfig {
   final bool forceUpdate;
   final String? storeUrl;
 
-  static AppUpdateConfig? fromMap(Map<String, dynamic>? map) {
+  static AppUpdateConfig? fromMap(
+    Map<String, dynamic>? map, {
+    bool forIos = false,
+  }) {
     if (map == null) return null;
     final rawBuild = map['latestVersionCode'];
     final buildNumber = rawBuild is int
@@ -113,12 +116,16 @@ class AppUpdateConfig {
         : int.tryParse('$rawBuild');
     if (buildNumber == null) return null;
     final versionName = '${map['latestVersionName'] ?? ''}'.trim();
+    final rawStoreUrl = forIos
+        ? map['appStoreUrl'] ?? map['iosStoreUrl'] ?? map['storeUrl']
+        : map['playStoreUrl'] ?? map['storeUrl'];
+    final storeUrl = rawStoreUrl?.toString().trim();
     return AppUpdateConfig(
       latestVersionCode: buildNumber,
       latestVersionName: versionName.isEmpty ? '$buildNumber' : versionName,
       changelog: '${map['changelog'] ?? ''}'.trim(),
       forceUpdate: map['forceUpdate'] == true,
-      storeUrl: map['storeUrl']?.toString(),
+      storeUrl: storeUrl == null || storeUrl.isEmpty ? null : storeUrl,
     );
   }
 }
@@ -156,6 +163,7 @@ class AppUpdateService {
     UpdateConfigLoader? loadRemoteConfig,
     UpdateStoreLauncher? launchStore,
     bool Function()? isSupported,
+    bool Function()? isIos,
   }) : _now = now ?? DateTime.now,
        _checkForUpdate = checkForUpdate ?? InAppUpdate.checkForUpdate,
        _startFlexibleUpdate =
@@ -170,12 +178,20 @@ class AppUpdateService {
        _launchStore =
            launchStore ??
            ((uri) => launchUrl(uri, mode: LaunchMode.externalApplication)),
+       _isIos =
+           isIos ??
+           (() => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS),
        _isSupported =
            isSupported ??
-           (() => !kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+           (() =>
+               !kIsWeb &&
+               (defaultTargetPlatform == TargetPlatform.android ||
+                   defaultTargetPlatform == TargetPlatform.iOS));
 
   static final AppUpdateService instance = AppUpdateService();
   static const appPackageName = 'com.slawek.grelich.akwarium';
+  static const appStoreSearchUrl =
+      'https://apps.apple.com/pl/search?term=Akwarysta%20PRO';
   static const lastCheckKey = 'app_update_last_check_at';
   static const dismissedBuildKey = 'app_update_dismissed_build';
   static const dismissedAtKey = 'app_update_dismissed_at';
@@ -193,6 +209,7 @@ class AppUpdateService {
   final InstalledVersionLoader _loadInstalledVersion;
   final UpdateConfigLoader _loadRemoteConfig;
   final UpdateStoreLauncher _launchStore;
+  final bool Function() _isIos;
   final bool Function() _isSupported;
   bool _checkedThisSession = false;
   bool _checkInProgress = false;
@@ -365,12 +382,11 @@ class AppUpdateService {
       }
 
       final installed = await _loadInstalledVersion();
-      final results = await Future.wait<Object>([
-        _tryPlayCheck(installed),
-        _tryConfigCheck(),
-      ]);
-      final play = results[0] as AppUpdateSourceResult<AppUpdateInfo>;
-      final firestore = results[1] as AppUpdateSourceResult<AppUpdateConfig>;
+      final firestoreCheck = _tryConfigCheck();
+      final play = _isIos()
+          ? const AppUpdateSourceResult<AppUpdateInfo>.notChecked()
+          : await _tryPlayCheck(installed);
+      final firestore = await firestoreCheck;
       final playInfo = play.value;
       final config = firestore.value;
       final candidate = selectCandidate(
@@ -585,8 +601,12 @@ class AppUpdateService {
     final l10n = AppLocalizations.of(context)!;
     final message = switch (outcome) {
       AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
-      AppUpdateStartOutcome.storeOpened => l10n.appUpdateStoreOpened,
-      AppUpdateStartOutcome.failed => l10n.appUpdateStartFailed,
+      AppUpdateStartOutcome.storeOpened => _isIos()
+          ? l10n.appUpdateStoreOpenedAppStore
+          : l10n.appUpdateStoreOpened,
+      AppUpdateStartOutcome.failed => _isIos()
+          ? l10n.appUpdateStartFailedAppStore
+          : l10n.appUpdateStartFailed,
     };
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -596,7 +616,11 @@ class AppUpdateService {
     final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(l10n.appUpdateStartFailed),
+        content: Text(
+          _isIos()
+              ? l10n.appUpdateStartFailedAppStore
+              : l10n.appUpdateStartFailed,
+        ),
         action: SnackBarAction(
           label: l10n.retry,
           onPressed: () => unawaited(_retryUpdate(context, candidate)),
@@ -741,7 +765,9 @@ class AppUpdateService {
                 if (retrying) ...[
                   const SizedBox(height: 14),
                   Text(
-                    l10n.appUpdateStartFailed,
+                    _isIos()
+                        ? l10n.appUpdateStartFailedAppStore
+                        : l10n.appUpdateStartFailed,
                     style: const TextStyle(
                       color: Color(0xFFFCA5A5),
                       fontWeight: FontWeight.w600,
@@ -787,52 +813,72 @@ class AppUpdateService {
           ? AppUpdateStartOutcome.flexibleStarted
           : AppUpdateStartOutcome.failed;
     }
-    try {
-      if (candidate.forceUpdate && playInfo?.immediateUpdateAllowed == true) {
-        final result = await _startImmediateUpdate();
-        if (result == AppUpdateResult.success) {
-          _needsCompletionCheck = true;
-          return AppUpdateStartOutcome.flexibleStarted;
+    if (!_isIos()) {
+      try {
+        if (candidate.forceUpdate && playInfo?.immediateUpdateAllowed == true) {
+          final result = await _startImmediateUpdate();
+          if (result == AppUpdateResult.success) {
+            _needsCompletionCheck = true;
+            return AppUpdateStartOutcome.flexibleStarted;
+          }
+        } else if (playInfo?.flexibleUpdateAllowed == true) {
+          final result = await _startFlexibleUpdate();
+          if (result == AppUpdateResult.success) {
+            _needsCompletionCheck = true;
+            _listenForFlexibleUpdateCompletion();
+            return AppUpdateStartOutcome.flexibleStarted;
+          }
         }
-      } else if (playInfo?.flexibleUpdateAllowed == true) {
-        final result = await _startFlexibleUpdate();
-        if (result == AppUpdateResult.success) {
-          _needsCompletionCheck = true;
-          _listenForFlexibleUpdateCompletion();
-          return AppUpdateStartOutcome.flexibleStarted;
-        }
+      } on Object catch (error, stackTrace) {
+        debugPrint(
+          'Starting in-app update failed; opening Google Play: '
+          '$error\n$stackTrace',
+        );
       }
-    } on Object catch (error, stackTrace) {
-      debugPrint(
-        'Starting in-app update failed; opening Play Store: '
-        '$error\n$stackTrace',
-      );
     }
 
-    final storeUrl = candidate.storeUrl?.trim();
-    final rawUrl = storeUrl == null || storeUrl.isEmpty
-        ? 'https://play.google.com/store/apps/details?id=$appPackageName'
-        : storeUrl;
-    final uri = Uri.tryParse(rawUrl);
+    final uri = _storeUri(candidate);
     if (uri == null || !uri.hasScheme) {
-      debugPrint('Invalid Google Play update URL: $rawUrl');
+      debugPrint('Invalid app update store URL for ${candidate.buildNumber}.');
       return AppUpdateStartOutcome.failed;
     }
     try {
       final opened = await _launchStore(uri);
       if (!opened) {
-        debugPrint('Could not open the Google Play update URL: $uri');
+        debugPrint('Could not open the app update store URL: $uri');
         return AppUpdateStartOutcome.failed;
       }
       return AppUpdateStartOutcome.storeOpened;
     } on Object catch (error, stackTrace) {
       debugPrint(
-        'Opening the Google Play update URL failed: $uri\n'
+        'Opening the app update store URL failed: $uri\n'
         '$error\n$stackTrace',
       );
       return AppUpdateStartOutcome.failed;
     }
   }
+
+  Uri? _storeUri(AppUpdateCandidate candidate) {
+    final configuredUrl = candidate.storeUrl?.trim();
+    if (_isIos()) {
+      final configuredUri = configuredUrl == null || configuredUrl.isEmpty
+          ? null
+          : Uri.tryParse(configuredUrl);
+      if (configuredUri != null && _isAppleStoreUri(configuredUri)) {
+        return configuredUri;
+      }
+      return Uri.parse(appStoreSearchUrl);
+    }
+    final rawUrl = configuredUrl == null || configuredUrl.isEmpty
+        ? 'https://play.google.com/store/apps/details?id=$appPackageName'
+        : configuredUrl;
+    return Uri.tryParse(rawUrl);
+  }
+
+  static bool _isAppleStoreUri(Uri uri) =>
+      uri.scheme == 'itms-apps' ||
+      ((uri.scheme == 'https' || uri.scheme == 'http') &&
+          (uri.host == 'apps.apple.com' || uri.host == 'itunes.apple.com'));
 
   void _listenForFlexibleUpdateCompletion() {
     _statusSubscription ??= _updateStatus.listen(
@@ -874,7 +920,7 @@ class AppUpdateService {
     final buildNumber = int.tryParse(packageInfo.buildNumber);
     if (buildNumber == null) {
       throw StateError(
-        'Invalid Android buildNumber from PackageInfo: '
+        'Invalid app buildNumber from PackageInfo: '
         '${packageInfo.buildNumber}.',
       );
     }
@@ -885,11 +931,16 @@ class AppUpdateService {
   }
 
   static Future<AppUpdateConfig?> _loadFirestoreUpdateConfig() async {
-    final snapshot = await FirebaseFirestore.instance
-        .collection('app_config')
-        .doc('android_update')
-        .get();
-    if (!snapshot.exists) return null;
-    return AppUpdateConfig.fromMap(snapshot.data());
+    final forIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final documentIds = forIos
+        ? const ['ios_update', 'android_update']
+        : const ['android_update'];
+    final collection = FirebaseFirestore.instance.collection('app_config');
+    for (final documentId in documentIds) {
+      final snapshot = await collection.doc(documentId).get();
+      if (!snapshot.exists) continue;
+      return AppUpdateConfig.fromMap(snapshot.data(), forIos: forIos);
+    }
+    return null;
   }
 }

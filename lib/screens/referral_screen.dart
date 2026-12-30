@@ -209,31 +209,29 @@ class _CodeCard extends StatelessWidget {
                     ),
             ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: code.isEmpty
-                        ? null
-                        : () async {
-                            await Clipboard.setData(ClipboardData(text: code));
-                            onCopied();
-                          },
-                    icon: const Icon(Icons.copy_outlined),
-                    label: Text(AppLocalizations.of(context)!.copyCode),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: code.isEmpty
+                      ? null
+                      : () async {
+                          await Clipboard.setData(ClipboardData(text: code));
+                          onCopied();
+                        },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: Text(AppLocalizations.of(context)!.copyCode),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: code.isEmpty
-                        ? null
-                        : () => SharePlus.instance.share(
-                            ShareParams(text: shareText),
-                          ),
-                    icon: const Icon(Icons.ios_share_outlined),
-                    label: Text(AppLocalizations.of(context)!.shareLink),
-                  ),
+                FilledButton.icon(
+                  onPressed: code.isEmpty
+                      ? null
+                      : () => SharePlus.instance.share(
+                          ShareParams(text: shareText),
+                        ),
+                  icon: const Icon(Icons.ios_share_outlined),
+                  label: Text(AppLocalizations.of(context)!.shareLink),
                 ),
               ],
             ),

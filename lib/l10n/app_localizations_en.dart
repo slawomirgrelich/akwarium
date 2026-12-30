@@ -216,8 +216,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Google Play opened. Continue the update in the store.';
 
   @override
+  String get appUpdateStoreOpenedAppStore =>
+      'The App Store opened. Continue the update in the store.';
+
+  @override
   String get appUpdateStartFailed =>
       'Could not start the update. Check Google Play and try again.';
+
+  @override
+  String get appUpdateStartFailedAppStore =>
+      'Could not start the update. Check the App Store and try again.';
 
   @override
   String get appUpdateCheckAction => 'Check for updates';
@@ -227,13 +235,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Verify that you are using the latest version';
 
   @override
-  String get appUpdateLatest => 'You already have the latest version.';
+  String get appUpdateLatest => 'You have the latest version of the app';
 
   @override
   String get appUpdateCheckFailed => 'Could not check for updates. Try again.';
 
   @override
-  String get appUpdateUnsupported => 'In-app updates are available on Android.';
+  String get appUpdateUnsupported =>
+      'Update checking is available on Android and iOS.';
 
   @override
   String get appUpdateCheckInProgress =>
@@ -900,6 +909,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Last water change: $days days ago',
       one: 'Last water change: 1 day ago',
+      zero: 'Last water change: today',
     );
     return '$_temp0';
   }
@@ -5901,10 +5911,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planRowRemindersPro =>
-      'All tanks, fixed water change cycle, recurring reminders';
+      'All tanks\nRecurring alerts\nWater-change cycles';
 
   @override
-  String get planRowScanner => 'AI plant scanner';
+  String get planRowScanner => 'AI scanner';
 
   @override
   String planRowScannerFree(int scans, int days, int entries) {
@@ -6602,6 +6612,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get legalTermsOfUseSubtitle =>
       'Terms for using the app and subscriptions';
+
+  @override
+  String get supportFaq => 'Support / FAQ';
+
+  @override
+  String get supportFaqSubtitle => 'Help, answers and contact';
 
   @override
   String get legalLinkOpenFailed => 'Couldn\'t open the link.';

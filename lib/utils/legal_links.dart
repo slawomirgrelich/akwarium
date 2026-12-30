@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,9 +10,13 @@ abstract final class LegalLinks {
     'https://slawomirgrelich.github.io/akwarium1/',
   );
 
-  /// Apple's standard EULA, also used as the terms of use on Android.
+  /// Terms of use and EULA.
   static final termsOfUse = Uri.parse(
-    'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+    'https://slawomirgrelich.github.io/akwarium1/#eula',
+  );
+
+  static final support = Uri.parse(
+    'https://slawomirgrelich.github.io/akwarium1/#support',
   );
 
   @visibleForTesting
@@ -22,10 +25,10 @@ abstract final class LegalLinks {
   static Future<void> open(BuildContext context, Uri uri) async {
     var opened = false;
     try {
-      opened = await (launcherOverride ??
-          (target) => launchUrl(target, mode: LaunchMode.externalApplication))(
-        uri,
-      );
+      opened =
+          await (launcherOverride ??
+              (target) =>
+                  launchUrl(target, mode: LaunchMode.externalApplication))(uri);
     } on Object catch (error) {
       debugPrint('Opening legal link failed: $error');
     }

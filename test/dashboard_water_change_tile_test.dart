@@ -76,4 +76,10 @@ void main() {
     await pumpTile(tester, daysSinceChange: 1, locale: const Locale('en'));
     expect(find.text('Last water change: 1 day ago'), findsOneWidget);
   });
+
+  testWidgets('describes a water change from today', (tester) async {
+    await pumpTile(tester, daysSinceChange: 0);
+    expect(find.text('Ostatnia podmiana: dzisiaj'), findsOneWidget);
+    expect(find.text('Ostatnia podmiana: 0 dni temu'), findsNothing);
+  });
 }

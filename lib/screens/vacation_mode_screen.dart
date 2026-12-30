@@ -258,28 +258,26 @@ class _VacationModeScreenState extends State<VacationModeScreen> {
                     const SizedBox(height: 12),
                     SelectableText(_instruction(plan, l10n)),
                     const SizedBox(height: 16),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.center,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _copyInstruction(
-                              context,
-                              _instruction(plan, l10n),
-                            ),
-                            icon: const Icon(Icons.copy_outlined),
-                            label: Text(l10n.vacationCopyInstruction),
+                        OutlinedButton.icon(
+                          onPressed: () => _copyInstruction(
+                            context,
+                            _instruction(plan, l10n),
                           ),
+                          icon: const Icon(Icons.copy_outlined),
+                          label: Text(l10n.vacationCopyInstruction),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => _shareInstruction(
-                              context,
-                              _instruction(plan, l10n),
-                            ),
-                            icon: const Icon(Icons.ios_share_outlined),
-                            label: Text(l10n.vacationShareInstruction),
+                        FilledButton.icon(
+                          onPressed: () => _shareInstruction(
+                            context,
+                            _instruction(plan, l10n),
                           ),
+                          icon: const Icon(Icons.ios_share_outlined),
+                          label: Text(l10n.vacationShareInstruction),
                         ),
                       ],
                     ),

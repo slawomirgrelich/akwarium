@@ -398,6 +398,15 @@ void main() {
         greaterThan(tester.getBottomLeft(second).dy),
       );
       expect(find.text('1 skan na 7 dni'), findsOneWidget);
+      expect(find.text('Skaner AI'), findsOneWidget);
+      expect(find.text('Skaner AI roślin'), findsNothing);
+      for (final line in [
+        'Wszystkie zbiorniki',
+        'Cykliczne alerty',
+        'i podmiany',
+      ]) {
+        expect(find.text(line), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
 

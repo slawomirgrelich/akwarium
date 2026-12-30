@@ -127,8 +127,150 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(playChecks, 1);
-    expect(find.text('Masz zainstalowaną najnowszą wersję.'), findsOneWidget);
+    expect(find.text('Masz najnowszą wersję aplikacji'), findsOneWidget);
   });
+
+  testWidgets('iOS checks only Firestore and opens the App Store', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var playChecks = 0;
+    Uri? opened;
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      isIos: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.6', buildNumber: 45),
+      checkForUpdate: () async {
+        playChecks++;
+        throw StateError('Play must not be checked on iOS');
+      },
+      loadRemoteConfig: () async => const AppUpdateConfig(
+        latestVersionCode: 46,
+        latestVersionName: '1.0.7',
+        storeUrl: 'https://apps.apple.com/pl/app/id1234567890',
+      ),
+      launchStore: (uri) async {
+        opened = uri;
+        return true;
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.checkAndPrompt(
+                context,
+                forceCheck: true,
+                showFeedback: true,
+              ),
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(playChecks, 0);
+    expect(find.text('Dostępna nowa wersja'), findsOneWidget);
+
+    await tester.tap(find.text('Aktualizuj'));
+    await tester.pumpAndSettle();
+
+    expect(opened?.host, 'apps.apple.com');
+    expect(
+      find.text('Otwarto App Store. Kontynuuj aktualizację w sklepie.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('iOS reports when the Firestore build is current', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var playChecks = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      isIos: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.6', buildNumber: 45),
+      checkForUpdate: () async {
+        playChecks++;
+        throw StateError('Play must not be checked on iOS');
+      },
+      loadRemoteConfig: () async => const AppUpdateConfig(
+        latestVersionCode: 45,
+        latestVersionName: '1.0.6',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => service.checkAndPrompt(
+                context,
+                forceCheck: true,
+                showFeedback: true,
+              ),
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(playChecks, 0);
+    expect(find.text('Masz najnowszą wersję aplikacji'), findsOneWidget);
+    expect(find.text('Dostępna nowa wersja'), findsNothing);
+  });
+
+  test(
+    'iOS falls back to an App Store page when no store URL is set',
+    () async {
+      Uri? opened;
+      final service = AppUpdateService(
+        isSupported: () => true,
+        isIos: () => true,
+        launchStore: (uri) async {
+          opened = uri;
+          return true;
+        },
+      );
+
+      final outcome = await service.startUpdate(
+        const AppUpdateCandidate(
+          buildNumber: 46,
+          versionName: '1.0.7',
+          changelog: '',
+          forceUpdate: false,
+          source: AppUpdateSource.firestore,
+        ),
+      );
+
+      expect(outcome, AppUpdateStartOutcome.storeOpened);
+      expect(opened, Uri.parse(AppUpdateService.appStoreSearchUrl));
+    },
+  );
 
   group('AppUpdateService version selection', () {
     const installed = InstalledAppVersion(

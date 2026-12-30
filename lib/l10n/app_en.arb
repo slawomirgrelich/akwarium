@@ -66,12 +66,14 @@
   "updateNowAction": "Update",
   "appUpdateDownloading": "The update is downloading. You can keep using the app.",
   "appUpdateStoreOpened": "Google Play opened. Continue the update in the store.",
+  "appUpdateStoreOpenedAppStore": "The App Store opened. Continue the update in the store.",
   "appUpdateStartFailed": "Could not start the update. Check Google Play and try again.",
+  "appUpdateStartFailedAppStore": "Could not start the update. Check the App Store and try again.",
   "appUpdateCheckAction": "Check for updates",
   "appUpdateCheckSubtitle": "Verify that you are using the latest version",
-  "appUpdateLatest": "You already have the latest version.",
+  "appUpdateLatest": "You have the latest version of the app",
   "appUpdateCheckFailed": "Could not check for updates. Try again.",
-  "appUpdateUnsupported": "In-app updates are available on Android.",
+  "appUpdateUnsupported": "Update checking is available on Android and iOS.",
   "appUpdateCheckInProgress": "An update check is already in progress.",
   "helloUser": "Hello, Slawek! 👋",
   "noNewNotifications": "No new notifications",
@@ -277,7 +279,7 @@
   ,"usedPreparations": "Products used"
   ,"chlorineParameterLabel": "Chlorine"
   ,"chlorineNonDetectableTarget": "Chlorine in aquarium replacement water should be non-detectable."
-  ,"dashboardWaterFreshness": "{days, plural, =1{Last water change: 1 day ago} other{Last water change: {days} days ago}}"
+  ,"dashboardWaterFreshness": "{days, plural, =0{Last water change: today} =1{Last water change: 1 day ago} other{Last water change: {days} days ago}}"
   ,"@dashboardWaterFreshness": {"placeholders": {"days": {"type": "int"}}}
   ,"dashboardWaterStatusFresh": "Water is fresh"
   ,"dashboardWaterStatusFreshDescription": "A water change is not needed right now."
@@ -1894,8 +1896,8 @@
   ,"planRowReminders": "Reminders"
   ,"planRowRemindersFree": "Active tank, up to {limit} journal reminders"
   ,"@planRowRemindersFree": {"placeholders": {"limit": {"type": "int"}}}
-  ,"planRowRemindersPro": "All tanks, fixed water change cycle, recurring reminders"
-  ,"planRowScanner": "AI plant scanner"
+  ,"planRowRemindersPro": "All tanks\nRecurring alerts\nWater-change cycles"
+  ,"planRowScanner": "AI scanner"
   ,"planRowScannerFree": "{scans} scan per {days} days\n{entries} full history cards"
   ,"@planRowScannerFree": {"placeholders": {"scans": {"type": "int"}, "days": {"type": "int"}, "entries": {"type": "int"}}}
   ,"planRowScannerPro": "Unlimited scans\nFull history\nComparison over time"
@@ -2122,6 +2124,8 @@
   ,"legalTermsOfUse": "Terms of Use (EULA)"
   ,"legalPrivacyPolicySubtitle": "How we process and protect your data"
   ,"legalTermsOfUseSubtitle": "Terms for using the app and subscriptions"
+  ,"supportFaq": "Support / FAQ"
+  ,"supportFaqSubtitle": "Help, answers and contact"
   ,"legalLinkOpenFailed": "Couldn't open the link."
   ,"deleteAccountTitle": "Delete account"
   ,"deleteAccountSubtitle": "Permanently delete your account and all saved data"

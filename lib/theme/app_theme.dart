@@ -33,8 +33,15 @@ class AppTheme {
       scaffoldBackgroundColor: _lightScaffold,
       canvasColor: _lightSurface,
       snackBarTheme: const SnackBarThemeData(
+        backgroundColor: _darkSurface,
+        contentTextStyle: TextStyle(color: _darkOnSurface),
+        actionTextColor: _darkPrimary,
+        closeIconColor: _darkOnSurfaceVariant,
         behavior: SnackBarBehavior.floating,
         insetPadding: EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Color(0xFFF9FBFB),
@@ -103,8 +110,15 @@ class AppTheme {
       scaffoldBackgroundColor: _darkScaffold,
       canvasColor: _darkScaffold,
       snackBarTheme: const SnackBarThemeData(
+        backgroundColor: _darkSurface,
+        contentTextStyle: TextStyle(color: _darkOnSurface),
+        actionTextColor: _darkPrimary,
+        closeIconColor: _darkOnSurfaceVariant,
         behavior: SnackBarBehavior.floating,
         insetPadding: EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: _darkScaffold,

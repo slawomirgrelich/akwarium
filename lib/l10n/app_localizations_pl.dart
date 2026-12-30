@@ -215,8 +215,16 @@ class AppLocalizationsPl extends AppLocalizations {
       'Otwarto Google Play. Kontynuuj aktualizację w sklepie.';
 
   @override
+  String get appUpdateStoreOpenedAppStore =>
+      'Otwarto App Store. Kontynuuj aktualizację w sklepie.';
+
+  @override
   String get appUpdateStartFailed =>
       'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.';
+
+  @override
+  String get appUpdateStartFailedAppStore =>
+      'Nie udało się uruchomić aktualizacji. Sprawdź App Store i spróbuj ponownie.';
 
   @override
   String get appUpdateCheckAction => 'Sprawdź aktualizacje';
@@ -225,7 +233,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get appUpdateCheckSubtitle => 'Weryfikuj dostępność najnowszej wersji';
 
   @override
-  String get appUpdateLatest => 'Masz zainstalowaną najnowszą wersję.';
+  String get appUpdateLatest => 'Masz najnowszą wersję aplikacji';
 
   @override
   String get appUpdateCheckFailed =>
@@ -233,7 +241,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get appUpdateUnsupported =>
-      'Aktualizacje w aplikacji są dostępne na Androidzie.';
+      'Sprawdzanie aktualizacji jest dostępne na Androidzie i iOS.';
 
   @override
   String get appUpdateCheckInProgress =>
@@ -902,6 +910,7 @@ class AppLocalizationsPl extends AppLocalizations {
       locale: localeName,
       other: 'Ostatnia podmiana: $days dni temu',
       one: 'Ostatnia podmiana: 1 dzień temu',
+      zero: 'Ostatnia podmiana: dzisiaj',
     );
     return '$_temp0';
   }
@@ -5934,10 +5943,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get planRowRemindersPro =>
-      'Wszystkie zbiorniki, stały cykl podmian, przypomnienia cykliczne';
+      'Wszystkie zbiorniki\nCykliczne alerty\ni podmiany';
 
   @override
-  String get planRowScanner => 'Skaner AI roślin';
+  String get planRowScanner => 'Skaner AI';
 
   @override
   String planRowScannerFree(int scans, int days, int entries) {
@@ -6639,6 +6648,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get legalTermsOfUseSubtitle =>
       'Warunki korzystania z aplikacji i subskrypcji';
+
+  @override
+  String get supportFaq => 'Wsparcie / FAQ';
+
+  @override
+  String get supportFaqSubtitle => 'Pomoc, odpowiedzi i kontakt';
 
   @override
   String get legalLinkOpenFailed => 'Nie udało się otworzyć linku.';
