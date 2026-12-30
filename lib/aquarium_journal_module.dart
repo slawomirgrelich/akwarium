@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'utils/localized_labels.dart';
 import 'utils/recurrence_interval.dart';
 import 'utils/recurrence_format.dart';
+import 'utils/scan_image.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -849,11 +850,20 @@ class _AddJournalEntryModalState extends State<AddJournalEntryModal> {
 
   Future<void> _pickImages(ImageSource source) async {
     final cameraImage = source == ImageSource.camera
-        ? await _picker.pickImage(source: source, imageQuality: 82)
+        ? await _picker.pickImage(
+            source: source,
+            imageQuality: scanImageQuality,
+            maxWidth: scanImageMaxDimension,
+            maxHeight: scanImageMaxDimension,
+          )
         : null;
     final selected = source == ImageSource.camera
         ? (cameraImage == null ? <XFile>[] : [cameraImage])
-        : await _picker.pickMultiImage(imageQuality: 82);
+        : await _picker.pickMultiImage(
+            imageQuality: scanImageQuality,
+            maxWidth: scanImageMaxDimension,
+            maxHeight: scanImageMaxDimension,
+          );
     for (final file in selected) {
       final bytes = await file.readAsBytes();
       _images.add(

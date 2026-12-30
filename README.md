@@ -144,7 +144,8 @@ w trybie `mode: 'plant'` z celem `goal`: `identify` (identyfikacja gatunku),
 po stronie serwera (nagłówek `x-goog-api-key`), a logi nie zawierają uid, treści
 odpowiedzi modelu ani komunikatów błędów — tylko kod/klasę błędu.
 
-Odpowiedź: `{goal, result, quota}`. `result` zawiera sekcje `identification`
+Odpowiedź: `{goal, result, quota}`. `result` zawiera `subjectType`
+(`plant|fish|invertebrate|unknown`), sekcje `identification`
 (`commonName`, `latinName`, `confidence`, `alternatives`) oraz `diagnosis`
 (`condition`, `summary`, `issues[{type: deficiency|algae|leaf_loss|pest|other}]`,
 `actions`). Parser (`lib/models/plant_scan.dart`) akceptuje też starsze kształty
@@ -165,8 +166,15 @@ Plany:
 Historia skanów: `users/{uid}/plant_scans` (`goal`, `result`, miniatura JPEG
 ~160 px w base64, `tankId`, `tankName`, `note`, `createdAt`, `updatedAt`).
 Zapis działa offline (cache Firestore). Szybkie akcje wyniku: przypięcie do
-zbiornika (z opcjonalnym monitorowaniem przypadku), kalkulator nawozów i
-harmonogram nawożenia zbiornika.
+zbiornika (z opcjonalnym monitorowaniem przypadku) i udostępnianie; dla roślin
+kalkulator i harmonogram nawożenia, dla ryb i bezkręgowców parametry wody i
+obsada. Bez `subjectType` (starszy backend lub zapis) typ wynika z objawów i
+katalogu gatunków; nierozpoznany obiekt dostaje tylko parametry wody.
+
+Zdjęcie jest skalowane do 1280×1280 (JPEG 80) przed wysłaniem.
+
+Nieobsłużone wyjątki w buildach release trafiają do Firebase Crashlytics
+(`lib/services/crash_reporting.dart`).
 
 Tryb demonstracyjny (tylko debug): `--dart-define=AI_SCANNER_MOCK=true`.
 Po zmianach wdroż: `firebase deploy --only functions,firestore:rules`.

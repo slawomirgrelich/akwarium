@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:akwarium/ai_scanner_service.dart';
 import 'package:akwarium/models/plant_scan.dart';
 import 'package:akwarium/services/plant_scan_service.dart';
+import 'package:akwarium/utils/scan_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +152,48 @@ void main() {
       expect(parseScanConfidence(null), isNull);
     });
 
+    test('subject comes from the backend, else issue types or the catalog', () {
+      PlantScanSubject subjectOf(Map<String, Object?> json) =>
+          PlantScanResult.fromJson(
+            json,
+            goal: PlantScanGoal.both,
+          ).resolvedSubject;
+      Map<String, Object?> species(String latinName) => {
+        'identification': {'latinName': latinName},
+      };
+
+      expect(subjectOf(species('Paracheirodon innesi')), PlantScanSubject.fish);
+      expect(
+        subjectOf(species('Neocaridina davidi')),
+        PlantScanSubject.invertebrate,
+      );
+      expect(subjectOf(species('Ignotus ignotus')), PlantScanSubject.unknown);
+      expect(
+        subjectOf({...species('Ignotus ignotus'), 'subjectType': 'fish'}),
+        PlantScanSubject.fish,
+      );
+      expect(
+        subjectOf({
+          'diagnosis': {
+            'condition': 'minor',
+            'issues': [
+              {'type': 'leaf_loss', 'name': 'Opadanie liści'},
+            ],
+          },
+        }),
+        PlantScanSubject.plant,
+      );
+      final fishCase = PlantScanResult.fromJson({
+        'subjectType': 'fish',
+        'diagnosis': {'condition': 'attention', 'summary': 'Ospa'},
+      }, goal: PlantScanGoal.diagnose);
+      expect(
+        fishCase.toDiagnosisResult(fallbackSummary: 'x')!.category,
+        AiDiagnosisCategory.fishDisease,
+      );
+      expect(fishCase.toMap()['subjectType'], 'fish');
+    });
+
     test('diagnosis converts to an AI case result for monitoring', () {
       final result = PlantScanResult.fromJson(
         structuredResponse(),
@@ -262,6 +306,42 @@ void main() {
         );
       },
     );
+
+    test('internal errors are told apart by their reason', () {
+      AiDiagnosisFailure failure(Object? details) =>
+          AiScannerService.failureForFunctionsError('internal', details);
+      expect(failure(null), AiDiagnosisFailure.serverError);
+      expect(
+        failure(const {'model': 'gemini'}),
+        AiDiagnosisFailure.invalidResponse,
+      );
+      expect(PlantScanService.mapFunctionsError('internal', null).code, 'internal');
+    });
+
+    test('oversized photos are downscaled before upload', () async {
+      // A valid PNG padded past the upload limit.
+      final oversized = Uint8List(maxScanImageBytes + 1)
+        ..setAll(0, pngBytes());
+      Map<String, Object?>? sent;
+      final service = PlantScanService(
+        useMock: false,
+        backendCall: (payload) async {
+          sent = payload;
+          return {'result': structuredResponse()};
+        },
+      );
+      await service.scan(
+        imageBytes: oversized,
+        mimeType: 'image/png',
+        languageCode: 'pl',
+        goal: PlantScanGoal.both,
+      );
+      expect(sent!['mimeType'], 'image/jpeg');
+      expect(
+        base64Decode(sent!['imageBase64']! as String).length,
+        lessThan(maxScanImageBytes),
+      );
+    });
 
     test('debug details never carry provider bodies or messages', () {
       final error = PlantScanService.mapFunctionsError('internal', const {

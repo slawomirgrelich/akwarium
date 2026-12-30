@@ -2,6 +2,7 @@ import 'firebase_options.dart';
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ import 'utils/water_assessment_localization.dart';
 import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
 import 'utils/aquarium_model_conversion.dart';
+import 'utils/scan_image.dart';
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/calculators_screen.dart';
@@ -58,6 +60,7 @@ import 'screens/species_atlas_screen.dart';
 import 'screens/water_parameters_chart_screen.dart';
 import 'services/auth_service.dart';
 import 'services/admin_service.dart';
+import 'services/crash_reporting.dart';
 import 'services/firestore_service.dart';
 import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
@@ -90,6 +93,8 @@ Future<void> main() async {
   debugPrint('[STARTUP] Dart entry reached before binding initialization.');
   WidgetsFlutterBinding.ensureInitialized();
   configureFlutterErrorRendering();
+  PlatformDispatcher.instance.onError =
+      CrashReporting.instance.recordUncaughtError;
   debugPrint('[STARTUP] Widgets binding initialized.');
   _configureImagePicker();
 
@@ -124,6 +129,7 @@ void configureFlutterErrorRendering() {
       '${details.stack ?? StackTrace.empty}',
     );
     FlutterError.dumpErrorToConsole(details);
+    CrashReporting.instance.recordFlutterError(details);
   };
   ErrorWidget.builder = (details) {
     final stack = details.stack?.toString() ?? 'Brak stack trace.';
@@ -298,6 +304,7 @@ class _Bootstrap {
           Firebase.initializeApp(
             options: DefaultFirebaseOptions.currentPlatform,
           ).then((_) {
+            unawaited(CrashReporting.instance.start());
             FirebaseFirestore.instance.settings = const Settings(
               persistenceEnabled: true,
             );
@@ -2302,8 +2309,9 @@ class _AlgaeAssistantPageState extends State<AlgaeAssistantPage> {
     if (source == null) return;
     final file = await _picker.pickImage(
       source: source,
-      imageQuality: 80,
-      maxWidth: 1600,
+      imageQuality: scanImageQuality,
+      maxWidth: scanImageMaxDimension,
+      maxHeight: scanImageMaxDimension,
     );
     if (file == null) return;
     final bytes = await file.readAsBytes();

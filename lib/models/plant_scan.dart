@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../ai_scanner_service.dart';
+import '../data/species_catalog.dart';
+import '../data/species_catalog_en.dart';
 import '../services/plan_limits.dart';
+import '../utils/species_search.dart';
 import 'partner_offer.dart';
+import 'species_models.dart';
 
 /// What the user wants the AI plant scanner to do with the photo.
 enum PlantScanGoal {
@@ -261,6 +265,24 @@ class PlantDiagnosis {
   };
 }
 
+/// Kind of the main object in the photo; drives result icons and actions.
+enum PlantScanSubject {
+  plant,
+  fish,
+  invertebrate,
+  unknown;
+
+  bool get isAnimal => this == fish || this == invertebrate;
+
+  static PlantScanSubject fromWire(Object? value) {
+    final normalized = '$value'.trim().toLowerCase();
+    for (final subject in values) {
+      if (subject.name == normalized) return subject;
+    }
+    return PlantScanSubject.unknown;
+  }
+}
+
 /// Structured result of one AI plant scan. Identification and diagnosis are
 /// kept apart so the UI can present them as separate sections.
 class PlantScanResult {
@@ -268,13 +290,31 @@ class PlantScanResult {
     required this.goal,
     this.identification,
     this.diagnosis,
+    this.subject = PlantScanSubject.unknown,
     this.isMock = false,
   });
 
   final PlantScanGoal goal;
   final PlantIdentification? identification;
   final PlantDiagnosis? diagnosis;
+  final PlantScanSubject subject;
   final bool isMock;
+
+  /// [subject] reported by the backend, else inferred (older backend versions
+  /// and history) from plant-only issue types or the bundled species catalog.
+  PlantScanSubject get resolvedSubject {
+    if (subject != PlantScanSubject.unknown) return subject;
+    const plantOnly = {
+      PlantIssueKind.deficiency,
+      PlantIssueKind.algae,
+      PlantIssueKind.leafLoss,
+    };
+    if (diagnosis?.issues.any((i) => plantOnly.contains(i.kind)) ?? false) {
+      return PlantScanSubject.plant;
+    }
+    final match = identification?.primary;
+    return match == null ? PlantScanSubject.unknown : _catalogSubject(match);
+  }
 
   /// Parses a model answer. Accepts the structured plant shape as well as the
   /// legacy species (`namePl`, `nazwa_polska`) and diagnosis (`problemName`)
@@ -319,6 +359,7 @@ class PlantScanResult {
       goal: goal,
       identification: goal.wantsIdentification ? identification : null,
       diagnosis: goal.wantsDiagnosis ? diagnosis : null,
+      subject: PlantScanSubject.fromWire(json['subjectType']),
       isMock: json['isMock'] == true,
     );
   }
@@ -337,6 +378,7 @@ class PlantScanResult {
     'goal': goal.wireName,
     if (identification != null) 'identification': identification!.toMap(),
     if (diagnosis != null) 'diagnosis': diagnosis!.toMap(),
+    if (subject != PlantScanSubject.unknown) 'subjectType': subject.name,
     if (isMock) 'isMock': true,
   };
 
@@ -352,15 +394,48 @@ class PlantScanResult {
         firstIssue?.name ?? (species.isNotEmpty ? species : fallbackSummary);
     return AiDiagnosisResult(
       problemName: name,
-      category: diagnosis.issues.any((i) => i.kind == PlantIssueKind.algae)
-          ? AiDiagnosisCategory.algae
-          : AiDiagnosisCategory.plantIssue,
+      category: switch (resolvedSubject) {
+        PlantScanSubject.fish => AiDiagnosisCategory.fishDisease,
+        PlantScanSubject.invertebrate => AiDiagnosisCategory.other,
+        _ when diagnosis.issues.any((i) => i.kind == PlantIssueKind.algae) =>
+          AiDiagnosisCategory.algae,
+        _ => AiDiagnosisCategory.plantIssue,
+      },
       confidence:
           firstIssue?.confidence ?? identification?.primary.confidence ?? 50,
       summary: diagnosis.summary.isNotEmpty ? diagnosis.summary : name,
       actions: diagnosis.actions,
     );
   }
+}
+
+/// Matches by Latin or common name, else by a genus with a single category.
+PlantScanSubject _catalogSubject(PlantSpeciesMatch match) {
+  final latin = normalizeSpeciesSearch(match.latinName);
+  final common = normalizeSpeciesSearch(match.commonName);
+  final genus = latin.split(' ').first;
+  final genusCategories = <SpeciesCategory>{};
+  PlantScanSubject subjectOf(SpeciesCategory category) => switch (category) {
+    SpeciesCategory.fish => PlantScanSubject.fish,
+    SpeciesCategory.plant => PlantScanSubject.plant,
+    SpeciesCategory.invertebrate => PlantScanSubject.invertebrate,
+  };
+  for (final species in speciesCatalog) {
+    final catalogLatin = normalizeSpeciesSearch(species.nameLatin);
+    if ((latin.isNotEmpty && catalogLatin == latin) ||
+        (common.isNotEmpty &&
+            (normalizeSpeciesSearch(species.namePl) == common ||
+                normalizeSpeciesSearch(speciesNamesEn[species.id] ?? '') ==
+                    common))) {
+      return subjectOf(species.category);
+    }
+    if (genus.length >= 4 && catalogLatin.split(' ').first == genus) {
+      genusCategories.add(species.category);
+    }
+  }
+  return genusCategories.length == 1
+      ? subjectOf(genusCategories.single)
+      : PlantScanSubject.unknown;
 }
 
 /// Free/PRO scan allowance shown above the scanner.

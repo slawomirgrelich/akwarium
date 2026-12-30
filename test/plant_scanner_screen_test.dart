@@ -214,6 +214,44 @@ void main() {
     }
   });
 
+  testWidgets('quick actions match the recognized subject', (tester) async {
+    await pump(
+      tester,
+      _app(
+        _screen(
+          backend: (payload) async => {
+            'goal': 'identify',
+            'result': {
+              'subjectType': 'fish',
+              'identification': {'commonName': 'Neonek'},
+            },
+          },
+        ),
+        pro: true,
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plantScanWaterParameters')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanStocking')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanCalculator')), findsNothing);
+    expect(find.byKey(const Key('plantScanSchedule')), findsNothing);
+  });
+
+  testWidgets('plants keep fertilizer quick actions', (tester) async {
+    await pump(tester, _app(_screen(), pro: true));
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('plantScanCalculator')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanSchedule')), findsOneWidget);
+    expect(find.byKey(const Key('plantScanWaterParameters')), findsNothing);
+    expect(find.byKey(const Key('plantScanStocking')), findsNothing);
+  });
+
   testWidgets('backend errors show a localized message without leaking data', (
     tester,
   ) async {

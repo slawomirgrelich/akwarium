@@ -9,6 +9,7 @@ import 'package:image/image.dart' as img;
 import '../ai_scanner_service.dart';
 import '../models/plant_scan.dart';
 import '../utils/firebase_runtime.dart';
+import '../utils/scan_image.dart';
 
 /// Sends the callable payload and returns the raw response map.
 typedef PlantScanBackendCall =
@@ -54,33 +55,57 @@ class PlantScanService {
     if (useMock) {
       return PlantScanOutcome(result: mockPlantScan(goal, languageCode));
     }
-    final validatedMimeType = AiScannerService.validateImageInput(
+    var validatedMimeType = AiScannerService.validateImageInput(
       imageBytes,
       mimeType,
     );
+    var upload = imageBytes;
+    if (upload.length > maxScanImageBytes) {
+      upload = await _downscale(upload);
+      validatedMimeType = 'image/jpeg';
+    }
     final Map<String, dynamic> response;
     try {
       response = await _call({
-        'imageBase64': base64Encode(imageBytes),
+        'imageBase64': base64Encode(upload),
         'mimeType': validatedMimeType,
         'languageCode': languageCode,
         'mode': 'plant',
         'goal': goal.wireName,
-      });
+      }).timeout(const Duration(seconds: 110));
     } on AiDiagnosisException {
       rethrow;
     } on FirebaseFunctionsException catch (error) {
       throw mapFunctionsError(error.code, error.details);
     } on TimeoutException {
-      throw const AiDiagnosisException(AiDiagnosisFailure.timeout);
+      throw const AiDiagnosisException(
+        AiDiagnosisFailure.timeout,
+        code: 'timeout',
+      );
     } on Object catch (error) {
       // Only the error type is kept: messages can include request payloads.
       throw AiDiagnosisException(
         AiDiagnosisFailure.unavailable,
         debugDetails: 'function=$functionName, error=${error.runtimeType}',
+        code: '${error.runtimeType}',
       );
     }
     return parseResponse(response, goal);
+  }
+
+  static Future<Uint8List> _downscale(Uint8List bytes) async {
+    Uint8List? resized;
+    try {
+      resized = await compute(downscaleScanImage, bytes);
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('Scan image downscale failed: ${error.runtimeType}');
+      }
+    }
+    if (resized == null || resized.length > maxScanImageBytes) {
+      throw const AiDiagnosisException(AiDiagnosisFailure.imageTooLarge);
+    }
+    return resized;
   }
 
   /// Maps a callable error to a user-safe failure. Debug details contain the
@@ -96,6 +121,7 @@ class PlantScanService {
       renewsAt: failure == AiDiagnosisFailure.freeLimitReached
           ? AiScannerService.freeQuotaRenewsAt(details)
           : null,
+      code: providerStatus is num ? '$code/$providerStatus' : code,
     );
   }
 
@@ -148,6 +174,7 @@ PlantScanResult mockPlantScan(PlantScanGoal goal, String languageCode) {
   final pl = languageCode == 'pl';
   return PlantScanResult(
     goal: goal,
+    subject: PlantScanSubject.plant,
     isMock: true,
     identification: goal.wantsIdentification
         ? PlantIdentification(

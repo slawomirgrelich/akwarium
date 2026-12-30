@@ -8573,6 +8573,36 @@ abstract class AppLocalizations {
   /// **'Wystąpił nieoczekiwany błąd podczas analizy zdjęcia.'**
   String get scannerUnexpectedFailure;
 
+  /// No description provided for @scannerImageTooLarge.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zdjęcie jest zbyt duże, aby je wysłać. Zrób je ponownie lub wybierz mniejsze.'**
+  String get scannerImageTooLarge;
+
+  /// No description provided for @scannerGalleryPermissionDenied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak dostępu do zdjęć. Zezwól na dostęp w ustawieniach urządzenia lub zrób zdjęcie aparatem.'**
+  String get scannerGalleryPermissionDenied;
+
+  /// No description provided for @scannerServerError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Serwer skanera AI zgłosił błąd wewnętrzny podczas przetwarzania zdjęcia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza, przekaż kod błędu pomocy technicznej.'**
+  String get scannerServerError;
+
+  /// No description provided for @scannerOpenSettings.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz ustawienia'**
+  String get scannerOpenSettings;
+
+  /// No description provided for @scannerErrorCode.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kod błędu: {code}'**
+  String scannerErrorCode(String code);
+
   /// No description provided for @scannerConfidence.
   ///
   /// In pl, this message translates to:
@@ -9858,6 +9888,18 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Harmonogram nawożenia'**
   String get plantScanOpenSchedule;
+
+  /// No description provided for @plantScanOpenWaterParameters.
+  ///
+  /// In pl, this message translates to:
+  /// **'Parametry wody'**
+  String get plantScanOpenWaterParameters;
+
+  /// No description provided for @plantScanOpenStocking.
+  ///
+  /// In pl, this message translates to:
+  /// **'Obsada'**
+  String get plantScanOpenStocking;
 
   /// No description provided for @plantScanPinned.
   ///

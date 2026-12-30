@@ -1543,6 +1543,12 @@
   ,"scannerInvalidResponse": "The AI service returned an unreadable result. Try a clearer photo."
   ,"scannerRequestFailure": "The AI request failed. Please try again."
   ,"scannerUnexpectedFailure": "An unexpected error occurred while analyzing the photo."
+  ,"scannerImageTooLarge": "The photo is too large to send. Retake it or choose a smaller one."
+  ,"scannerGalleryPermissionDenied": "Photo access is denied. Allow it in device settings or take a photo with the camera."
+  ,"scannerServerError": "The AI scanner server reported an internal error while processing the photo. Try again shortly. If it keeps happening, send the error code to support."
+  ,"scannerOpenSettings": "Open settings"
+  ,"scannerErrorCode": "Error code: {code}"
+  ,"@scannerErrorCode": {"placeholders": {"code": {"type": "String"}}}
   ,"scannerConfidence": "Confidence: {percent}%"
   ,"@scannerConfidence": {"placeholders": {"percent": {"type": "int"}}}
   ,"scannerCategoryFishDisease": "Possible fish health issue"
@@ -1784,6 +1790,8 @@
   ,"plantScanPinToTank": "Pin to tank"
   ,"plantScanOpenCalculator": "Fertilizer calculator"
   ,"plantScanOpenSchedule": "Fertilizing schedule"
+  ,"plantScanOpenWaterParameters": "Water parameters"
+  ,"plantScanOpenStocking": "Stocking"
   ,"plantScanPinned": "Scan pinned to “{tank}”."
   ,"@plantScanPinned": {"placeholders": {"tank": {"type": "String"}}}
   ,"plantScanPinMonitor": "Monitor the problem (AI case and reminder)"

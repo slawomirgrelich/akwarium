@@ -1545,6 +1545,12 @@
   ,"scannerInvalidResponse": "Usługa AI zwróciła nieczytelny wynik. Spróbuj zrobić wyraźniejsze zdjęcie."
   ,"scannerRequestFailure": "Żądanie do AI nie powiodło się. Spróbuj ponownie."
   ,"scannerUnexpectedFailure": "Wystąpił nieoczekiwany błąd podczas analizy zdjęcia."
+  ,"scannerImageTooLarge": "Zdjęcie jest zbyt duże, aby je wysłać. Zrób je ponownie lub wybierz mniejsze."
+  ,"scannerGalleryPermissionDenied": "Brak dostępu do zdjęć. Zezwól na dostęp w ustawieniach urządzenia lub zrób zdjęcie aparatem."
+  ,"scannerServerError": "Serwer skanera AI zgłosił błąd wewnętrzny podczas przetwarzania zdjęcia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza, przekaż kod błędu pomocy technicznej."
+  ,"scannerOpenSettings": "Otwórz ustawienia"
+  ,"scannerErrorCode": "Kod błędu: {code}"
+  ,"@scannerErrorCode": {"placeholders": {"code": {"type": "String"}}}
   ,"scannerConfidence": "Pewność: {percent}%"
   ,"@scannerConfidence": {"placeholders": {"percent": {"type": "int"}}}
   ,"scannerCategoryFishDisease": "Możliwy problem zdrowotny ryby"
@@ -1786,6 +1792,8 @@
   ,"plantScanPinToTank": "Przypnij do zbiornika"
   ,"plantScanOpenCalculator": "Kalkulator nawozów"
   ,"plantScanOpenSchedule": "Harmonogram nawożenia"
+  ,"plantScanOpenWaterParameters": "Parametry wody"
+  ,"plantScanOpenStocking": "Obsada"
   ,"plantScanPinned": "Przypięto skan do zbiornika „{tank}”."
   ,"@plantScanPinned": {"placeholders": {"tank": {"type": "String"}}}
   ,"plantScanPinMonitor": "Monitoruj problem (przypadek AI i przypomnienie)"

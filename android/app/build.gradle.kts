@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
     // END: FlutterFire Configuration
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -36,7 +37,7 @@ android {
         }
     }
 
-buildTypes {
+    buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(

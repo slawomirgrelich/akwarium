@@ -458,7 +458,9 @@ function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
   return 'Jesteś ostrożnym ekspertem akwarystycznym (ryby, bezkręgowce i rośliny akwariowe). ' +
     `${subject} ${task} Odpowiadaj po ${language}. Pewność podawaj w skali 0-100. ` +
     'Jeśli nie masz pewności, obniż confidence zamiast zgadywać. ' +
-    `Zwróć WYŁĄCZNIE poprawny JSON: {${sections}}.`;
+    'W "subjectType" podaj rodzaj głównego obiektu: plant (roślina), fish (ryba), ' +
+    'invertebrate (bezkręgowiec) albo unknown. ' +
+    `Zwróć WYŁĄCZNIE poprawny JSON: {"subjectType":"plant|fish|invertebrate|unknown",${sections}}.`;
 }
 
 function legacyPrompt(mode: AiScanMode, languageCode: string): string {

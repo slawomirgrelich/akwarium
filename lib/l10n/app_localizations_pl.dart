@@ -4850,6 +4850,26 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wystąpił nieoczekiwany błąd podczas analizy zdjęcia.';
 
   @override
+  String get scannerImageTooLarge =>
+      'Zdjęcie jest zbyt duże, aby je wysłać. Zrób je ponownie lub wybierz mniejsze.';
+
+  @override
+  String get scannerGalleryPermissionDenied =>
+      'Brak dostępu do zdjęć. Zezwól na dostęp w ustawieniach urządzenia lub zrób zdjęcie aparatem.';
+
+  @override
+  String get scannerServerError =>
+      'Serwer skanera AI zgłosił błąd wewnętrzny podczas przetwarzania zdjęcia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza, przekaż kod błędu pomocy technicznej.';
+
+  @override
+  String get scannerOpenSettings => 'Otwórz ustawienia';
+
+  @override
+  String scannerErrorCode(String code) {
+    return 'Kod błędu: $code';
+  }
+
+  @override
   String scannerConfidence(int percent) {
     return 'Pewność: $percent%';
   }
@@ -5598,6 +5618,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get plantScanOpenSchedule => 'Harmonogram nawożenia';
+
+  @override
+  String get plantScanOpenWaterParameters => 'Parametry wody';
+
+  @override
+  String get plantScanOpenStocking => 'Obsada';
 
   @override
   String plantScanPinned(String tank) {

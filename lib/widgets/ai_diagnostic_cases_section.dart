@@ -8,6 +8,7 @@ import '../models/ai_diagnostic_case.dart';
 import '../services/ai_diagnostic_case_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
+import '../utils/scan_image.dart';
 
 class AiDiagnosticCasesSection extends StatefulWidget {
   const AiDiagnosticCasesSection({
@@ -614,8 +615,9 @@ class _AddFollowUpDialogState extends State<_AddFollowUpDialog> {
   Future<void> _pick(ImageSource source) async {
     final file = await _picker.pickImage(
       source: source,
-      imageQuality: 85,
-      maxWidth: 1800,
+      imageQuality: scanImageQuality,
+      maxWidth: scanImageMaxDimension,
+      maxHeight: scanImageMaxDimension,
     );
     if (file == null) return;
     final bytes = await file.readAsBytes();

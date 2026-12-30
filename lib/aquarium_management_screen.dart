@@ -28,6 +28,7 @@ import 'widgets/species_autocomplete_field.dart';
 import 'utils/localized_labels.dart';
 import 'utils/species_search.dart';
 import 'utils/aquarium_model_conversion.dart';
+import 'utils/scan_image.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
 
@@ -1932,7 +1933,12 @@ class _AddInhabitantModalState extends State<AddInhabitantModal> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final file = await _picker.pickImage(source: source, imageQuality: 80);
+    final file = await _picker.pickImage(
+      source: source,
+      imageQuality: scanImageQuality,
+      maxWidth: scanImageMaxDimension,
+      maxHeight: scanImageMaxDimension,
+    );
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (mounted) {

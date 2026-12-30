@@ -376,6 +376,7 @@ class _NewTicketScreenState extends State<NewTicketScreen> {
         source: ImageSource.gallery,
         imageQuality: 82,
         maxWidth: 2200,
+        maxHeight: 2200,
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();

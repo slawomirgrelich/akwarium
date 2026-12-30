@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'dart:convert';
 
+import 'package:app_settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai_scanner_service.dart';
 import '../aquarium_calculators_screen.dart';
@@ -18,19 +20,25 @@ import '../models/aquarium_reminder.dart';
 import '../models/partner_offer.dart';
 import '../models/plant_scan.dart';
 import '../services/ai_diagnostic_case_service.dart';
+import '../services/crash_reporting.dart';
 import '../services/database_service.dart';
 import '../services/plant_scan_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
 import '../utils/app_snackbar.dart';
 import '../utils/firebase_runtime.dart';
+import '../utils/scan_image.dart';
+import '../water_test_screen.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/recommended_products_section.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../widgets/share_summary_card.dart';
 import 'tank_fertilizer_schedule_screen.dart';
+import 'tank_stocking_screen.dart';
 
 typedef PlantScanThumbnailBuilder = Future<String> Function(Uint8List bytes);
+
+const _pendingPickKey = 'plant_scanner_pending_pick';
 
 /// Readable, localized message for every scanner failure. Raw error text is
 /// never shown to the user.
@@ -60,10 +68,14 @@ String localizedAiScannerFailure(
   AiDiagnosisFailure.requestFailed => l10n.scannerRequestFailure,
   AiDiagnosisFailure.invalidImage => l10n.scannerInvalidImage,
   AiDiagnosisFailure.unsupportedImage => l10n.scannerUnsupportedImage,
+  AiDiagnosisFailure.imageTooLarge => l10n.scannerImageTooLarge,
   AiDiagnosisFailure.cameraPermissionDenied =>
     l10n.scannerCameraPermissionDenied,
   AiDiagnosisFailure.cameraUnavailable => l10n.scannerCameraUnavailable,
+  AiDiagnosisFailure.galleryPermissionDenied =>
+    l10n.scannerGalleryPermissionDenied,
   AiDiagnosisFailure.imagePicker => l10n.scannerPhotoPickerFailure,
+  AiDiagnosisFailure.serverError => l10n.scannerServerError,
   AiDiagnosisFailure.unavailable => l10n.scannerUnexpectedFailure,
 };
 
@@ -101,13 +113,24 @@ Color _conditionColor(PlantCondition condition) => switch (condition) {
   PlantCondition.unknown => const Color(0xFF94A3B8),
 };
 
-IconData _issueIcon(PlantIssueKind kind) => switch (kind) {
-  PlantIssueKind.deficiency => Icons.science_outlined,
-  PlantIssueKind.algae => Icons.grass,
-  PlantIssueKind.leafLoss => Icons.energy_savings_leaf_outlined,
-  PlantIssueKind.pest => Icons.bug_report_outlined,
-  PlantIssueKind.other => Icons.visibility_outlined,
+IconData plantScanSubjectIcon(PlantScanSubject subject) => switch (subject) {
+  PlantScanSubject.plant => Icons.eco_outlined,
+  PlantScanSubject.fish => Icons.set_meal_outlined,
+  PlantScanSubject.invertebrate => Icons.bug_report_outlined,
+  PlantScanSubject.unknown => Icons.image_search_outlined,
 };
+
+IconData _issueIcon(PlantIssueKind kind, PlantScanSubject subject) =>
+    switch (kind) {
+      PlantIssueKind.deficiency => Icons.science_outlined,
+      PlantIssueKind.algae => Icons.grass,
+      PlantIssueKind.leafLoss => Icons.energy_savings_leaf_outlined,
+      PlantIssueKind.pest => Icons.bug_report_outlined,
+      PlantIssueKind.other =>
+        subject.isAnimal
+            ? Icons.monitor_heart_outlined
+            : Icons.visibility_outlined,
+    };
 
 /// Shareable summary of a scan result: species and condition only, without
 /// tank identifiers or account data.
@@ -174,7 +197,7 @@ ShareSummaryData buildPlantScanShareData(
     subtitle: diagnosis?.summary.isNotEmpty == true
         ? diagnosis!.summary
         : plantScanGoalLabel(l10n, result.goal),
-    icon: Icons.auto_awesome_outlined,
+    icon: plantScanSubjectIcon(result.resolvedSubject),
     rows: rows,
     notesTitle: diagnosis == null ? null : l10n.plantScanRecommendedActions,
     notes: diagnosis?.actions ?? const [],
@@ -232,6 +255,9 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
   PlantScanResult? _result;
   PlantScanRecord? _currentRecord;
   AiDiagnosisException? _failure;
+
+  /// Source to retry when the current failure came from picking a photo.
+  ImageSource? _failedSource;
   PlantScanQuota? _quota;
   bool? _quotaLoadedForPro;
   List<PlantScanRecord>? _records;
@@ -255,6 +281,8 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     if (initial != null) {
       _imageBytes = initial;
       _mimeType = AiScannerService.detectImageMimeType(initial) ?? 'image/jpeg';
+    } else {
+      _recoverLostPhoto();
     }
     _loadHistory();
   }
@@ -446,12 +474,16 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         description: l10n.scannerLoadingDescription,
       );
     } else if (_state == _ScanState.error && _failure != null) {
+      final failedSource = _failedSource;
       child = PlantScanErrorCard(
         key: const Key('plantScanError'),
         failure: _failure!,
-        onRetry: _imageBytes == null
+        onRetry: failedSource != null
+            ? () => _pickImage(failedSource)
+            : _imageBytes == null
             ? () => _pickImage(ImageSource.gallery)
             : _analyze,
+        onOpenSettings: _openAppSettings,
       );
     } else if (_state == _ScanState.success && _result != null) {
       child = PlantScanResultView(
@@ -459,11 +491,13 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         result: _result!,
         imageBytes: _imageBytes,
         quickActions: _QuickActions(
+          subject: _result!.resolvedSubject,
           isPro: isPro,
-          canMonitor: _result!.diagnosis != null,
           onPin: () => _pinToTank(l10n),
           onCalculator: () => _openCalculator(l10n, isPro),
           onSchedule: () => _openSchedule(l10n),
+          onWaterParameters: () => _push(const WaterTestScreen()),
+          onStocking: () => _push(const TankStockingScreen()),
           onShare: () => showShareSummaryPreview(
             context,
             buildPlantScanShareData(
@@ -530,66 +564,147 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_isBusy) return;
     final previous = _result == null ? _ScanState.idle : _ScanState.success;
     setState(() {
       _state = _ScanState.selectingImage;
       _failure = null;
+      _failedSource = null;
     });
     try {
+      await _setPendingPick(true);
       final file = await _picker.pickImage(
         source: source,
-        imageQuality: 88,
-        maxWidth: 1800,
+        imageQuality: scanImageQuality,
+        maxWidth: scanImageMaxDimension,
+        maxHeight: scanImageMaxDimension,
       );
       if (!mounted) return;
       if (file == null) {
         setState(() => _state = previous);
         return;
       }
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      final mimeType = bytes.isEmpty
-          ? null
-          : AiScannerService.detectImageMimeType(bytes);
-      if (mimeType == null) {
-        setState(() {
-          _failure = AiDiagnosisException(
-            bytes.isEmpty
-                ? AiDiagnosisFailure.invalidImage
-                : AiDiagnosisFailure.unsupportedImage,
-          );
-          _state = _ScanState.error;
-        });
-        return;
-      }
-      setState(() {
-        _imageBytes = bytes;
-        _mimeType = mimeType;
-        _result = null;
-        _currentRecord = null;
-        _state = _ScanState.idle;
-      });
+      await _acceptPhoto(file, source);
     } on PlatformException catch (error) {
       if (!mounted) return;
       final code = error.code.toLowerCase();
-      final failure = source != ImageSource.camera
-          ? AiDiagnosisFailure.imagePicker
-          : code.contains('denied') || code.contains('permission')
-          ? AiDiagnosisFailure.cameraPermissionDenied
-          : code.contains('camera') || code.contains('available')
-          ? AiDiagnosisFailure.cameraUnavailable
-          : AiDiagnosisFailure.imagePicker;
-      setState(() {
-        _failure = AiDiagnosisException(failure);
-        _state = _ScanState.error;
-      });
-    } on Object {
+      if (code == 'already_active') {
+        setState(() => _state = previous);
+        return;
+      }
+      final denied =
+          code.contains('denied') ||
+          code.contains('permission') ||
+          code.contains('restricted');
+      final AiDiagnosisFailure failure;
+      if (source == ImageSource.gallery) {
+        failure = denied
+            ? AiDiagnosisFailure.galleryPermissionDenied
+            : AiDiagnosisFailure.imagePicker;
+      } else if (denied) {
+        failure = AiDiagnosisFailure.cameraPermissionDenied;
+      } else {
+        failure = code.contains('camera') || code.contains('available')
+            ? AiDiagnosisFailure.cameraUnavailable
+            : AiDiagnosisFailure.imagePicker;
+      }
+      _showPickFailure(source, AiDiagnosisException(failure, code: error.code));
+    } on Object catch (error, stackTrace) {
+      CrashReporting.instance.record(
+        StateError('Photo pick failed: ${error.runtimeType}'),
+        stackTrace,
+        reason: 'plant_scan_photo',
+      );
       if (!mounted) return;
-      setState(() {
-        _failure = const AiDiagnosisException(AiDiagnosisFailure.imagePicker);
-        _state = _ScanState.error;
-      });
+      _showPickFailure(
+        source,
+        AiDiagnosisException(
+          AiDiagnosisFailure.imagePicker,
+          code: '${error.runtimeType}',
+        ),
+      );
+    } finally {
+      unawaited(_setPendingPick(false));
     }
+  }
+
+  void _showPickFailure(ImageSource source, AiDiagnosisException failure) {
+    setState(() {
+      _failure = failure;
+      _failedSource = source;
+      _state = _ScanState.error;
+    });
+  }
+
+  Future<void> _acceptPhoto(XFile file, ImageSource source) async {
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final mimeType = bytes.isEmpty
+        ? null
+        : AiScannerService.detectImageMimeType(bytes);
+    if (mimeType == null) {
+      _showPickFailure(
+        source,
+        AiDiagnosisException(
+          bytes.isEmpty
+              ? AiDiagnosisFailure.invalidImage
+              : AiDiagnosisFailure.unsupportedImage,
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _imageBytes = bytes;
+      _mimeType = mimeType;
+      _result = null;
+      _currentRecord = null;
+      _failure = null;
+      _failedSource = null;
+      _state = _ScanState.idle;
+    });
+  }
+
+  /// Android may destroy the activity while the camera is open (common on
+  /// MIUI); the flag marks photos requested by this screen for recovery.
+  Future<void> _setPendingPick(bool pending) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (pending) {
+        await preferences.setBool(_pendingPickKey, true);
+      } else {
+        await preferences.remove(_pendingPickKey);
+      }
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Pending pick flag: ${error.runtimeType}');
+    }
+  }
+
+  Future<void> _recoverLostPhoto() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (preferences.getBool(_pendingPickKey) != true) return;
+      await preferences.remove(_pendingPickKey);
+      final lost = await _picker.retrieveLostData();
+      final file = lost.file;
+      if (file == null || !mounted || _isBusy || _imageBytes != null) return;
+      await _acceptPhoto(file, ImageSource.camera);
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Photo recovery: ${error.runtimeType}');
+    }
+  }
+
+  Future<void> _openAppSettings() async {
+    try {
+      await AppSettings.openAppSettings();
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Settings unavailable: ${error.runtimeType}');
+    }
+  }
+
+  void _push(Widget screen) {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
   }
 
   Future<void> _analyze() async {
@@ -601,6 +716,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     setState(() {
       _state = _ScanState.loading;
       _failure = null;
+      _failedSource = null;
       _result = null;
       _currentRecord = null;
     });
@@ -624,12 +740,20 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       if (!outcome.result.isMock) {
         unawaited(ReviewPromptService.instance.recordPositiveAction());
       }
-    } on AiDiagnosisException catch (error) {
+    } on AiDiagnosisException catch (error, stackTrace) {
       if (error.failure == AiDiagnosisFailure.unavailable ||
           error.failure == AiDiagnosisFailure.requestFailed ||
+          error.failure == AiDiagnosisFailure.serverError ||
           error.failure == AiDiagnosisFailure.network ||
           error.failure == AiDiagnosisFailure.backendConfiguration) {
         ReviewPromptService.instance.markCriticalFailure();
+      }
+      if (error.failure == AiDiagnosisFailure.unavailable ||
+          error.failure == AiDiagnosisFailure.requestFailed ||
+          error.failure == AiDiagnosisFailure.serverError ||
+          error.failure == AiDiagnosisFailure.invalidResponse ||
+          error.failure == AiDiagnosisFailure.backendConfiguration) {
+        CrashReporting.instance.record(error, stackTrace, reason: 'plant_scan');
       }
       if (error.failure == AiDiagnosisFailure.freeLimitReached) {
         ReviewPromptService.instance.markPaywallShown();
@@ -646,12 +770,20 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           );
         }
       });
-    } on Object catch (error) {
+    } on Object catch (error, stackTrace) {
       ReviewPromptService.instance.markCriticalFailure();
+      CrashReporting.instance.record(
+        StateError('Plant scan failed: ${error.runtimeType}'),
+        stackTrace,
+        reason: 'plant_scan',
+      );
       if (kDebugMode) debugPrint('Plant scan failed: ${error.runtimeType}');
       if (!mounted) return;
       setState(() {
-        _failure = const AiDiagnosisException(AiDiagnosisFailure.unavailable);
+        _failure = AiDiagnosisException(
+          AiDiagnosisFailure.unavailable,
+          code: '${error.runtimeType}',
+        );
         _state = _ScanState.error;
       });
     }
@@ -742,6 +874,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         return;
       }
       if (options.monitor) {
+        if (!mounted) return;
         await _startMonitoring(l10n, result, options);
       } else if (mounted) {
         context.showAppSnackBar(
@@ -1188,17 +1321,19 @@ class _LoadingCard extends StatelessWidget {
   );
 }
 
-/// Localized error card. Technical details (error code / provider status
-/// only) are shown in debug builds; user data never reaches this widget.
+/// Localized error card with a short error code for support. Technical
+/// details are shown in debug builds; user data never reaches this widget.
 class PlantScanErrorCard extends StatelessWidget {
   const PlantScanErrorCard({
     required this.failure,
     required this.onRetry,
+    this.onOpenSettings,
     super.key,
   });
 
   final AiDiagnosisException failure;
   final VoidCallback onRetry;
+  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -1206,6 +1341,10 @@ class PlantScanErrorCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final details = failure.debugDetails;
     final isQuota = failure.failure == AiDiagnosisFailure.freeLimitReached;
+    final needsPermission =
+        failure.failure == AiDiagnosisFailure.cameraPermissionDenied ||
+        failure.failure == AiDiagnosisFailure.galleryPermissionDenied;
+    final code = failure.code;
     return Card(
       color: colors.errorContainer,
       child: Padding(
@@ -1231,6 +1370,17 @@ class PlantScanErrorCard extends StatelessWidget {
               key: const Key('plantScanErrorMessage'),
               style: TextStyle(color: colors.onErrorContainer),
             ),
+            if (code != null && !isQuota) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.scannerErrorCode(code),
+                key: const Key('plantScanErrorCode'),
+                style: TextStyle(
+                  color: colors.onErrorContainer,
+                  fontSize: 12,
+                ),
+              ),
+            ],
             if (kDebugMode && details != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -1245,10 +1395,23 @@ class PlantScanErrorCard extends StatelessWidget {
             ],
             if (!isQuota) ...[
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.scannerTryAgain),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.scannerTryAgain),
+                  ),
+                  if (needsPermission && onOpenSettings != null)
+                    OutlinedButton.icon(
+                      key: const Key('plantScanOpenSettings'),
+                      onPressed: onOpenSettings,
+                      icon: const Icon(Icons.settings_outlined),
+                      label: Text(l10n.scannerOpenSettings),
+                    ),
+                ],
               ),
             ],
           ],
@@ -1277,6 +1440,7 @@ class PlantScanResultView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final image = imageBytes;
+    final subject = result.resolvedSubject;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1305,16 +1469,22 @@ class PlantScanResultView extends StatelessWidget {
         if (result.goal.wantsIdentification)
           _SectionCard(
             key: const Key('plantScanSpeciesSection'),
-            icon: Icons.auto_awesome_outlined,
+            icon: plantScanSubjectIcon(subject),
             title: l10n.plantScanSpeciesSection,
-            child: _SpeciesBody(identification: result.identification),
+            child: _SpeciesBody(
+              identification: result.identification,
+              subject: subject,
+            ),
           ),
         if (result.goal.wantsDiagnosis)
           _SectionCard(
             key: const Key('plantScanDiagnosisSection'),
             icon: Icons.healing_outlined,
             title: l10n.plantScanDiagnosisSection,
-            child: _DiagnosisBody(diagnosis: result.diagnosis),
+            child: _DiagnosisBody(
+              diagnosis: result.diagnosis,
+              subject: subject,
+            ),
           ),
         if (quickActions != null)
           _SectionCard(
@@ -1409,9 +1579,10 @@ class _ConfidenceBar extends StatelessWidget {
 }
 
 class _SpeciesBody extends StatelessWidget {
-  const _SpeciesBody({required this.identification});
+  const _SpeciesBody({required this.identification, required this.subject});
 
   final PlantIdentification? identification;
+  final PlantScanSubject subject;
 
   @override
   Widget build(BuildContext context) {
@@ -1450,7 +1621,7 @@ class _SpeciesBody extends StatelessWidget {
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.eco_outlined, size: 20),
+              leading: Icon(plantScanSubjectIcon(subject), size: 20),
               title: Text(alternative.displayName),
               subtitle:
                   alternative.latinName.isNotEmpty &&
@@ -1471,9 +1642,10 @@ class _SpeciesBody extends StatelessWidget {
 }
 
 class _DiagnosisBody extends StatelessWidget {
-  const _DiagnosisBody({required this.diagnosis});
+  const _DiagnosisBody({required this.diagnosis, required this.subject});
 
   final PlantDiagnosis? diagnosis;
+  final PlantScanSubject subject;
 
   @override
   Widget build(BuildContext context) {
@@ -1506,7 +1678,7 @@ class _DiagnosisBody extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(_issueIcon(entry.key), size: 18),
+                Icon(_issueIcon(entry.key, subject), size: 18),
                 const SizedBox(width: 6),
                 Text(
                   plantIssueKindLabel(l10n, entry.key),
@@ -1568,21 +1740,26 @@ class _DiagnosisBody extends StatelessWidget {
   }
 }
 
+/// Fertilizer tools for plants; water parameters and stocking for animals.
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
+    required this.subject,
     required this.isPro,
-    required this.canMonitor,
     required this.onPin,
     required this.onCalculator,
     required this.onSchedule,
+    required this.onWaterParameters,
+    required this.onStocking,
     required this.onShare,
   });
 
+  final PlantScanSubject subject;
   final bool isPro;
-  final bool canMonitor;
   final VoidCallback onPin;
   final VoidCallback onCalculator;
   final VoidCallback onSchedule;
+  final VoidCallback onWaterParameters;
+  final VoidCallback onStocking;
   final VoidCallback onShare;
 
   @override
@@ -1598,27 +1775,42 @@ class _QuickActions extends StatelessWidget {
           icon: const Icon(Icons.push_pin_outlined),
           label: Text(l10n.plantScanPinToTank),
         ),
-        OutlinedButton.icon(
-          key: const Key('plantScanCalculator'),
-          onPressed: onCalculator,
-          icon: const Icon(Icons.calculate_outlined),
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.plantScanOpenCalculator),
-              if (!isPro) ...[
-                const SizedBox(width: 6),
-                const ProBadge(compact: true),
+        if (subject == PlantScanSubject.plant) ...[
+          OutlinedButton.icon(
+            key: const Key('plantScanCalculator'),
+            onPressed: onCalculator,
+            icon: const Icon(Icons.calculate_outlined),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.plantScanOpenCalculator),
+                if (!isPro) ...[
+                  const SizedBox(width: 6),
+                  const ProBadge(compact: true),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        OutlinedButton.icon(
-          key: const Key('plantScanSchedule'),
-          onPressed: onSchedule,
-          icon: const Icon(Icons.event_note_outlined),
-          label: Text(l10n.plantScanOpenSchedule),
-        ),
+          OutlinedButton.icon(
+            key: const Key('plantScanSchedule'),
+            onPressed: onSchedule,
+            icon: const Icon(Icons.event_note_outlined),
+            label: Text(l10n.plantScanOpenSchedule),
+          ),
+        ] else
+          OutlinedButton.icon(
+            key: const Key('plantScanWaterParameters'),
+            onPressed: onWaterParameters,
+            icon: const Icon(Icons.water_drop_outlined),
+            label: Text(l10n.plantScanOpenWaterParameters),
+          ),
+        if (subject.isAnimal)
+          OutlinedButton.icon(
+            key: const Key('plantScanStocking'),
+            onPressed: onStocking,
+            icon: const Icon(Icons.set_meal_outlined),
+            label: Text(l10n.plantScanOpenStocking),
+          ),
         OutlinedButton.icon(
           key: const Key('plantScanShare'),
           onPressed: onShare,
@@ -1912,14 +2104,15 @@ class PlantScanHistorySection extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.base64Data, this.size = 64});
+  const _Thumbnail({required this.record, this.size = 64});
 
-  final String base64Data;
+  final PlantScanRecord record;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     Uint8List? bytes;
+    final base64Data = record.thumbnailBase64;
     if (base64Data.isNotEmpty) {
       try {
         bytes = base64Decode(base64Data);
@@ -1931,7 +2124,11 @@ class _Thumbnail extends StatelessWidget {
       width: size,
       height: size,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.auto_awesome_outlined),
+      child: Icon(
+        plantScanSubjectIcon(
+          record.result?.resolvedSubject ?? PlantScanSubject.unknown,
+        ),
+      ),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -1961,7 +2158,7 @@ class _RecordHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Thumbnail(base64Data: record.thumbnailBase64),
+        _Thumbnail(record: record),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -2078,7 +2275,7 @@ class _PlantScanComparisonSheetState extends State<PlantScanComparisonSheet> {
             },
           ),
           const SizedBox(height: 8),
-          _Thumbnail(base64Data: selected.thumbnailBase64, size: 120),
+          _Thumbnail(record: selected, size: 120),
           const SizedBox(height: 8),
           _ComparisonSummary(record: selected),
         ],

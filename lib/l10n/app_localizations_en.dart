@@ -4825,6 +4825,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'An unexpected error occurred while analyzing the photo.';
 
   @override
+  String get scannerImageTooLarge =>
+      'The photo is too large to send. Retake it or choose a smaller one.';
+
+  @override
+  String get scannerGalleryPermissionDenied =>
+      'Photo access is denied. Allow it in device settings or take a photo with the camera.';
+
+  @override
+  String get scannerServerError =>
+      'The AI scanner server reported an internal error while processing the photo. Try again shortly. If it keeps happening, send the error code to support.';
+
+  @override
+  String get scannerOpenSettings => 'Open settings';
+
+  @override
+  String scannerErrorCode(String code) {
+    return 'Error code: $code';
+  }
+
+  @override
   String scannerConfidence(int percent) {
     return 'Confidence: $percent%';
   }
@@ -5568,6 +5588,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantScanOpenSchedule => 'Fertilizing schedule';
+
+  @override
+  String get plantScanOpenWaterParameters => 'Water parameters';
+
+  @override
+  String get plantScanOpenStocking => 'Stocking';
 
   @override
   String plantScanPinned(String tank) {

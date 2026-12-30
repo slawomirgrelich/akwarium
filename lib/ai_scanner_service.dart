@@ -138,17 +138,28 @@ enum AiDiagnosisFailure {
   requestFailed,
   invalidImage,
   unsupportedImage,
+  imageTooLarge,
   cameraPermissionDenied,
   cameraUnavailable,
+  galleryPermissionDenied,
   imagePicker,
+  serverError,
   unavailable,
 }
 
 class AiDiagnosisException implements Exception {
-  const AiDiagnosisException(this.failure, {this.debugDetails, this.renewsAt});
+  const AiDiagnosisException(
+    this.failure, {
+    this.debugDetails,
+    this.renewsAt,
+    this.code,
+  });
 
   final AiDiagnosisFailure failure;
   final String? debugDetails;
+
+  /// Short error code (no user data) that is safe to show for support.
+  final String? code;
 
   /// Set for [AiDiagnosisFailure.freeLimitReached]: when the Free scan renews.
   final DateTime? renewsAt;
@@ -512,7 +523,14 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
       'failed-precondition' => AiDiagnosisFailure.backendConfiguration,
       'resource-exhausted' => AiDiagnosisFailure.overloaded,
       'invalid-argument' => AiDiagnosisFailure.invalidImage,
-      'internal' => AiDiagnosisFailure.requestFailed,
+      // The function reports unusable model answers as `internal` + model.
+      'internal' =>
+        providerStatus is num
+            ? AiDiagnosisFailure.requestFailed
+            : detailMap['model'] != null
+            ? AiDiagnosisFailure.invalidResponse
+            : AiDiagnosisFailure.serverError,
+      'not-found' => AiDiagnosisFailure.backendConfiguration,
       'deadline-exceeded' => AiDiagnosisFailure.timeout,
       'unavailable' =>
         providerStatus is num
