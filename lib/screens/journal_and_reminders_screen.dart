@@ -8,10 +8,12 @@ import '../aquarium_calculators_service.dart';
 import '../local_reminder_service.dart';
 import '../aquarium_management_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../models/ai_diagnostic_case.dart';
 import '../models/aquarium_model.dart';
 import '../models/aquarium_reminder.dart';
 import '../models/journal_preparation.dart';
 import '../models/tank_fertilizer_schedule.dart';
+import '../services/ai_diagnostic_case_service.dart';
 import '../services/aquarium_journal_service.dart';
 import '../services/database_service.dart';
 import '../services/fertilizer_schedule_engine.dart';
@@ -45,7 +47,27 @@ String _journalTypeLabel(AppLocalizations l10n, JournalEntryType type) =>
       JournalEntryType.biological => l10n.biologicalProductsTab,
       JournalEntryType.waterTreatment => l10n.waterTreatmentTab,
       JournalEntryType.waterTest => l10n.waterTestTitle,
+      JournalEntryType.ai => l10n.journalTypeAi,
     };
+
+/// Marks timeline cards built from [AiDiagnosticCase] documents, which live
+/// outside the journal collection and are opened with their own details.
+const _aiCaseTag = 'ai_case';
+
+JournalEntryModel aiCaseJournalEntry(
+  AppLocalizations l10n,
+  AiDiagnosticCase item,
+) => JournalEntryModel(
+  id: '${_aiCaseTag}_${item.id}',
+  aquariumId: item.aquariumId,
+  timestamp: item.createdAt,
+  entryType: JournalEntryType.ai,
+  title: item.problemName,
+  notes: '${aiCaseStatusLabel(l10n, item.status)} · ${item.summary}',
+  tags: const [_aiCaseTag],
+);
+
+bool _isAiCaseEntry(JournalEntryModel entry) => entry.tags.contains(_aiCaseTag);
 
 Future<bool> showFertilizingJournalEntryDialog(
   BuildContext context, {
@@ -315,6 +337,10 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
   TankFertilizerScheduleRepository? _fertilizerRepository;
   Stream<List<TankFertilizerScheduleEntry>>? _fertilizerScheduleStream;
   String? _fertilizerScheduleAquariumId;
+  AiDiagnosticCaseService? _aiCaseService;
+  Stream<List<AiDiagnosticCase>>? _aiCasesStream;
+  String? _aiCasesAquariumId;
+  List<AiDiagnosticCase> _aiCases = const [];
   final _pendingWaterChangeMigrations = <String>{};
   JournalEntryType? _entryFilter;
   bool _journalMutationPending = false;
@@ -348,7 +374,8 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     Stream<List<TankFertilizerScheduleEntry>> stream;
     try {
       stream =
-          (_fertilizerRepository ??= FirestoreTankFertilizerScheduleRepository())
+          (_fertilizerRepository ??=
+                  FirestoreTankFertilizerScheduleRepository())
               .watch(aquariumId)
               .handleError((Object error) {
                 debugPrint('Journal calendar: fertilizer schedule: $error');
@@ -358,6 +385,53 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       stream = Stream.value(const <TankFertilizerScheduleEntry>[]);
     }
     return _fertilizerScheduleStream = stream;
+  }
+
+  /// Saved AI cases shown among journal events. Failures only hide them.
+  Stream<List<AiDiagnosticCase>> _aiCasesFor(String aquariumId) {
+    if (_aiCasesAquariumId == aquariumId && _aiCasesStream != null) {
+      return _aiCasesStream!;
+    }
+    _aiCasesAquariumId = aquariumId;
+    Stream<List<AiDiagnosticCase>> stream;
+    try {
+      stream = (_aiCaseService ??= AiDiagnosticCaseService())
+          .watchCases(aquariumId)
+          .handleError((Object error) {
+            debugPrint('Journal: AI cases: $error');
+          });
+    } on Object catch (error) {
+      debugPrint('Journal: AI cases: $error');
+      stream = Stream.value(const <AiDiagnosticCase>[]);
+    }
+    return _aiCasesStream = stream;
+  }
+
+  Future<void> _openAiCase(
+    BuildContext context,
+    JournalEntryModel entry,
+  ) async {
+    final item = _aiCases
+        .where((item) => '${_aiCaseTag}_${item.id}' == entry.id)
+        .firstOrNull;
+    if (item == null) return;
+    await showAiDiagnosticCaseDetails(
+      context,
+      item,
+      onStatusChanged: (item, status) => updateAiCaseStatus(
+        this.context,
+        _aiCaseService,
+        entry.aquariumId,
+        item,
+        status,
+      ),
+      onAddFollowUp: (item) => addAiCaseFollowUp(
+        this.context,
+        _aiCaseService,
+        entry.aquariumId,
+        item,
+      ),
+    );
   }
 
   void _openFertilizerSchedule(
@@ -457,219 +531,255 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
       aquariumId,
     );
 
-    return StreamBuilder<List<JournalEntryModel>>(
-      stream: _journalService.getJournalEntries(aquariumId),
-      builder: (context, journalSnapshot) {
-        return StreamBuilder<List<ReminderModel>>(
-          stream: _journalService.getReminders(aquariumId),
-          builder: (context, reminderSnapshot) {
-            return StreamBuilder<List<AquariumReminder>>(
-              stream: dashboardRemindersStream,
-              builder: (context, dashboardReminderSnapshot) {
-                return StreamBuilder<List<MaintenanceTaskModel>>(
-                  stream: _maintenanceTasksFor(aquariumId),
-                  builder: (context, maintenanceSnapshot) {
-                    if (journalSnapshot.connectionState ==
-                            ConnectionState.waiting &&
-                        reminderSnapshot.connectionState ==
-                            ConnectionState.waiting &&
-                        dashboardReminderSnapshot.connectionState ==
-                            ConnectionState.waiting &&
-                        maintenanceSnapshot.connectionState ==
-                            ConnectionState.waiting &&
-                        !journalSnapshot.hasData &&
-                        !reminderSnapshot.hasData &&
-                        !dashboardReminderSnapshot.hasData &&
-                        !maintenanceSnapshot.hasData) {
-                      return const _JournalScaffold(
-                        body: Center(child: CircularProgressIndicator()),
-                      );
-                    }
+    return StreamBuilder<List<AiDiagnosticCase>>(
+      stream: _aiCasesFor(aquariumId),
+      builder: (context, aiSnapshot) => StreamBuilder<List<JournalEntryModel>>(
+        stream: _journalService.getJournalEntries(aquariumId),
+        builder: (context, journalSnapshot) {
+          return StreamBuilder<List<ReminderModel>>(
+            stream: _journalService.getReminders(aquariumId),
+            builder: (context, reminderSnapshot) {
+              return StreamBuilder<List<AquariumReminder>>(
+                stream: dashboardRemindersStream,
+                builder: (context, dashboardReminderSnapshot) {
+                  return StreamBuilder<List<MaintenanceTaskModel>>(
+                    stream: _maintenanceTasksFor(aquariumId),
+                    builder: (context, maintenanceSnapshot) {
+                      if (journalSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          reminderSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          dashboardReminderSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          maintenanceSnapshot.connectionState ==
+                              ConnectionState.waiting &&
+                          !journalSnapshot.hasData &&
+                          !reminderSnapshot.hasData &&
+                          !dashboardReminderSnapshot.hasData &&
+                          !maintenanceSnapshot.hasData) {
+                        return const _JournalScaffold(
+                          body: Center(child: CircularProgressIndicator()),
+                        );
+                      }
 
-                    final journal = _mergeJournalEntries(
-                      journalSnapshot.data ?? const <JournalEntryModel>[],
-                      provider.journalEntries,
-                    );
-                    final visibleJournal = showWaterTests
-                        ? journal
-                        : journal
-                              .where(
-                                (entry) =>
-                                    entry.entryType !=
-                                    JournalEntryType.waterTest,
-                              )
-                              .toList(growable: false);
-                    _migrateJournalWaterChanges(
-                      provider,
-                      aquariumId,
-                      journalSnapshot.data ?? const <JournalEntryModel>[],
-                    );
-                    final reminders =
-                        reminderSnapshot.data ?? const <ReminderModel>[];
-                    final dashboardReminders =
-                        dashboardReminderSnapshot.data ??
-                        const <AquariumReminder>[];
-                    final maintenanceTasks =
-                        maintenanceSnapshot.data ??
-                        const <MaintenanceTaskModel>[];
-                    if (maintenanceSnapshot.hasData) {
-                      unawaited(
-                        _maintenanceReminderScheduler.syncTasks(
-                          maintenanceTasks,
-                          notificationBody: AppLocalizations.of(context)!
-                              .scheduledAquariumTaskNotification,
-                        ),
+                      final journal = _mergeJournalEntries(
+                        journalSnapshot.data ?? const <JournalEntryModel>[],
+                        provider.journalEntries,
                       );
-                    }
-                    final dashboardReminderIds = dashboardReminders
-                        .map((reminder) => reminder.id)
-                        .toSet();
-                    final uniqueJournalReminders = reminders
-                        .where(
-                          (reminder) =>
-                              !dashboardReminderIds.contains(reminder.id),
-                        )
-                        .toList(growable: false);
-                    final error =
-                        journalSnapshot.error ??
-                        reminderSnapshot.error ??
-                        dashboardReminderSnapshot.error ??
-                        maintenanceSnapshot.error;
-                    if (error != null &&
-                        visibleJournal.isEmpty &&
-                        reminders.isEmpty &&
-                        dashboardReminders.isEmpty &&
-                        maintenanceTasks.isEmpty) {
+                      final visibleJournal = showWaterTests
+                          ? journal
+                          : journal
+                                .where(
+                                  (entry) =>
+                                      entry.entryType !=
+                                      JournalEntryType.waterTest,
+                                )
+                                .toList(growable: false);
+                      _migrateJournalWaterChanges(
+                        provider,
+                        aquariumId,
+                        journalSnapshot.data ?? const <JournalEntryModel>[],
+                      );
+                      _aiCases = [
+                        for (final item
+                            in aiSnapshot.data ?? const <AiDiagnosticCase>[])
+                          if (item.aquariumId == aquariumId) item,
+                      ];
+                      final events = [
+                        ...visibleJournal,
+                        for (final item in _aiCases)
+                          aiCaseJournalEntry(l10n, item),
+                      ]..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+                      final reminders =
+                          reminderSnapshot.data ?? const <ReminderModel>[];
+                      final dashboardReminders =
+                          dashboardReminderSnapshot.data ??
+                          const <AquariumReminder>[];
+                      final maintenanceTasks =
+                          maintenanceSnapshot.data ??
+                          const <MaintenanceTaskModel>[];
+                      if (maintenanceSnapshot.hasData) {
+                        unawaited(
+                          _maintenanceReminderScheduler.syncTasks(
+                            maintenanceTasks,
+                            notificationBody: AppLocalizations.of(context)!
+                                .scheduledAquariumTaskNotification,
+                          ),
+                        );
+                      }
+                      final dashboardReminderIds = dashboardReminders
+                          .map((reminder) => reminder.id)
+                          .toSet();
+                      final uniqueJournalReminders = reminders
+                          .where(
+                            (reminder) =>
+                                !dashboardReminderIds.contains(reminder.id),
+                          )
+                          .toList(growable: false);
+                      final error =
+                          journalSnapshot.error ??
+                          reminderSnapshot.error ??
+                          dashboardReminderSnapshot.error ??
+                          maintenanceSnapshot.error;
+                      if (error != null &&
+                          events.isEmpty &&
+                          reminders.isEmpty &&
+                          dashboardReminders.isEmpty &&
+                          maintenanceTasks.isEmpty) {
+                        return _JournalScaffold(
+                          body: _JournalError(
+                            message: _messageFor(context, error),
+                          ),
+                        );
+                      }
+
                       return _JournalScaffold(
-                        body: _JournalError(
-                          message: _messageFor(context, error),
-                        ),
-                      );
-                    }
-
-                    return _JournalScaffold(
-                      onAdd: () => _openEntryForm(context, aquariumId),
-                      body: DefaultTabController(
-                        length: 2,
-                        child: Column(
-                          children: [
-                            if (_journalMutationPending)
-                              const LinearProgressIndicator(minHeight: 2),
-                            TabBar(
-                              tabs: [
-                                Tab(
-                                  icon: Icon(Icons.timeline),
-                                  text: l10n.tabTimeline,
-                                ),
-                                Tab(
-                                  icon: Icon(Icons.calendar_month),
-                                  text: l10n.tabCalendar,
-                                ),
-                              ],
-                            ),
-                            Expanded(
-                              child: TabBarView(
-                                children: [
-                                  _TimelineTab(
-                                    entries: visibleJournal,
-                                    aquariumId: aquariumId,
-                                    filter: _entryFilter,
-                                    showWaterTests: showWaterTests,
-                                    onFilterChanged: (value) =>
-                                        setState(() => _entryFilter = value),
-                                    onDelete: (entry) =>
-                                        _deleteJournalEntry(context, entry),
-                                    onOpen: (entry) => _openJournalEntryDetails(
-                                      context,
-                                      entry,
-                                    ),
+                        onAdd: () => _openEntryForm(context, aquariumId),
+                        body: DefaultTabController(
+                          length: 2,
+                          child: Column(
+                            children: [
+                              if (_journalMutationPending)
+                                const LinearProgressIndicator(minHeight: 2),
+                              TabBar(
+                                tabs: [
+                                  Tab(
+                                    icon: Icon(Icons.timeline),
+                                    text: l10n.tabTimeline,
                                   ),
-                                  StreamBuilder<
-                                    List<TankFertilizerScheduleEntry>
-                                  >(
-                                    stream: _fertilizerScheduleFor(aquariumId),
-                                    builder: (context, fertilizerSnapshot) =>
-                                  _CalendarTab(
-                                    entries: visibleJournal,
-                                    reminders: uniqueJournalReminders,
-                                    dashboardReminders: dashboardReminders,
-                                    maintenanceTasks: maintenanceTasks,
-                                    selectedDay: _selectedDay,
-                                    focusedDay: _focusedDay,
-                                    onDaySelected: (selected, focused) =>
-                                        setState(() {
-                                          _selectedDay = selected;
-                                          _focusedDay = focused;
-                                        }),
-                                    onAdd: () => _openReminderForm(
-                                      context,
-                                      aquariumId,
-                                      uniqueJournalReminders,
-                                    ),
-                                    onComplete: (reminder) =>
-                                        _completeReminder(context, reminder),
-                                    onDelete: (reminder) =>
-                                        _deleteReminder(context, reminder),
-                                    onEdit: (reminder) =>
-                                        _editReminder(context, reminder),
-                                    onCompleteDashboardReminder: (reminder) =>
-                                        _completeDashboardReminder(
-                                          context,
-                                          dashboardUserId,
-                                          aquariumId,
-                                          reminder,
-                                        ),
-                                    onCompleteMaintenanceTask: (task) =>
-                                        _completeMaintenanceTask(context, task),
-                                    onEditDashboardReminder: (reminder) =>
-                                        _editDashboardReminder(
-                                          context,
-                                          dashboardUserId,
-                                          aquariumId,
-                                          reminder,
-                                        ),
-                                    onDeleteDashboardReminder: (reminder) =>
-                                        _deleteDashboardReminder(
-                                          context,
-                                          dashboardUserId,
-                                          aquariumId,
-                                          reminder,
-                                        ),
-                                    isProUser: context
-                                        .watch<ProAccessService>()
-                                        .isProUser,
-                                    onOpenEntry: (entry) =>
-                                        _openJournalEntryDetails(
-                                          context,
-                                          entry,
-                                        ),
-                                    onDeleteEntry: (entry) =>
-                                        _deleteJournalEntry(context, entry),
-                                    fertilizerSchedule:
-                                        fertilizerSnapshot.data ??
-                                        const <TankFertilizerScheduleEntry>[],
-                                    onOpenFertilizerSchedule: () =>
-                                        _openFertilizerSchedule(
-                                          context,
-                                          provider,
-                                          aquariumId,
-                                        ),
-                                  ),
+                                  Tab(
+                                    icon: Icon(Icons.calendar_month),
+                                    text: l10n.tabCalendar,
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                              Expanded(
+                                child: TabBarView(
+                                  children: [
+                                    _TimelineTab(
+                                      entries: events,
+                                      filter: _entryFilter,
+                                      showWaterTests: showWaterTests,
+                                      onFilterChanged: (value) =>
+                                          setState(() => _entryFilter = value),
+                                      onDelete: (entry) =>
+                                          _deleteJournalEntry(context, entry),
+                                      onOpen: (entry) =>
+                                          _openJournalEntryDetails(
+                                            context,
+                                            entry,
+                                          ),
+                                    ),
+                                    StreamBuilder<
+                                      List<TankFertilizerScheduleEntry>
+                                    >(
+                                      stream: _fertilizerScheduleFor(
+                                        aquariumId,
+                                      ),
+                                      builder: (context, fertilizerSnapshot) =>
+                                          _CalendarTab(
+                                            entries: events,
+                                            reminders: uniqueJournalReminders,
+                                            dashboardReminders:
+                                                dashboardReminders,
+                                            maintenanceTasks: maintenanceTasks,
+                                            selectedDay: _selectedDay,
+                                            focusedDay: _focusedDay,
+                                            onDaySelected:
+                                                (selected, focused) =>
+                                                    setState(() {
+                                                      _selectedDay = selected;
+                                                      _focusedDay = focused;
+                                                    }),
+                                            onAdd: () => _openReminderForm(
+                                              context,
+                                              aquariumId,
+                                              uniqueJournalReminders,
+                                            ),
+                                            onComplete: (reminder) =>
+                                                _completeReminder(
+                                                  context,
+                                                  reminder,
+                                                ),
+                                            onDelete: (reminder) =>
+                                                _deleteReminder(
+                                                  context,
+                                                  reminder,
+                                                ),
+                                            onEdit: (reminder) => _editReminder(
+                                              context,
+                                              reminder,
+                                            ),
+                                            onCompleteDashboardReminder:
+                                                (reminder) =>
+                                                    _completeDashboardReminder(
+                                                      context,
+                                                      dashboardUserId,
+                                                      aquariumId,
+                                                      reminder,
+                                                    ),
+                                            onCompleteMaintenanceTask: (task) =>
+                                                _completeMaintenanceTask(
+                                                  context,
+                                                  task,
+                                                ),
+                                            onEditDashboardReminder:
+                                                (reminder) =>
+                                                    _editDashboardReminder(
+                                                      context,
+                                                      dashboardUserId,
+                                                      aquariumId,
+                                                      reminder,
+                                                    ),
+                                            onDeleteDashboardReminder:
+                                                (reminder) =>
+                                                    _deleteDashboardReminder(
+                                                      context,
+                                                      dashboardUserId,
+                                                      aquariumId,
+                                                      reminder,
+                                                    ),
+                                            isProUser: context
+                                                .watch<ProAccessService>()
+                                                .isProUser,
+                                            onOpenEntry: (entry) =>
+                                                _openJournalEntryDetails(
+                                                  context,
+                                                  entry,
+                                                ),
+                                            onDeleteEntry: (entry) =>
+                                                _deleteJournalEntry(
+                                                  context,
+                                                  entry,
+                                                ),
+                                            fertilizerSchedule:
+                                                fertilizerSnapshot.data ??
+                                                const <
+                                                  TankFertilizerScheduleEntry
+                                                >[],
+                                            onOpenFertilizerSchedule: () =>
+                                                _openFertilizerSchedule(
+                                                  context,
+                                                  provider,
+                                                  aquariumId,
+                                                ),
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
-            );
-          },
-        );
-      },
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -696,6 +806,7 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
             'biological' => JournalEntryType.biological,
             'waterTreatment' => JournalEntryType.waterTreatment,
             'waterTest' => JournalEntryType.waterTest,
+            'ai' => JournalEntryType.ai,
             _ => JournalEntryType.cleaning,
           },
           title: entry.title,
@@ -861,6 +972,10 @@ class _JournalAndRemindersScreenState extends State<JournalAndRemindersScreen> {
     BuildContext context,
     JournalEntryModel entry,
   ) async {
+    if (_isAiCaseEntry(entry)) {
+      await _openAiCase(context, entry);
+      return;
+    }
     final action = await showModalBottomSheet<_JournalEntryAction>(
       context: context,
       isScrollControlled: true,
@@ -1456,7 +1571,6 @@ class _JournalScaffold extends StatelessWidget {
 class _TimelineTab extends StatelessWidget {
   const _TimelineTab({
     required this.entries,
-    required this.aquariumId,
     required this.filter,
     required this.showWaterTests,
     required this.onFilterChanged,
@@ -1465,7 +1579,6 @@ class _TimelineTab extends StatelessWidget {
   });
 
   final List<JournalEntryModel> entries;
-  final String aquariumId;
   final JournalEntryType? filter;
   final bool showWaterTests;
   final ValueChanged<JournalEntryType?> onFilterChanged;
@@ -1481,8 +1594,6 @@ class _TimelineTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        AiDiagnosticCasesSection(aquariumId: aquariumId, compact: true),
-        const SizedBox(height: 18),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -1542,14 +1653,17 @@ class JournalTimelineCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final preparations = entry.effectivePreparations;
+    final accent = entry.entryType == JournalEntryType.ai
+        ? const Color(0xFF22D3EE)
+        : Colors.teal;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         onTap: onOpen,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: Colors.teal.withValues(alpha: 0.12),
-          child: Icon(_iconFor(entry.entryType), color: Colors.teal),
+          backgroundColor: accent.withValues(alpha: 0.12),
+          child: Icon(_iconFor(entry.entryType), color: accent),
         ),
         title: Text(
           entry.entryType == JournalEntryType.waterTest
@@ -1588,11 +1702,12 @@ class JournalTimelineCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 4),
                 child: Text('${percentage.toStringAsFixed(0)}%'),
               ),
-            IconButton(
-              tooltip: l10n.deleteAction,
-              onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline),
-            ),
+            if (!_isAiCaseEntry(entry))
+              IconButton(
+                tooltip: l10n.deleteAction,
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline),
+              ),
           ],
         ),
       ),
@@ -1641,10 +1756,10 @@ class _JournalEntryDetails extends StatelessWidget {
           SelectableText(
             entry.taskCompleted
                 ? entry.nextScheduledDate == null
-                    ? l10n.taskCompletedOneTime
-                    : l10n.taskCompletedNext(
-                        _formatDateTime(entry.nextScheduledDate!),
-                      )
+                      ? l10n.taskCompletedOneTime
+                      : l10n.taskCompletedNext(
+                          _formatDateTime(entry.nextScheduledDate!),
+                        )
                 : entry.notes.trim().isEmpty
                 ? '-'
                 : entry.notes,
@@ -2096,11 +2211,7 @@ class _CalendarMaintenanceTile extends StatelessWidget {
         leading: const Icon(Icons.filter_alt_outlined),
         title: Text(task.title),
         subtitle: Text(
-          formatRecurrenceInterval(
-            l10n,
-            task.repeatCount,
-            task.intervalUnit,
-          ),
+          formatRecurrenceInterval(l10n, task.repeatCount, task.intervalUnit),
         ),
         trailing: TextButton(
           onPressed: canComplete ? onComplete : null,
@@ -2264,13 +2375,7 @@ class _DashboardReminderTile extends StatelessWidget {
         title: Text(reminder.title),
         subtitle: Text(
           '${_formatDate(reminder.dueDate)} · '
-          '${repeatCount == null
-              ? l10n.oneTime
-              : formatRecurrenceInterval(
-                  l10n,
-                  repeatCount,
-                  reminder.intervalUnit,
-                )}',
+          '${repeatCount == null ? l10n.oneTime : formatRecurrenceInterval(l10n, repeatCount, reminder.intervalUnit)}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2532,6 +2637,8 @@ class _JournalEntryFormDialogState extends State<_JournalEntryFormDialog>
               initialValue: _type,
               decoration: InputDecoration(labelText: l10n.activityType),
               items: JournalEntryType.values
+                  // AI entries come from analyses, not from manual input.
+                  .where((type) => type != JournalEntryType.ai || _type == type)
                   .map(
                     (type) => DropdownMenuItem(
                       value: type,
@@ -3048,9 +3155,7 @@ class _ReminderFormDialogState extends State<_ReminderFormDialog>
                           .map(
                             (unit) => DropdownMenuItem(
                               value: unit,
-                              child: Text(
-                                formatRecurrenceUnit(l10n, 2, unit),
-                              ),
+                              child: Text(formatRecurrenceUnit(l10n, 2, unit)),
                             ),
                           )
                           .toList(growable: false),
@@ -3234,6 +3339,8 @@ IconData _iconFor(JournalEntryType type) {
       return Icons.water_drop_outlined;
     case JournalEntryType.waterTest:
       return Icons.science_outlined;
+    case JournalEntryType.ai:
+      return Icons.auto_awesome;
   }
 }
 

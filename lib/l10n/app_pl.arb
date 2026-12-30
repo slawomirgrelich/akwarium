@@ -140,19 +140,34 @@
   ,"vacationInstructionTitle": "Instrukcja opieki — {name} ({days} dni)"
   ,"@vacationInstructionTitle": {"placeholders": {"name": {"type": "String"}, "days": {"type": "int"}}}
   ,"vacationInstructionProfile": "Zbiornik: {volume} l, typ: {type}, docelowa temperatura: {temperature}."
-  ,"@vacationInstructionProfile": {"placeholders": {"volume": {"type": "num"}, "type": {"type": "String"}, "temperature": {"type": "String"}}}
+  ,"@vacationInstructionProfile": {"placeholders": {"volume": {"type": "String"}, "type": {"type": "String"}, "temperature": {"type": "String"}}}
   ,"vacationInstructionUnknownProfile": "Litraż lub temperatura nie są w pełni zapisane. Sprawdź je w aplikacji przed wyjazdem."
   ,"vacationInstructionStock": "Obsada: {names}."
   ,"@vacationInstructionStock": {"placeholders": {"names": {"type": "String"}}}
-  ,"vacationInstructionNoStock": "Obsada nie została zapisana w aplikacji. Upewnij się, kto mieszka w zbiorniku."
-  ,"vacationInstructionBeforeLeaving": "Przed moim wyjazdem: sprawdziłem filtr, grzałkę, napowietrzanie, poziom wody i przygotowałem karmę w osobnych porcjach."
+  ,"vacationInstructionBeforeLeaving": "Przed moim wyjazdem wykonane: {tasks}."
+  ,"@vacationInstructionBeforeLeaving": {"placeholders": {"tasks": {"type": "String"}}}
+  ,"vacationDoneWater": "lekka podmiana i test wody"
+  ,"vacationDoneFilter": "kontrola filtra"
+  ,"vacationDoneHeater": "kontrola grzałki i temperatury"
+  ,"vacationDoneAeration": "kontrola napowietrzania i przepływu"
+  ,"vacationDoneWaterLevel": "uzupełniony poziom wody"
+  ,"vacationDoneFeed": "przygotowane porcje karmy"
+  ,"vacationDoneEquipment": "oznaczone wyposażenie"
+  ,"vacationDoneLongVisit": "umówiona kontrola w połowie wyjazdu"
+  ,"vacationDoneEmergencyContact": "zostawiony numer kontaktowy i instrukcja alarmowa"
+  ,"vacationCaretakerDetailsTitle": "Informacje dla opiekuna"
+  ,"vacationPhoneLabel": "Numer telefonu alarmowego"
+  ,"vacationNotesLabel": "Dodatkowe uwagi / karmienie"
+  ,"vacationInstructionNotes": "Dodatkowe uwagi: {notes}"
+  ,"@vacationInstructionNotes": {"placeholders": {"notes": {"type": "String"}}}
   ,"vacationInstructionDaily": "Każdego dnia sprawdź, czy ryby oddychają normalnie, filtr pracuje i grzałka świeci tak jak zwykle. Nie zmieniaj ustawień."
   ,"vacationInstructionFeeding": "Karmienie:"
   ,"vacationInstructionFeedShort": "Krótki wyjazd: użyj wyłącznie jednej przygotowanej porcji dziennie. Brak karmy przez 1–2 dni jest zwykle bezpieczniejszy niż przekarmienie."
   ,"vacationInstructionFeedWeek": "Tydzień: podaj tylko porcję oznaczoną dla danego dnia. Jeśli ryby odmawiają jedzenia, nie dodawaj więcej."
   ,"vacationInstructionFeedLong": "Dłuższy wyjazd: karm tak samo, małymi porcjami. Przyjedź lub poproś kogoś o kontrolę akwarium w połowie wyjazdu."
   ,"vacationInstructionEmergency": "Jeśli filtr przestał pracować, woda jest wyraźnie mętna albo wiele ryb przebywa przy powierzchni: nie przelewaj całej wody. Zadzwoń od razu."
-  ,"vacationInstructionContact": "Numer alarmowy właściciela: ____________________"
+  ,"vacationInstructionContact": "Numer alarmowy właściciela: {phone}"
+  ,"@vacationInstructionContact": {"placeholders": {"phone": {"type": "String"}}}
   ,"invalidWaterChangeAmount": "Wpisz dodatnią wartość. Procent nie może przekraczać 100%, a litry nie mogą przekraczać pojemności netto akwarium."
   ,"daysCount": "{count, plural, =1{1 dzień} other{{count} dni}}"
   ,"@daysCount": {"placeholders": {"count": {"type": "int"}}}
@@ -2112,4 +2127,17 @@
   ,"deleteAccountSuccess": "Konto zostało usunięte."
   ,"deleteAccountFailed": "Nie udało się usunąć konta. Spróbuj ponownie później."
   ,"faqSubscriptionAnswerAppStore": "Subskrypcję PRO anulujesz lub zmienisz w Ustawieniach iPhone'a (Twoje imię → Subskrypcje) albo w App Store. Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji."
+  ,"journalTypeAi": "AI"
+  ,"aiJournalAdvisorTitle": "AI Doradca: {headline}"
+  ,"@aiJournalAdvisorTitle": {"placeholders": {"headline": {"type": "String"}}}
+  ,"aiJournalScanTitle": "Skaner AI: {headline}"
+  ,"@aiJournalScanTitle": {"placeholders": {"headline": {"type": "String"}}}
+  ,"aiJournalSaved": "Zapisano analizę w Dzienniku: {tank}."
+  ,"@aiJournalSaved": {"placeholders": {"tank": {"type": "String"}}}
+  ,"aiJournalSaveFailed": "Nie udało się zapisać analizy w Dzienniku."
+  ,"plantScanAutoJournal": "Zapisuj analizę w Dzienniku"
+  ,"plantScanAutoJournalTank": "Zbiornik: {tank}"
+  ,"@plantScanAutoJournalTank": {"placeholders": {"tank": {"type": "String"}}}
+  ,"plantScanSaveToJournal": "Zapisz w Dzienniku"
+  ,"plantScanPickTank": "Wybierz zbiornik"
 }

@@ -889,7 +889,7 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Zbiornik: {volume} l, typ: {type}, docelowa temperatura: {temperature}.'**
   String vacationInstructionProfile(
-    num volume,
+    String volume,
     String type,
     String temperature,
   );
@@ -906,17 +906,89 @@ abstract class AppLocalizations {
   /// **'Obsada: {names}.'**
   String vacationInstructionStock(String names);
 
-  /// No description provided for @vacationInstructionNoStock.
-  ///
-  /// In pl, this message translates to:
-  /// **'Obsada nie została zapisana w aplikacji. Upewnij się, kto mieszka w zbiorniku.'**
-  String get vacationInstructionNoStock;
-
   /// No description provided for @vacationInstructionBeforeLeaving.
   ///
   /// In pl, this message translates to:
-  /// **'Przed moim wyjazdem: sprawdziłem filtr, grzałkę, napowietrzanie, poziom wody i przygotowałem karmę w osobnych porcjach.'**
-  String get vacationInstructionBeforeLeaving;
+  /// **'Przed moim wyjazdem wykonane: {tasks}.'**
+  String vacationInstructionBeforeLeaving(String tasks);
+
+  /// No description provided for @vacationDoneWater.
+  ///
+  /// In pl, this message translates to:
+  /// **'lekka podmiana i test wody'**
+  String get vacationDoneWater;
+
+  /// No description provided for @vacationDoneFilter.
+  ///
+  /// In pl, this message translates to:
+  /// **'kontrola filtra'**
+  String get vacationDoneFilter;
+
+  /// No description provided for @vacationDoneHeater.
+  ///
+  /// In pl, this message translates to:
+  /// **'kontrola grzałki i temperatury'**
+  String get vacationDoneHeater;
+
+  /// No description provided for @vacationDoneAeration.
+  ///
+  /// In pl, this message translates to:
+  /// **'kontrola napowietrzania i przepływu'**
+  String get vacationDoneAeration;
+
+  /// No description provided for @vacationDoneWaterLevel.
+  ///
+  /// In pl, this message translates to:
+  /// **'uzupełniony poziom wody'**
+  String get vacationDoneWaterLevel;
+
+  /// No description provided for @vacationDoneFeed.
+  ///
+  /// In pl, this message translates to:
+  /// **'przygotowane porcje karmy'**
+  String get vacationDoneFeed;
+
+  /// No description provided for @vacationDoneEquipment.
+  ///
+  /// In pl, this message translates to:
+  /// **'oznaczone wyposażenie'**
+  String get vacationDoneEquipment;
+
+  /// No description provided for @vacationDoneLongVisit.
+  ///
+  /// In pl, this message translates to:
+  /// **'umówiona kontrola w połowie wyjazdu'**
+  String get vacationDoneLongVisit;
+
+  /// No description provided for @vacationDoneEmergencyContact.
+  ///
+  /// In pl, this message translates to:
+  /// **'zostawiony numer kontaktowy i instrukcja alarmowa'**
+  String get vacationDoneEmergencyContact;
+
+  /// No description provided for @vacationCaretakerDetailsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Informacje dla opiekuna'**
+  String get vacationCaretakerDetailsTitle;
+
+  /// No description provided for @vacationPhoneLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Numer telefonu alarmowego'**
+  String get vacationPhoneLabel;
+
+  /// No description provided for @vacationNotesLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodatkowe uwagi / karmienie'**
+  String get vacationNotesLabel;
+
+  /// No description provided for @vacationInstructionNotes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodatkowe uwagi: {notes}'**
+  String vacationInstructionNotes(String notes);
 
   /// No description provided for @vacationInstructionDaily.
   ///
@@ -957,8 +1029,8 @@ abstract class AppLocalizations {
   /// No description provided for @vacationInstructionContact.
   ///
   /// In pl, this message translates to:
-  /// **'Numer alarmowy właściciela: ____________________'**
-  String get vacationInstructionContact;
+  /// **'Numer alarmowy właściciela: {phone}'**
+  String vacationInstructionContact(String phone);
 
   /// No description provided for @invalidWaterChangeAmount.
   ///
@@ -11568,6 +11640,60 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Subskrypcję PRO anulujesz lub zmienisz w Ustawieniach iPhone\'a (Twoje imię → Subskrypcje) albo w App Store. Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.'**
   String get faqSubscriptionAnswerAppStore;
+
+  /// No description provided for @journalTypeAi.
+  ///
+  /// In pl, this message translates to:
+  /// **'AI'**
+  String get journalTypeAi;
+
+  /// No description provided for @aiJournalAdvisorTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'AI Doradca: {headline}'**
+  String aiJournalAdvisorTitle(String headline);
+
+  /// No description provided for @aiJournalScanTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Skaner AI: {headline}'**
+  String aiJournalScanTitle(String headline);
+
+  /// No description provided for @aiJournalSaved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisano analizę w Dzienniku: {tank}.'**
+  String aiJournalSaved(String tank);
+
+  /// No description provided for @aiJournalSaveFailed.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się zapisać analizy w Dzienniku.'**
+  String get aiJournalSaveFailed;
+
+  /// No description provided for @plantScanAutoJournal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisuj analizę w Dzienniku'**
+  String get plantScanAutoJournal;
+
+  /// No description provided for @plantScanAutoJournalTank.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zbiornik: {tank}'**
+  String plantScanAutoJournalTank(String tank);
+
+  /// No description provided for @plantScanSaveToJournal.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zapisz w Dzienniku'**
+  String get plantScanSaveToJournal;
+
+  /// No description provided for @plantScanPickTank.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wybierz zbiornik'**
+  String get plantScanPickTank;
 }
 
 class _AppLocalizationsDelegate

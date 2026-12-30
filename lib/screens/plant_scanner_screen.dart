@@ -20,6 +20,8 @@ import '../models/aquarium_reminder.dart';
 import '../models/partner_offer.dart';
 import '../models/plant_scan.dart';
 import '../services/ai_diagnostic_case_service.dart';
+import '../services/ai_journal_service.dart';
+import '../services/aquarium_journal_service.dart' show JournalEntryModel;
 import '../services/crash_reporting.dart';
 import '../services/database_service.dart';
 import '../services/plant_scan_service.dart';
@@ -220,6 +222,7 @@ class PlantScannerScreen extends StatefulWidget {
     this.tanks,
     this.thumbnailBuilder,
     this.initialImageBytes,
+    this.journal,
     this.clock = DateTime.now,
     super.key,
   });
@@ -234,6 +237,9 @@ class PlantScannerScreen extends StatefulWidget {
   final List<ScheduleTankRef>? tanks;
   final PlantScanThumbnailBuilder? thumbnailBuilder;
   final Uint8List? initialImageBytes;
+
+  /// Where analyses are saved; defaults to the signed-in user's journal.
+  final AiJournalRepository? journal;
   final DateTime Function() clock;
 
   @override
@@ -247,6 +253,13 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       widget.quotaSource ?? FirestorePlantScanQuotaSource(clock: widget.clock);
   late final PlantScanHistoryRepository? _history =
       widget.historyRepository ?? _defaultHistory();
+  late final AiJournalRepository? _journal =
+      widget.journal ?? FirestoreAiJournalRepository.forCurrentUser();
+
+  bool _journalEnabled = true;
+
+  /// Journal entry saved for the result on screen, so pinning can move it.
+  JournalEntryModel? _journalEntry;
 
   PlantScanGoal _goal = PlantScanGoal.both;
   Uint8List? _imageBytes;
@@ -335,6 +348,15 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
   String? _activeTankId(BuildContext context) =>
       Provider.of<AquariumProvider?>(context, listen: false)?.activeAquariumId;
 
+  /// The active tank, which new analyses are saved to.
+  ScheduleTankRef? _journalTank(BuildContext context) {
+    if (_journal == null) return null;
+    final tanks = _tanks(context);
+    final activeId = _activeTankId(context);
+    return tanks.where((tank) => tank.id == activeId).firstOrNull ??
+        tanks.firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -369,6 +391,22 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
                     ),
                     const SizedBox(height: 12),
                     _buildPhotoPicker(context, l10n),
+                    if (_journalTank(context) case final tank?) ...[
+                      const SizedBox(height: 4),
+                      SwitchListTile(
+                        key: const Key('plantScanJournalSwitch'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.plantScanAutoJournal),
+                        subtitle: Text(
+                          l10n.plantScanAutoJournalTank(tank.name),
+                        ),
+                        value: _journalEnabled,
+                        onChanged: _isBusy
+                            ? null
+                            : (value) =>
+                                  setState(() => _journalEnabled = value),
+                      ),
+                    ],
                     if (_imageBytes != null) ...[
                       const SizedBox(height: 12),
                       FilledButton.icon(
@@ -658,6 +696,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       _mimeType = mimeType;
       _result = null;
       _currentRecord = null;
+      _journalEntry = null;
       _failure = null;
       _failedSource = null;
       _state = _ScanState.idle;
@@ -719,6 +758,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       _failedSource = null;
       _result = null;
       _currentRecord = null;
+      _journalEntry = null;
     });
     try {
       final outcome = await _service.scan(
@@ -736,7 +776,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           _quota = outcome.quota ?? PlantScanQuota.fromLastScan(now, now);
         }
       });
-      await _saveToHistory(outcome.result, image, now);
+      await _saveScan(outcome.result, image, now);
       if (!outcome.result.isMock) {
         unawaited(ReviewPromptService.instance.recordPositiveAction());
       }
@@ -789,13 +829,61 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     }
   }
 
-  Future<void> _saveToHistory(
+  Future<void> _saveScan(
     PlantScanResult result,
     Uint8List image,
     DateTime now,
   ) async {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final tank = _journalEnabled && !result.isMock
+        ? _journalTank(context)
+        : null;
+    final record = await _saveToHistory(result, image, now, tank);
+    if (tank == null) return;
+    final entry = buildPlantScanJournalEntry(
+      l10n: l10n,
+      aquariumId: tank.id,
+      scanId: record?.id ?? '${now.microsecondsSinceEpoch}',
+      result: result,
+      createdAt: now,
+    );
+    _journalEntry = entry;
+    await _saveToJournal(l10n, entry, tank);
+  }
+
+  Future<bool> _saveToJournal(
+    AppLocalizations l10n,
+    JournalEntryModel entry,
+    ScheduleTankRef tank,
+  ) async {
+    var saved = true;
+    try {
+      await _journal!.save(entry);
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Scan journal: ${error.runtimeType}');
+      saved = false;
+    }
+    if (mounted) {
+      context.showAppSnackBar(
+        SnackBar(
+          content: Text(
+            saved ? l10n.aiJournalSaved(tank.name) : l10n.aiJournalSaveFailed,
+          ),
+        ),
+      );
+    }
+    return saved;
+  }
+
+  Future<PlantScanRecord?> _saveToHistory(
+    PlantScanResult result,
+    Uint8List image,
+    DateTime now,
+    ScheduleTankRef? tank,
+  ) async {
     final history = _history;
-    if (history == null) return;
+    if (history == null) return null;
     try {
       final thumbnail =
           await (widget.thumbnailBuilder ?? buildPlantScanThumbnail)(image);
@@ -807,17 +895,22 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           thumbnailBase64: thumbnail,
           createdAt: now,
           updatedAt: now,
+          tankId: tank?.id ?? '',
+          tankName: tank?.name ?? '',
         ),
       );
-      if (!mounted) return;
-      setState(() {
-        _currentRecord = saved;
-        _records = [saved, ...?_records];
-      });
+      if (mounted) {
+        setState(() {
+          _currentRecord = saved;
+          _records = [saved, ...?_records];
+        });
+      }
+      return saved;
     } on Object catch (error) {
       if (kDebugMode) {
         debugPrint('Plant scan history save failed: ${error.runtimeType}');
       }
+      return null;
     }
   }
 
@@ -875,11 +968,20 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       }
       if (options.monitor) {
         if (!mounted) return;
-        await _startMonitoring(l10n, result, options);
+        if (await _startMonitoring(l10n, result, options)) {
+          // The monitored case is shown in the journal, so drop the plain
+          // copy of the same analysis.
+          final journaled = _journalEntry;
+          if (journaled != null) {
+            _journalEntry = null;
+            await _journal!.delete(journaled);
+          }
+        }
       } else if (mounted) {
         context.showAppSnackBar(
           SnackBar(content: Text(l10n.plantScanPinned(options.tank.name))),
         );
+        await _moveJournalEntry(l10n, result, options);
       }
     } on Object catch (error) {
       if (kDebugMode) debugPrint('Plant scan pin failed: ${error.runtimeType}');
@@ -890,8 +992,34 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
     }
   }
 
+  /// Keeps the journal copy in the pinned tank and adds the pin note to it.
+  Future<void> _moveJournalEntry(
+    AppLocalizations l10n,
+    PlantScanResult result,
+    _PinOptions options,
+  ) async {
+    final journaled = _journalEntry;
+    if (journaled == null ||
+        (journaled.aquariumId == options.tank.id && options.note.isEmpty)) {
+      return;
+    }
+    final entry = buildPlantScanJournalEntry(
+      l10n: l10n,
+      aquariumId: options.tank.id,
+      scanId: journaled.id.substring('ai_scan_'.length),
+      result: result,
+      createdAt: journaled.timestamp,
+      note: options.note,
+    );
+    await _journal!.save(entry);
+    if (journaled.aquariumId != options.tank.id) {
+      await _journal.delete(journaled);
+    }
+    _journalEntry = entry;
+  }
+
   /// Reuses the per-tank AI case flow (photo + follow-up reminder).
-  Future<void> _startMonitoring(
+  Future<bool> _startMonitoring(
     AppLocalizations l10n,
     PlantScanResult result,
     _PinOptions options,
@@ -904,7 +1032,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
       context.showAppSnackBar(
         SnackBar(content: Text(l10n.aiCaseLoginRequired)),
       );
-      return;
+      return false;
     }
     final nextCheckAt = widget.clock().add(
       Duration(days: options.reminderDays),
@@ -944,7 +1072,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         debugPrint('AI case reminder not scheduled: ${error.runtimeType}');
       }
     }
-    if (!mounted) return;
+    if (!mounted) return true;
     context.showAppSnackBar(
       SnackBar(
         content: Text(
@@ -956,6 +1084,7 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
         ),
       ),
     );
+    return true;
   }
 
   void _openCalculator(AppLocalizations l10n, bool isPro) {
@@ -1014,17 +1143,29 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           children: [
             _RecordHeader(record: record),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('plantScanEditNote'),
-                onPressed: () async {
-                  Navigator.of(sheetContext).pop();
-                  await _editNote(l10n, record);
-                },
-                icon: const Icon(Icons.edit_note),
-                label: Text(l10n.plantScanEditNote),
-              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (record.result != null && _journalTank(context) != null)
+                  FilledButton.tonalIcon(
+                    key: const Key('plantScanRecordToJournal'),
+                    onPressed: () async {
+                      Navigator.of(sheetContext).pop();
+                      await _saveRecordToJournal(l10n, record);
+                    },
+                    icon: const Icon(Icons.book_outlined),
+                    label: Text(l10n.plantScanSaveToJournal),
+                  ),
+                TextButton.icon(
+                  key: const Key('plantScanEditNote'),
+                  onPressed: () async {
+                    Navigator.of(sheetContext).pop();
+                    await _editNote(l10n, record);
+                  },
+                  icon: const Icon(Icons.edit_note),
+                  label: Text(l10n.plantScanEditNote),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             if (record.result == null)
@@ -1033,6 +1174,51 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
               PlantScanResultView(result: record.result!),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Saves a history entry to its pinned tank, else asks which tank to use.
+  Future<void> _saveRecordToJournal(
+    AppLocalizations l10n,
+    PlantScanRecord record,
+  ) async {
+    final tanks = _tanks(context);
+    var tank = tanks.where((tank) => tank.id == record.tankId).firstOrNull;
+    tank ??= tanks.length == 1
+        ? tanks.single
+        : await showDialog<ScheduleTankRef>(
+            context: context,
+            builder: (dialogContext) => SimpleDialog(
+              title: Text(l10n.plantScanPickTank),
+              children: [
+                for (final option in tanks)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(dialogContext, option),
+                    child: Text(option.name),
+                  ),
+              ],
+            ),
+          );
+    if (tank == null || !mounted) return;
+    final saved = await _saveToJournal(
+      l10n,
+      buildPlantScanJournalEntry(
+        l10n: l10n,
+        aquariumId: tank.id,
+        scanId: record.id,
+        result: record.result!,
+        createdAt: record.createdAt,
+        note: record.note,
+      ),
+      tank,
+    );
+    if (!saved || !mounted || record.tankId.isNotEmpty) return;
+    await _updateRecord(
+      record.copyWith(
+        tankId: tank.id,
+        tankName: tank.name,
+        updatedAt: widget.clock(),
       ),
     );
   }
@@ -1375,10 +1561,7 @@ class PlantScanErrorCard extends StatelessWidget {
               Text(
                 l10n.scannerErrorCode(code),
                 key: const Key('plantScanErrorCode'),
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: colors.onErrorContainer, fontSize: 12),
               ),
             ],
             if (kDebugMode && details != null) ...[

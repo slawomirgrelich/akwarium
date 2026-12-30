@@ -21,6 +21,15 @@ class VacationModeScreen extends StatefulWidget {
 class _VacationModeScreenState extends State<VacationModeScreen> {
   VacationDuration _duration = VacationDuration.week;
   final Set<String> _completed = {};
+  final _phone = TextEditingController();
+  final _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +106,10 @@ class _VacationModeScreenState extends State<VacationModeScreen> {
                       .toList(),
                   onChanged: (value) {
                     if (value == null) return;
-                    setState(() => _completed.clear());
+                    setState(() {
+                      _completed.clear();
+                      _notes.clear();
+                    });
                     provider?.selectAquarium(value);
                   },
                 ),
@@ -189,6 +201,44 @@ class _VacationModeScreenState extends State<VacationModeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Text(
+                      l10n.vacationCaretakerDetailsTitle,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('vacationPhone'),
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      decoration: InputDecoration(
+                        labelText: l10n.vacationPhoneLabel,
+                        prefixIcon: const Icon(Icons.phone_outlined),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('vacationNotes'),
+                      controller: _notes,
+                      minLines: 2,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: l10n.vacationNotesLabel,
+                        alignLabelWithHint: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _VacationSurface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Row(
                       children: [
                         const Icon(
@@ -263,16 +313,20 @@ class _VacationModeScreenState extends State<VacationModeScreen> {
           profile: l10n.vacationInstructionProfile,
           unknownProfile: l10n.vacationInstructionUnknownProfile,
           stock: l10n.vacationInstructionStock,
-          noStock: l10n.vacationInstructionNoStock,
           beforeLeaving: l10n.vacationInstructionBeforeLeaving,
+          completedTask: (kind) => _completedTaskLabel(l10n, kind),
           daily: l10n.vacationInstructionDaily,
           feeding: l10n.vacationInstructionFeeding,
           feedLongStay: l10n.vacationInstructionFeedLong,
           feedWeek: l10n.vacationInstructionFeedWeek,
           feedShort: l10n.vacationInstructionFeedShort,
+          notes: l10n.vacationInstructionNotes,
           emergency: l10n.vacationInstructionEmergency,
           contact: l10n.vacationInstructionContact,
         ),
+        completedIds: _completed,
+        contactPhone: _phone.text,
+        extraNotes: _notes.text,
       );
 
   Future<void> _copyInstruction(BuildContext context, String text) async {
@@ -331,4 +385,18 @@ String _checklistTitle(AppLocalizations l10n, VacationChecklistKind kind) =>
       VacationChecklistKind.longVisit => l10n.vacationCheckLongVisit,
       VacationChecklistKind.emergencyContact =>
         l10n.vacationCheckEmergencyContact,
+    };
+
+String _completedTaskLabel(AppLocalizations l10n, VacationChecklistKind kind) =>
+    switch (kind) {
+      VacationChecklistKind.inspectWater => l10n.vacationDoneWater,
+      VacationChecklistKind.checkFilter => l10n.vacationDoneFilter,
+      VacationChecklistKind.checkHeater => l10n.vacationDoneHeater,
+      VacationChecklistKind.checkAeration => l10n.vacationDoneAeration,
+      VacationChecklistKind.restoreWaterLevel => l10n.vacationDoneWaterLevel,
+      VacationChecklistKind.prepareFeed => l10n.vacationDoneFeed,
+      VacationChecklistKind.labelEquipment => l10n.vacationDoneEquipment,
+      VacationChecklistKind.longVisit => l10n.vacationDoneLongVisit,
+      VacationChecklistKind.emergencyContact =>
+        l10n.vacationDoneEmergencyContact,
     };

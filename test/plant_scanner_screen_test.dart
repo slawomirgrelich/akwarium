@@ -6,6 +6,8 @@ import 'package:akwarium/models/plant_scan.dart';
 import 'package:akwarium/models/user_data_model.dart';
 import 'package:akwarium/screens/plant_scanner_screen.dart';
 import 'package:akwarium/screens/tank_fertilizer_schedule_screen.dart';
+import 'package:akwarium/services/ai_journal_service.dart';
+import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/plant_scan_service.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -71,6 +73,7 @@ PlantScannerScreen _screen({
   PlantScanBackendCall? backend,
   PlantScanQuota? quota,
   InMemoryPlantScanHistoryRepository? history,
+  AiJournalRepository? journal,
 }) => PlantScannerScreen(
   service: PlantScanService(
     useMock: false,
@@ -81,8 +84,20 @@ PlantScannerScreen _screen({
   tanks: const [ScheduleTankRef('tank-a', 'Roślinniak')],
   thumbnailBuilder: (_) async => '',
   initialImageBytes: _image,
+  journal: journal,
   clock: () => DateTime(2025, 3, 10, 12),
 );
+
+class _MemoryJournal implements AiJournalRepository {
+  final entries = <String, JournalEntryModel>{};
+
+  @override
+  Future<void> save(JournalEntryModel entry) async => entries[entry.id] = entry;
+
+  @override
+  Future<void> delete(JournalEntryModel entry) async =>
+      entries.remove(entry.id);
+}
 
 List<PlantScanRecord> _records(int count) => [
   for (var i = 1; i <= count; i++)
@@ -167,6 +182,52 @@ void main() {
       findsOneWidget,
     );
     expect(history.records, hasLength(1));
+  });
+
+  testWidgets('saves each scan to the tank journal unless switched off', (
+    tester,
+  ) async {
+    final journal = _MemoryJournal();
+    final history = InMemoryPlantScanHistoryRepository();
+    await pump(
+      tester,
+      _app(_screen(history: history, journal: journal), pro: true),
+    );
+
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+
+    final entry = journal.entries.values.single;
+    expect(entry.aquariumId, 'tank-a');
+    expect(entry.entryType, JournalEntryType.ai);
+    expect(entry.title, 'Skaner AI: Rotala');
+    expect(entry.notes, contains('• Niedobór żelaza'));
+    expect(history.records.single.tankId, 'tank-a');
+
+    await tester.tap(find.byKey(const Key('plantScanJournalSwitch')));
+    await tester.tap(find.byKey(const Key('plantScanAnalyze')));
+    await tester.pumpAndSettle();
+    expect(journal.entries, hasLength(1));
+    expect(history.records, hasLength(2));
+  });
+
+  testWidgets('saves a history entry to the journal once', (tester) async {
+    final journal = _MemoryJournal();
+    final history = InMemoryPlantScanHistoryRepository(_records(1));
+    await pump(tester, _app(_screen(history: history, journal: journal)));
+
+    for (var i = 0; i < 2; i++) {
+      await _scrollTo(tester, find.byKey(const Key('plantScanHistoryFull_r1')));
+      await tester.tap(find.byKey(const Key('plantScanHistoryFull_r1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('plantScanRecordToJournal')));
+      await tester.pumpAndSettle();
+    }
+
+    final entry = journal.entries.values.single;
+    expect(entry.id, 'ai_scan_r1');
+    expect(entry.timestamp, DateTime(2025, 3, 1));
+    expect(history.records.single.tankName, 'Roślinniak');
   });
 
   testWidgets('fish diagnosis uses the unchanged issue types and labels', (

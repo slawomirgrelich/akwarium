@@ -453,7 +453,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String vacationInstructionProfile(
-    num volume,
+    String volume,
     String type,
     String temperature,
   ) {
@@ -470,12 +470,51 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get vacationInstructionNoStock =>
-      'Obsada nie została zapisana w aplikacji. Upewnij się, kto mieszka w zbiorniku.';
+  String vacationInstructionBeforeLeaving(String tasks) {
+    return 'Przed moim wyjazdem wykonane: $tasks.';
+  }
 
   @override
-  String get vacationInstructionBeforeLeaving =>
-      'Przed moim wyjazdem: sprawdziłem filtr, grzałkę, napowietrzanie, poziom wody i przygotowałem karmę w osobnych porcjach.';
+  String get vacationDoneWater => 'lekka podmiana i test wody';
+
+  @override
+  String get vacationDoneFilter => 'kontrola filtra';
+
+  @override
+  String get vacationDoneHeater => 'kontrola grzałki i temperatury';
+
+  @override
+  String get vacationDoneAeration => 'kontrola napowietrzania i przepływu';
+
+  @override
+  String get vacationDoneWaterLevel => 'uzupełniony poziom wody';
+
+  @override
+  String get vacationDoneFeed => 'przygotowane porcje karmy';
+
+  @override
+  String get vacationDoneEquipment => 'oznaczone wyposażenie';
+
+  @override
+  String get vacationDoneLongVisit => 'umówiona kontrola w połowie wyjazdu';
+
+  @override
+  String get vacationDoneEmergencyContact =>
+      'zostawiony numer kontaktowy i instrukcja alarmowa';
+
+  @override
+  String get vacationCaretakerDetailsTitle => 'Informacje dla opiekuna';
+
+  @override
+  String get vacationPhoneLabel => 'Numer telefonu alarmowego';
+
+  @override
+  String get vacationNotesLabel => 'Dodatkowe uwagi / karmienie';
+
+  @override
+  String vacationInstructionNotes(String notes) {
+    return 'Dodatkowe uwagi: $notes';
+  }
 
   @override
   String get vacationInstructionDaily =>
@@ -501,8 +540,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Jeśli filtr przestał pracować, woda jest wyraźnie mętna albo wiele ryb przebywa przy powierzchni: nie przelewaj całej wody. Zadzwoń od razu.';
 
   @override
-  String get vacationInstructionContact =>
-      'Numer alarmowy właściciela: ____________________';
+  String vacationInstructionContact(String phone) {
+    return 'Numer alarmowy właściciela: $phone';
+  }
 
   @override
   String get invalidWaterChangeAmount =>
@@ -6603,4 +6643,40 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get faqSubscriptionAnswerAppStore =>
       'Subskrypcję PRO anulujesz lub zmienisz w Ustawieniach iPhone\'a (Twoje imię → Subskrypcje) albo w App Store. Aplikacja nie wyświetla reklam ani w planie Free, ani w PRO. Po powrocie do planu Free Twoje dane zostają: zbiorniki, nawozy, skany i wpisy nadal możesz przeglądać, edytować i archiwizować — limity dotyczą tylko dodawania nowych pozycji.';
+
+  @override
+  String get journalTypeAi => 'AI';
+
+  @override
+  String aiJournalAdvisorTitle(String headline) {
+    return 'AI Doradca: $headline';
+  }
+
+  @override
+  String aiJournalScanTitle(String headline) {
+    return 'Skaner AI: $headline';
+  }
+
+  @override
+  String aiJournalSaved(String tank) {
+    return 'Zapisano analizę w Dzienniku: $tank.';
+  }
+
+  @override
+  String get aiJournalSaveFailed =>
+      'Nie udało się zapisać analizy w Dzienniku.';
+
+  @override
+  String get plantScanAutoJournal => 'Zapisuj analizę w Dzienniku';
+
+  @override
+  String plantScanAutoJournalTank(String tank) {
+    return 'Zbiornik: $tank';
+  }
+
+  @override
+  String get plantScanSaveToJournal => 'Zapisz w Dzienniku';
+
+  @override
+  String get plantScanPickTank => 'Wybierz zbiornik';
 }

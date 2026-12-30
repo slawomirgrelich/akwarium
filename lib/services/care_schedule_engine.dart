@@ -194,11 +194,36 @@ class PlannedCareNotification {
   final String payload;
 }
 
+/// Day offsets from [today] of first doses that start later than the planning
+/// window, so a postponed start is reminded even if the app stays closed.
+Set<int> _upcomingStartOffsets(
+  Iterable<TankFertilizerScheduleEntry> entries,
+  FertilizerScheduleEngine engine, {
+  required DateTime today,
+  required DateTime engineToday,
+}) {
+  final offsets = <int>{};
+  for (final entry in entries) {
+    final start = entry.startDate;
+    if (start == null || !start.isAfter(engineToday)) continue;
+    // A week always contains the first day of a weekday rule.
+    for (var i = 0; i < 7; i++) {
+      final day = start.add(Duration(days: i));
+      if (engine.isPlannedOn(entry, day, today: engineToday)) {
+        offsets.add(careDaysBetween(today, day));
+        break;
+      }
+    }
+  }
+  return offsets;
+}
+
 /// Plans grouped notifications: at most one fertilizer notification per tank
-/// and day plus the next water change per tank. Past times, tanks outside
-/// [allowedTankIds] and fertilizers skipped on water change days are left
-/// out; the result is sorted and capped at [maxNotifications] (iOS keeps at
-/// most 64 pending notifications per app).
+/// and day plus the next water change per tank. Fertilizers cover the next
+/// [horizonDays] days and the first dose of rules that start later. Past times,
+/// tanks outside [allowedTankIds] and fertilizers skipped on water change days
+/// are left out; the result is sorted and capped at [maxNotifications] (iOS
+/// keeps at most 64 pending notifications per app).
 List<PlannedCareNotification> planCareNotifications({
   required Iterable<CareTankSnapshot> tanks,
   required DateTime now,
@@ -218,16 +243,6 @@ List<PlannedCareNotification> planCareNotifications({
       continue;
     }
     final schedule = tank.schedule;
-    final waterDays = <DateTime>{
-      for (final day in plannedWaterChangeDays(
-        schedule,
-        lastChange: tank.lastWaterChange,
-        now: now,
-        horizonDays: horizonDays,
-      ))
-        day,
-      for (final date in tank.loggedWaterChanges) careDay(date),
-    };
 
     if (schedule.fertilizerReminders) {
       final entries = FertilizerScheduleEngine.deduplicate(
@@ -237,7 +252,26 @@ List<PlannedCareNotification> planCareNotifications({
         ),
       );
       final engineToday = engine.calendarDay(now);
-      for (var offset = 0; offset < horizonDays; offset++) {
+      final offsets = <int>{
+        for (var offset = 0; offset < horizonDays; offset++) offset,
+        ..._upcomingStartOffsets(
+          entries,
+          engine,
+          today: today,
+          engineToday: engineToday,
+        ),
+      };
+      final waterDays = <DateTime>{
+        for (final day in plannedWaterChangeDays(
+          schedule,
+          lastChange: tank.lastWaterChange,
+          now: now,
+          horizonDays: offsets.fold(horizonDays, (a, b) => b >= a ? b + 1 : a),
+        ))
+          day,
+        for (final date in tank.loggedWaterChanges) careDay(date),
+      };
+      for (final offset in offsets) {
         final day = addCareDays(today, offset);
         final date = _at(day, schedule.fertilizerMinuteOfDay);
         if (!date.isAfter(now)) continue;
@@ -257,9 +291,8 @@ List<PlannedCareNotification> planCareNotifications({
           title: texts.fertilizerTitle,
           body: formatFertilizerNotificationBody(tank.tankName, doses),
           date: date,
-          payload: NotificationDeepLink.fertilizerSchedule(
-            tank.tankId,
-          ).encode(),
+          payload: NotificationDeepLink.fertilizerSchedule(tank.tankId)
+              .encode(),
         );
       }
     }

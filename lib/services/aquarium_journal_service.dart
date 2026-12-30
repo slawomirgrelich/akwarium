@@ -16,6 +16,7 @@ enum JournalEntryType {
   biological,
   waterTreatment,
   waterTest,
+  ai,
 }
 
 extension JournalEntryTypeLabel on JournalEntryType {
@@ -39,6 +40,8 @@ extension JournalEntryTypeLabel on JournalEntryType {
         return 'Uzdatniacze / kondycjonery wody';
       case JournalEntryType.waterTest:
         return 'Test wody';
+      case JournalEntryType.ai:
+        return 'AI';
     }
   }
 }

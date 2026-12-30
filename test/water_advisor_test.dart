@@ -3,6 +3,8 @@ import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/models/aquarium_firestore_model.dart';
 import 'package:akwarium/models/water_advisor.dart';
 import 'package:akwarium/screens/water_advisor_screen.dart';
+import 'package:akwarium/services/ai_journal_service.dart';
+import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/partner_offers_service.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/services/water_advisor_service.dart';
@@ -19,6 +21,16 @@ class _FakeQuotaSource implements WaterAdvisorQuotaSource {
   @override
   Future<WaterAdvisorQuota?> load({required bool isPro}) async =>
       isPro ? const WaterAdvisorQuota.pro() : quota;
+}
+
+class _MemoryJournal implements AiJournalRepository {
+  final saved = <JournalEntryModel>[];
+
+  @override
+  Future<void> save(JournalEntryModel entry) async => saved.add(entry);
+
+  @override
+  Future<void> delete(JournalEntryModel entry) async => saved.remove(entry);
 }
 
 final _aquarium = AquariumModel(
@@ -142,12 +154,14 @@ void main() {
     );
 
     testWidgets('shows the analysis result', (tester) async {
+      final journal = _MemoryJournal();
       await tester.pumpWidget(
         app(
           WaterAdvisorScreen(
             aquarium: _aquarium,
             measurements: [_measurement(1, no3: 40, ph: 6.4)],
             quotaSource: _FakeQuotaSource(),
+            journal: journal,
             offersService: PartnerOffersService.fixed(const []),
             service: WaterAdvisorService(
               backendCall: (payload) async => {
@@ -178,6 +192,13 @@ void main() {
       );
       expect(analyze.onPressed, isNull);
       expect(find.byKey(const Key('waterAdvisorUnlockPro')), findsOneWidget);
+
+      final entry = journal.saved.single;
+      expect(entry.aquariumId, 't1');
+      expect(entry.entryType, JournalEntryType.ai);
+      expect(entry.title, 'AI Doradca: Wysokie azotany');
+      expect(entry.notes, contains('• NO3: 40'));
+      expect(entry.notes, contains('1. Podmień wodę'));
     });
 
     testWidgets('shows a friendly message when the free limit is used', (

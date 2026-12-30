@@ -453,7 +453,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String vacationInstructionProfile(
-    num volume,
+    String volume,
     String type,
     String temperature,
   ) {
@@ -470,12 +470,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vacationInstructionNoStock =>
-      'Livestock is not recorded in the app. Confirm which inhabitants live in the aquarium.';
+  String vacationInstructionBeforeLeaving(String tasks) {
+    return 'Done before leaving: $tasks.';
+  }
 
   @override
-  String get vacationInstructionBeforeLeaving =>
-      'Before leaving: the filter, heater, aeration, water level, and separately portioned food were checked.';
+  String get vacationDoneWater => 'small water change and water test';
+
+  @override
+  String get vacationDoneFilter => 'filter check';
+
+  @override
+  String get vacationDoneHeater => 'heater and temperature check';
+
+  @override
+  String get vacationDoneAeration => 'aeration and flow check';
+
+  @override
+  String get vacationDoneWaterLevel => 'water level topped up';
+
+  @override
+  String get vacationDoneFeed => 'food portions prepared';
+
+  @override
+  String get vacationDoneEquipment => 'equipment labelled';
+
+  @override
+  String get vacationDoneLongVisit => 'mid-trip check arranged';
+
+  @override
+  String get vacationDoneEmergencyContact =>
+      'contact number and emergency instructions left';
+
+  @override
+  String get vacationCaretakerDetailsTitle => 'Caretaker details';
+
+  @override
+  String get vacationPhoneLabel => 'Emergency phone number';
+
+  @override
+  String get vacationNotesLabel => 'Extra notes / feeding';
+
+  @override
+  String vacationInstructionNotes(String notes) {
+    return 'Extra notes: $notes';
+  }
 
   @override
   String get vacationInstructionDaily =>
@@ -501,8 +540,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'If the filter stops, the water is clearly cloudy, or many fish gather at the surface: do not replace all the water. Call immediately.';
 
   @override
-  String get vacationInstructionContact =>
-      'Owner\'s emergency number: ____________________';
+  String vacationInstructionContact(String phone) {
+    return 'Owner\'s emergency number: $phone';
+  }
 
   @override
   String get invalidWaterChangeAmount =>
@@ -6566,4 +6606,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get faqSubscriptionAnswerAppStore =>
       'Cancel or change your PRO subscription in iPhone Settings (your name → Subscriptions) or in the App Store. The app shows no ads in either the Free or the PRO plan. If you go back to Free, your data stays: you can still view, edit and archive tanks, fertilizers, scans and entries — limits only apply to adding new items.';
+
+  @override
+  String get journalTypeAi => 'AI';
+
+  @override
+  String aiJournalAdvisorTitle(String headline) {
+    return 'AI Advisor: $headline';
+  }
+
+  @override
+  String aiJournalScanTitle(String headline) {
+    return 'AI Scanner: $headline';
+  }
+
+  @override
+  String aiJournalSaved(String tank) {
+    return 'Analysis saved to the journal: $tank.';
+  }
+
+  @override
+  String get aiJournalSaveFailed =>
+      'Couldn\'t save the analysis to the journal.';
+
+  @override
+  String get plantScanAutoJournal => 'Save the analysis to the journal';
+
+  @override
+  String plantScanAutoJournalTank(String tank) {
+    return 'Tank: $tank';
+  }
+
+  @override
+  String get plantScanSaveToJournal => 'Save to journal';
+
+  @override
+  String get plantScanPickTank => 'Choose a tank';
 }

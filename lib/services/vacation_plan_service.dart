@@ -72,30 +72,34 @@ class VacationInstructionStrings {
     required this.profile,
     required this.unknownProfile,
     required this.stock,
-    required this.noStock,
     required this.beforeLeaving,
+    required this.completedTask,
     required this.daily,
     required this.feeding,
     required this.feedLongStay,
     required this.feedWeek,
     required this.feedShort,
+    required this.notes,
     required this.emergency,
     required this.contact,
   });
 
   final String Function(String name, int days) title;
-  final String Function(double volume, String type, String temperature) profile;
+  final String Function(String volume, String type, String temperature) profile;
   final String unknownProfile;
   final String Function(String names) stock;
-  final String noStock;
-  final String beforeLeaving;
+  final String Function(String tasks) beforeLeaving;
+
+  /// Short description of a checklist item the owner has ticked off.
+  final String Function(VacationChecklistKind kind) completedTask;
   final String daily;
   final String feeding;
   final String feedLongStay;
   final String feedWeek;
   final String feedShort;
+  final String Function(String notes) notes;
   final String emergency;
-  final String contact;
+  final String Function(String phone) contact;
 }
 
 VacationPlan generateVacationPlan(VacationPlanInput input) {
@@ -131,20 +135,27 @@ VacationPlan generateVacationPlan(VacationPlanInput input) {
 
 String buildCaretakerInstruction(
   VacationPlan plan,
-  VacationInstructionStrings strings,
-) {
+  VacationInstructionStrings strings, {
+  Set<String> completedIds = const {},
+  String contactPhone = '',
+  String extraNotes = '',
+}) {
   final input = plan.input;
   final name = input.aquariumName?.trim();
   final volume = _validPositive(input.netVolumeLiters);
   final temperature = _validPositive(input.temperature);
   final type = input.aquariumType?.trim();
   final stock = input.stock.where((item) => item.trim().isNotEmpty).toList();
-  final profile = volume != null &&
-          type != null &&
-          type.isNotEmpty &&
-          temperature != null
+  final completed = [
+    for (final item in plan.checklist)
+      if (completedIds.contains(item.id)) strings.completedTask(item.kind),
+  ];
+  final phone = contactPhone.trim();
+  final notes = extraNotes.trim();
+  final profile =
+      volume != null && type != null && type.isNotEmpty && temperature != null
       ? strings.profile(
-          volume,
+          _formatVolume(volume),
           type,
           '${temperature.toStringAsFixed(1)}°C',
         )
@@ -157,19 +168,28 @@ String buildCaretakerInstruction(
   return [
     strings.title(name?.isNotEmpty == true ? name! : '—', input.duration.days),
     profile,
-    if (stock.isEmpty) strings.noStock else strings.stock(stock.join(', ')),
-    '',
-    strings.beforeLeaving,
+    if (stock.isNotEmpty) strings.stock(stock.join(', ')),
+    if (completed.isNotEmpty) ...[
+      '',
+      strings.beforeLeaving(completed.join(', ')),
+    ],
     '',
     strings.feeding,
     feedText,
+    if (notes.isNotEmpty) strings.notes(notes),
     '',
     strings.daily,
     '',
     strings.emergency,
-    strings.contact,
+    if (phone.isNotEmpty) strings.contact(phone),
   ].join('\n');
 }
 
 double? _validPositive(double? value) =>
     value != null && value.isFinite && value > 0 ? value : null;
+
+/// "230" for whole liters, otherwise one decimal ("62.5").
+String _formatVolume(double liters) {
+  final text = liters.toStringAsFixed(1);
+  return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+}

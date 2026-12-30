@@ -297,6 +297,36 @@ void main() {
       expect(planned.any((p) => p.payload.contains('water-change')), isFalse);
     });
 
+    test(
+      'reminds about a first dose that starts after the planning window',
+      () {
+        final delayed = scheduleEntry(
+          's',
+          name: 'Start',
+          cadence: FertilizerCadence.everyNDays,
+          intervalDays: 3,
+        ).copyWith(startDate: DateTime(2026, 3, 16));
+        final weekdays = scheduleEntry(
+          'w',
+          name: 'Tygodniowy',
+          sortOrder: 1,
+          cadence: FertilizerCadence.weekdays,
+          weekdays: [DateTime.friday],
+        ).copyWith(startDate: DateTime(2026, 3, 21));
+        final planned = plan([
+          tank(
+            TankCareSchedule(tankId: 'tank-a'),
+            entries: [delayed, weekdays],
+          ),
+        ]);
+        expect(planned.map((p) => p.date), [
+          DateTime(2026, 3, 16, 9),
+          DateTime(2026, 3, 27, 9),
+        ]);
+        expect(planned.first.body, 'Zbiornik: Start (2 ml)');
+      },
+    );
+
     test('adds the next water change when it is in the future', () {
       final planned = plan([
         tank(

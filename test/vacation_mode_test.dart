@@ -12,15 +12,16 @@ void main() {
     profile: _profile,
     unknownProfile: 'Brak pełnego profilu.',
     stock: _stock,
-    noStock: 'Brak zapisanej obsady.',
-    beforeLeaving: 'PRZED',
+    beforeLeaving: _before,
+    completedTask: _task,
     daily: 'CODZIENNIE',
     feeding: 'KARMIENIE',
     feedLongStay: 'KARMIENIE DŁUGO',
     feedWeek: 'KARMIENIE TYDZIEŃ',
     feedShort: 'KARMIENIE KRÓTKO',
+    notes: _notes,
     emergency: 'AWARIA',
-    contact: 'KONTAKT',
+    contact: _contact,
   );
 
   test('builds the common checklist and adds a visit for a long trip', () {
@@ -103,7 +104,37 @@ void main() {
     expect(week, contains('KARMIENIE TYDZIEŃ'));
     expect(long, contains('KARMIENIE DŁUGO'));
     expect(long, contains('Neon Innesa ×8'));
-    expect(long, contains('120.0 L'));
+    expect(long, contains('120 L'));
+    expect(long, isNot(contains('PRZED')));
+    expect(long, isNot(contains('KONTAKT')));
+  });
+
+  test('adds ticked tasks, phone and notes, keeping decimal volume', () {
+    final instruction = buildCaretakerInstruction(
+      generateVacationPlan(
+        const VacationPlanInput(
+          aquariumName: 'Nano',
+          netVolumeLiters: 62.5,
+          aquariumType: 'Roślinne',
+          duration: VacationDuration.week,
+          temperature: 24,
+        ),
+      ),
+      testStrings(),
+      completedIds: {
+        VacationChecklistKind.checkFilter.name,
+        VacationChecklistKind.prepareFeed.name,
+        // Not part of a week-long trip, so it is ignored.
+        VacationChecklistKind.longVisit.name,
+      },
+      contactPhone: ' 600 100 200 ',
+      extraNotes: 'Jedna szczypta rano.',
+    );
+
+    expect(instruction, contains('62.5 L'));
+    expect(instruction, contains('PRZED: checkFilter, prepareFeed\n'));
+    expect(instruction, contains('UWAGI: Jedna szczypta rano.'));
+    expect(instruction, endsWith('KONTAKT: 600 100 200'));
   });
 
   test('uses safe fallback text for missing aquarium details', () {
@@ -121,7 +152,7 @@ void main() {
     );
 
     expect(instruction, contains('Brak pełnego profilu.'));
-    expect(instruction, contains('Brak zapisanej obsady.'));
+    expect(instruction, isNot(contains('Obsada')));
     expect(instruction.contains('NaN'), isFalse);
   });
 
@@ -198,6 +229,10 @@ void main() {
 }
 
 String _title(String name, int days) => 'Akwarium $name, $days dni';
-String _profile(num volume, String type, String temperature) =>
+String _profile(String volume, String type, String temperature) =>
     '$volume L, $type, $temperature';
 String _stock(String names) => 'Obsada: $names';
+String _before(String tasks) => 'PRZED: $tasks';
+String _task(VacationChecklistKind kind) => kind.name;
+String _notes(String notes) => 'UWAGI: $notes';
+String _contact(String phone) => 'KONTAKT: $phone';

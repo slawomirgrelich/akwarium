@@ -140,19 +140,34 @@
   "vacationInstructionTitle": "Care instructions — {name} ({days} days)",
   "@vacationInstructionTitle": {"placeholders": {"name": {"type": "String"}, "days": {"type": "int"}}},
   "vacationInstructionProfile": "Aquarium: {volume} L, type: {type}, target temperature: {temperature}.",
-  "@vacationInstructionProfile": {"placeholders": {"volume": {"type": "num"}, "type": {"type": "String"}, "temperature": {"type": "String"}}},
+  "@vacationInstructionProfile": {"placeholders": {"volume": {"type": "String"}, "type": {"type": "String"}, "temperature": {"type": "String"}}},
   "vacationInstructionUnknownProfile": "Volume or temperature is incomplete. Check it in the app before leaving.",
   "vacationInstructionStock": "Livestock: {names}.",
   "@vacationInstructionStock": {"placeholders": {"names": {"type": "String"}}},
-  "vacationInstructionNoStock": "Livestock is not recorded in the app. Confirm which inhabitants live in the aquarium.",
-  "vacationInstructionBeforeLeaving": "Before leaving: the filter, heater, aeration, water level, and separately portioned food were checked.",
+  "vacationInstructionBeforeLeaving": "Done before leaving: {tasks}.",
+  "@vacationInstructionBeforeLeaving": {"placeholders": {"tasks": {"type": "String"}}},
+  "vacationDoneWater": "small water change and water test",
+  "vacationDoneFilter": "filter check",
+  "vacationDoneHeater": "heater and temperature check",
+  "vacationDoneAeration": "aeration and flow check",
+  "vacationDoneWaterLevel": "water level topped up",
+  "vacationDoneFeed": "food portions prepared",
+  "vacationDoneEquipment": "equipment labelled",
+  "vacationDoneLongVisit": "mid-trip check arranged",
+  "vacationDoneEmergencyContact": "contact number and emergency instructions left",
+  "vacationCaretakerDetailsTitle": "Caretaker details",
+  "vacationPhoneLabel": "Emergency phone number",
+  "vacationNotesLabel": "Extra notes / feeding",
+  "vacationInstructionNotes": "Extra notes: {notes}",
+  "@vacationInstructionNotes": {"placeholders": {"notes": {"type": "String"}}},
   "vacationInstructionDaily": "Each day check that fish are breathing normally, the filter is running, and the heater indicator looks normal. Do not change settings.",
   "vacationInstructionFeeding": "Feeding:",
   "vacationInstructionFeedShort": "Short trip: use only one prepared portion per day. Skipping food for 1–2 days is usually safer than overfeeding.",
   "vacationInstructionFeedWeek": "One week: give only the portion marked for that day. If the fish refuse food, do not add more.",
   "vacationInstructionFeedLong": "Longer trip: feed only small measured portions. Visit or ask someone to inspect the aquarium halfway through the trip.",
   "vacationInstructionEmergency": "If the filter stops, the water is clearly cloudy, or many fish gather at the surface: do not replace all the water. Call immediately.",
-  "vacationInstructionContact": "Owner's emergency number: ____________________",
+  "vacationInstructionContact": "Owner's emergency number: {phone}",
+  "@vacationInstructionContact": {"placeholders": {"phone": {"type": "String"}}},
   "invalidWaterChangeAmount": "Enter a positive amount. Percentage must be no more than 100%, and liters must not exceed the tank's net volume.",
   "daysCount": "{count, plural, =1{1 day} other{{count} days}}",
   "@daysCount": {"placeholders": {"count": {"type": "int"}}},
@@ -2106,4 +2121,17 @@
   ,"deleteAccountSuccess": "Your account has been deleted."
   ,"deleteAccountFailed": "Couldn't delete your account. Please try again later."
   ,"faqSubscriptionAnswerAppStore": "Cancel or change your PRO subscription in iPhone Settings (your name → Subscriptions) or in the App Store. The app shows no ads in either the Free or the PRO plan. If you go back to Free, your data stays: you can still view, edit and archive tanks, fertilizers, scans and entries — limits only apply to adding new items."
+  ,"journalTypeAi": "AI"
+  ,"aiJournalAdvisorTitle": "AI Advisor: {headline}"
+  ,"@aiJournalAdvisorTitle": {"placeholders": {"headline": {"type": "String"}}}
+  ,"aiJournalScanTitle": "AI Scanner: {headline}"
+  ,"@aiJournalScanTitle": {"placeholders": {"headline": {"type": "String"}}}
+  ,"aiJournalSaved": "Analysis saved to the journal: {tank}."
+  ,"@aiJournalSaved": {"placeholders": {"tank": {"type": "String"}}}
+  ,"aiJournalSaveFailed": "Couldn't save the analysis to the journal."
+  ,"plantScanAutoJournal": "Save the analysis to the journal"
+  ,"plantScanAutoJournalTank": "Tank: {tank}"
+  ,"@plantScanAutoJournalTank": {"placeholders": {"tank": {"type": "String"}}}
+  ,"plantScanSaveToJournal": "Save to journal"
+  ,"plantScanPickTank": "Choose a tank"
 }

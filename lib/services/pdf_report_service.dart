@@ -529,6 +529,7 @@ class PdfReportService {
         JournalEntryType.biological => labels.biologicalProducts,
         JournalEntryType.waterTreatment => labels.waterTreatment,
         JournalEntryType.waterTest => labels.waterTestEntry,
+        JournalEntryType.ai => 'AI',
       };
 }
 

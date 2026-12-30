@@ -113,7 +113,8 @@ Przypomnienia są lokalne (`flutter_local_notifications`; aplikacja nie używa
 FCM ani SDK reklamowego) i są przeliczane przez `CareReminderSync` po starcie,
 wznowieniu, zapisie dawki, zmianie harmonogramu i zapisie podmiany.
 
-- **Nawożenie:** jedno powiadomienie na zbiornik i dzień (horyzont 3 dni),
+- **Nawożenie:** jedno powiadomienie na zbiornik i dzień (horyzont 3 dni oraz
+  pierwsza dawka reguł z późniejszą datą rozpoczęcia),
   np. „Akwarium 60: Preparat A (5 ml), Preparat B (2.5 ml)”. Id jest
   deterministyczne (zbiornik + dzień), a posiadane id są zapamiętane
   (`care_reminder_ids_v1`), więc ponowne planowanie nie tworzy duplikatów, a
@@ -174,6 +175,13 @@ obsada. Bez `subjectType` (starszy backend lub zapis) typ wynika z objawów i
 katalogu gatunków; nierozpoznany obiekt dostaje tylko parametry wody.
 
 Zdjęcie jest skalowane do 1280×1280 (JPEG 80) przed wysłaniem.
+
+Analizy AI w Dzienniku: wynik skanera (przełącznik domyślnie włączony, zapis
+do aktywnego zbiornika; także z „Historii skanów”) i każda analiza Doradcy AI
+parametrów wody zapisują się jako wpisy `journal` z `entryType: ai`
+(`lib/services/ai_journal_service.dart`). Zapisane przypadki AI
+(`ai_diagnostic_cases`) są pokazywane na osi czasu i w kalendarzu razem z nimi,
+pod filtrem „AI”.
 
 Nieobsłużone wyjątki w buildach release trafiają do Firebase Crashlytics
 (`lib/services/crash_reporting.dart`).

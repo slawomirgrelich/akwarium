@@ -10,10 +10,12 @@ import '../models/aquarium_firestore_model.dart';
 import '../models/partner_offer.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../models/water_advisor.dart';
+import '../services/ai_journal_service.dart';
 import '../services/partner_offers_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/review_prompt_service.dart';
 import '../services/water_advisor_service.dart';
+import '../utils/app_snackbar.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/recommended_products_section.dart';
 import 'plant_scanner_screen.dart'
@@ -60,6 +62,7 @@ class WaterAdvisorScreen extends StatefulWidget {
     this.service,
     this.quotaSource,
     this.offersService,
+    this.journal,
     super.key,
   });
 
@@ -68,6 +71,9 @@ class WaterAdvisorScreen extends StatefulWidget {
   final WaterAdvisorService? service;
   final WaterAdvisorQuotaSource? quotaSource;
   final PartnerOffersService? offersService;
+
+  /// Where analyses are saved; defaults to the signed-in user's journal.
+  final AiJournalRepository? journal;
 
   @override
   State<WaterAdvisorScreen> createState() => _WaterAdvisorScreenState();
@@ -78,6 +84,8 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
       widget.service ?? WaterAdvisorService();
   late final WaterAdvisorQuotaSource _quotaSource =
       widget.quotaSource ?? FirestoreWaterAdvisorQuotaSource();
+  late final AiJournalRepository? _journal =
+      widget.journal ?? FirestoreAiJournalRepository.forCurrentUser();
 
   _AdvisorState _state = _AdvisorState.idle;
   WaterAdvisorResult? _result;
@@ -93,8 +101,7 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final isPro =
-        Provider.of<ProAccessService?>(context)?.isProUser ?? false;
+    final isPro = Provider.of<ProAccessService?>(context)?.isProUser ?? false;
     if (_quotaLoadedForPro != isPro) {
       _quotaLoadedForPro = isPro;
       unawaited(_loadQuota(isPro));
@@ -111,6 +118,7 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
     if (_state == _AdvisorState.loading) return;
     final languageCode = Localizations.localeOf(context).languageCode;
     final isPro = context.read<ProAccessService?>()?.isProUser ?? false;
+    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _state = _AdvisorState.loading;
       _failure = null;
@@ -121,8 +129,10 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
         measurements: widget.measurements,
         languageCode: languageCode,
       );
-      if (!mounted) return;
       final now = DateTime.now();
+      // Saved even if the user already left, as the analysis is used up.
+      unawaited(_saveToJournal(l10n, outcome.result, now));
+      if (!mounted) return;
       setState(() {
         _result = outcome.result;
         _state = _AdvisorState.success;
@@ -132,8 +142,7 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
       });
       unawaited(ReviewPromptService.instance.recordPositiveAction());
     } on AiDiagnosisException catch (error) {
-      final limitReached =
-          error.failure == AiDiagnosisFailure.freeLimitReached;
+      final limitReached = error.failure == AiDiagnosisFailure.freeLimitReached;
       if (limitReached) {
         ReviewPromptService.instance.markPaywallShown();
       } else {
@@ -162,9 +171,35 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
     }
   }
 
-  void _openPaywall() => unawaited(
-    ProPaywallDialog.show(context, source: PaywallSource.other),
-  );
+  Future<void> _saveToJournal(
+    AppLocalizations l10n,
+    WaterAdvisorResult result,
+    DateTime createdAt,
+  ) async {
+    final aquarium = widget.aquarium;
+    if (aquarium.id.isEmpty || aquarium.isArchived) return;
+    String message;
+    try {
+      final journal = _journal;
+      if (journal == null) return;
+      await journal.save(
+        buildWaterAdvisorJournalEntry(
+          l10n: l10n,
+          aquariumId: aquarium.id,
+          result: result,
+          createdAt: createdAt,
+        ),
+      );
+      message = l10n.aiJournalSaved(aquarium.name);
+    } on Object catch (error) {
+      if (kDebugMode) debugPrint('Advisor journal: ${error.runtimeType}');
+      message = l10n.aiJournalSaveFailed;
+    }
+    if (mounted) context.showAppSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openPaywall() =>
+      unawaited(ProPaywallDialog.show(context, source: PaywallSource.other));
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +312,10 @@ class _AdvisorIntroCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.water_drop_outlined, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.water_drop_outlined,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -408,16 +446,20 @@ class WaterAdvisorResultView extends StatelessWidget {
             ],
             if (result.keyFindings.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text(l10n.waterAdvisorFindingsTitle,
-                  style: theme.textTheme.labelLarge),
+              Text(
+                l10n.waterAdvisorFindingsTitle,
+                style: theme.textTheme.labelLarge,
+              ),
               const SizedBox(height: 6),
               for (final finding in result.keyFindings)
                 _FindingRow(finding: finding),
             ],
             if (result.actions.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text(l10n.waterAdvisorActionsTitle,
-                  style: theme.textTheme.labelLarge),
+              Text(
+                l10n.waterAdvisorActionsTitle,
+                style: theme.textTheme.labelLarge,
+              ),
               const SizedBox(height: 6),
               for (final (index, action) in result.actions.indexed)
                 Padding(
