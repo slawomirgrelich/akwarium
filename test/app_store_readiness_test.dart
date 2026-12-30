@@ -6,9 +6,9 @@ import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/screens/login_screen.dart';
 import 'package:akwarium/services/auth_service.dart';
 import 'package:akwarium/services/pro_access_service.dart';
+import 'package:akwarium/services/pro_store_gateway.dart';
 import 'package:akwarium/utils/legal_links.dart';
 import 'package:akwarium/widgets/account_legal_section.dart';
-import 'package:akwarium/widgets/pro_paywall_dialog.dart';
 
 Widget _app(Widget home, {Map<String, WidgetBuilder> routes = const {}}) =>
     MaterialApp(

@@ -1,4 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+
+const proMonthlyProductId = 'akwarysta_pro_monthly';
+const proYearlyProductId = 'akwarysta_pro_yearly';
+const proLifetimeProductId = 'akwarysta_pro_lifetime';
+const proProductIds = {
+  proMonthlyProductId,
+  proYearlyProductId,
+  proLifetimeProductId,
+};
+
+/// Purchases and restore are wired to Google Play (Android) and the
+/// App Store (iOS).
+bool isProStorePlatformSupported() =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 /// Thin abstraction over the store plugin so the paywall can be tested and
 /// gracefully degrade when the store is unavailable.

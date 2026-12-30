@@ -417,7 +417,7 @@ List<AdminUserRecord> filterAdminUsersBySegment(
       .toList(growable: false);
 }
 
-enum AdminPaymentState { googlePlay, trial, granted, expiredOrUnpaid }
+enum AdminPaymentState { googlePlay, trial, granted, unsynced, expiredOrUnpaid }
 
 enum AdminSubscriptionPlan { monthly, yearly, other }
 
@@ -609,7 +609,16 @@ class AdminUserRecord {
     return expiry.difference(now);
   }
 
+  /// PRO account whose store purchase has not reached the backend yet. The
+  /// order fields are written together with the `play_purchases` record.
+  bool get isMissingStoreRecord =>
+      isPro &&
+      subscriptionStatus.trim().toLowerCase() == 'pro' &&
+      !hasGooglePlayOrder &&
+      !isManualGrant;
+
   AdminPaymentState paymentStateAt(DateTime now) {
+    if (isMissingStoreRecord) return AdminPaymentState.unsynced;
     final expiry = proExpiryDate;
     if ((expiry != null && !expiry.isAfter(now)) ||
         const {'EXPIRED', 'PENDING', 'ON_HOLD'}.contains(

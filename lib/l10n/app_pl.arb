@@ -1125,6 +1125,7 @@
   ,"adminPaymentTrial": "Okres próbny"
   ,"adminPaymentGranted": "Nadane ręcznie / polecenie"
   ,"adminPaymentExpired": "Wygasła / nieopłacona"
+  ,"adminPaymentUnsynced": "Aktywna (brak synchronizacji ze sklepem)"
   ,"adminPlanMonthly": "Miesięczny"
   ,"adminPlanYearly": "Roczny"
   ,"adminGrantPro": "Nadaj PRO"

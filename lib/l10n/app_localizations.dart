@@ -6245,6 +6245,12 @@ abstract class AppLocalizations {
   /// **'Wygasła / nieopłacona'**
   String get adminPaymentExpired;
 
+  /// No description provided for @adminPaymentUnsynced.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywna (brak synchronizacji ze sklepem)'**
+  String get adminPaymentUnsynced;
+
   /// No description provided for @adminPlanMonthly.
   ///
   /// In pl, this message translates to:

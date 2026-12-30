@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:akwarium/l10n/app_localizations.dart';
@@ -186,6 +187,53 @@ void main() {
       ).map((user) => user.id),
       ['monthly'],
     );
+  });
+
+  testWidgets('PRO without a store record is not shown as expired', (
+    tester,
+  ) async {
+    AdminUserRecord user({bool manual = false}) => AdminUserRecord(
+      id: 'u',
+      email: 'u@example.com',
+      displayName: 'U',
+      isPro: true,
+      subscriptionPlan: manual ? 'manual' : 'monthly',
+      subscriptionStatus: 'pro',
+      proExpiryDate: null,
+      successfulReferralsCount: 0,
+      adminGrantedPro: manual,
+      createdAt: null,
+      lastActiveAt: null,
+      authProviders: const [],
+    );
+    await tester.binding.setSurfaceSize(const Size(320, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListView(
+            children: [
+              AdminSubscriptionPaymentCard(user: user()),
+              AdminSubscriptionPaymentCard(user: user(manual: true)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final unsynced = find.text('Aktywna (brak synchronizacji ze sklepem)');
+    expect(unsynced, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(unsynced).didExceedMaxLines,
+      isFalse,
+    );
+    expect(find.text('Nadane ręcznie / polecenie'), findsOneWidget);
+    expect(find.text('Wygasła / nieopłacona'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   for (final width in [320.0, 412.0, 1280.0]) {

@@ -11,6 +11,7 @@ import '../services/paywall_telemetry.dart';
 import '../services/review_prompt_service.dart';
 import '../services/pro_access_service.dart';
 import '../services/pro_store_gateway.dart';
+import '../services/subscription_sync_service.dart';
 import 'plan_comparison_table.dart';
 
 import 'package:akwarium/utils/app_snackbar.dart';
@@ -106,14 +107,6 @@ class ProPaywallDialog extends StatefulWidget {
 }
 
 class _ProPaywallDialogState extends State<ProPaywallDialog> {
-  static const _monthlyProductId = 'akwarysta_pro_monthly';
-  static const _yearlyProductId = 'akwarysta_pro_yearly';
-  static const _lifetimeProductId = 'akwarysta_pro_lifetime';
-  static const _productIds = {
-    _monthlyProductId,
-    _yearlyProductId,
-    _lifetimeProductId,
-  };
   static const _fallbackMonthlyPrice = '16,99 zł';
   static const _fallbackYearlyPrice = '149,99 zł';
   static const _fallbackLifetimePrice = '249,99 zł';
@@ -132,9 +125,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
   _PurchaseMessage? _purchaseMessage;
 
   String get _selectedProductId => switch (_selectedPlan) {
-    ProPlanOption.monthly => _monthlyProductId,
-    ProPlanOption.yearly => _yearlyProductId,
-    ProPlanOption.lifetime => _lifetimeProductId,
+    ProPlanOption.monthly => proMonthlyProductId,
+    ProPlanOption.yearly => proYearlyProductId,
+    ProPlanOption.lifetime => proLifetimeProductId,
   };
   ProductDetails? get _selectedProduct => _products[_selectedProductId];
   bool get _busy => _purchasePending || _activating || _restoring;
@@ -210,7 +203,7 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
         return;
       }
 
-      final response = await store.queryProductDetails(_productIds);
+      final response = await store.queryProductDetails(proProductIds);
       if (response.error != null) {
         debugPrint('Store product query failed: ${response.error!.code}');
       }
@@ -247,8 +240,14 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
     var activatedAny = false;
+    // A background sync must not close the paywall or show errors on it.
+    final ignoreRestored =
+        !_restoring && SubscriptionSyncService.isRestoringSilently;
     for (final purchase in purchases) {
-      if (!_productIds.contains(purchase.productID)) {
+      if (ignoreRestored && purchase.status == PurchaseStatus.restored) {
+        continue;
+      }
+      if (!proProductIds.contains(purchase.productID)) {
         debugPrint(
           'Ignoring purchase for an unexpected product: ${purchase.productID}',
         );
@@ -326,9 +325,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
 
   Future<void> _activatePurchase(PurchaseDetails purchase) async {
     final plan = switch (purchase.productID) {
-      _monthlyProductId => 'monthly',
-      _yearlyProductId => 'yearly',
-      _lifetimeProductId => 'lifetime',
+      proMonthlyProductId => 'monthly',
+      proYearlyProductId => 'yearly',
+      proLifetimeProductId => 'lifetime',
       _ => null,
     };
     if (plan == null) return;
@@ -646,9 +645,9 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
 
   String _displayPriceFor(ProPlanOption plan, AppLocalizations l10n) {
     final productId = switch (plan) {
-      ProPlanOption.monthly => _monthlyProductId,
-      ProPlanOption.yearly => _yearlyProductId,
-      ProPlanOption.lifetime => _lifetimeProductId,
+      ProPlanOption.monthly => proMonthlyProductId,
+      ProPlanOption.yearly => proYearlyProductId,
+      ProPlanOption.lifetime => proLifetimeProductId,
     };
     final storePrice = _products[productId]?.price;
     if (storePrice != null) return storePrice;
@@ -660,13 +659,6 @@ class _ProPaywallDialogState extends State<ProPaywallDialog> {
     };
   }
 }
-
-/// Purchases and restore are wired to Google Play (Android) and the
-/// App Store (iOS).
-bool isProStorePlatformSupported() =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS);
 
 bool get _isAppStorePlatform =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;

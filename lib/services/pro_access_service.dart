@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/global_promo_config.dart';
@@ -13,6 +14,7 @@ import '../models/user_data_model.dart';
 import 'global_promo_service.dart';
 import 'plan_limits.dart';
 import 'referral_service.dart';
+import 'subscription_sync_service.dart';
 
 enum TrialActivationResult {
   activated,
@@ -66,6 +68,11 @@ class ProAccessService extends ChangeNotifier {
   final Stream<GlobalPromoConfig> Function()? promoStream;
   final DateTime Function() _clock;
   SharedPreferences? _loadedPreferences;
+  late final SubscriptionSyncService _subscriptionSync =
+      SubscriptionSyncService(
+        verifyPurchase: _verifyRestoredPurchase,
+        clock: _clock,
+      );
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
   _userDocumentSubscription;
@@ -267,6 +274,27 @@ class ProAccessService extends ChangeNotifier {
     await _completeReferralAfterActivation();
   }
 
+  Future<void> _verifyRestoredPurchase(
+    String uid,
+    PurchaseDetails purchase,
+  ) async {
+    // The account may have changed while the store was restoring.
+    if (_tryGetAuth()?.currentUser?.uid != uid) return;
+    final token = purchase.verificationData.serverVerificationData;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await verifyAppStorePurchase(
+        productId: purchase.productID,
+        transactionId: purchase.purchaseID,
+        signedTransaction: token,
+      );
+    } else {
+      await verifyGooglePlayPurchase(
+        productId: purchase.productID,
+        purchaseToken: token,
+      );
+    }
+  }
+
   Future<void> activateFreeTrial() async {
     await startFreeTrial();
   }
@@ -297,6 +325,7 @@ class ProAccessService extends ChangeNotifier {
     var isPro = false;
     var expiredTrial = false;
     DateTime? proExpiryDate;
+    Map<String, dynamic>? userData;
     final firestore = _tryGetFirestore();
     DocumentReference<Map<String, dynamic>>? userReference;
     if (firestore != null) {
@@ -316,6 +345,7 @@ class ProAccessService extends ChangeNotifier {
           });
         } else {
           final data = document.data() ?? const <String, dynamic>{};
+          userData = data;
           final access = proAccessStateFromUserData(data);
           proExpiryDate = access.proExpiryDate;
           isPro = access.isPro;
@@ -332,6 +362,15 @@ class ProAccessService extends ChangeNotifier {
     await _applyStatus(uid: uid, isPro: isPro, preferences: storedPreferences);
     if (userReference != null) {
       _listenToUserDocument(uid, userReference);
+    }
+    if (userData != null) {
+      unawaited(
+        _subscriptionSync.syncIfNeeded(
+          uid: uid,
+          userData: userData,
+          preferences: storedPreferences,
+        ),
+      );
     }
   }
 

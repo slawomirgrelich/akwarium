@@ -3538,6 +3538,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminPaymentExpired => 'Wygasła / nieopłacona';
 
   @override
+  String get adminPaymentUnsynced => 'Aktywna (brak synchronizacji ze sklepem)';
+
+  @override
   String get adminPlanMonthly => 'Miesięczny';
 
   @override

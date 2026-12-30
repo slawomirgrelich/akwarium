@@ -2930,6 +2930,11 @@ class _PaymentBadge extends StatelessWidget {
         Icons.admin_panel_settings_outlined,
         Colors.amber.shade800,
       ),
+      AdminPaymentState.unsynced => (
+        l10n.adminPaymentUnsynced,
+        Icons.sync_problem_outlined,
+        Colors.orange.shade800,
+      ),
       AdminPaymentState.expiredOrUnpaid => (
         l10n.adminPaymentExpired,
         Icons.cancel_outlined,
@@ -2939,7 +2944,12 @@ class _PaymentBadge extends StatelessWidget {
     return Chip(
       visualDensity: VisualDensity.compact,
       avatar: Icon(icon, size: 16, color: color),
-      label: Text(label),
+      // Keeps the avatar from widening when the label wraps.
+      avatarBoxConstraints: const BoxConstraints.tightFor(
+        width: 24,
+        height: 24,
+      ),
+      label: Text(label, softWrap: true, maxLines: 3),
       backgroundColor: color.withValues(alpha: 0.1),
       side: BorderSide(color: color.withValues(alpha: 0.35)),
     );
@@ -2956,8 +2966,9 @@ class _SubscriptionLifecycleBadge extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final now = DateTime.now();
     final expiry = user.proExpiryDate;
+    // No expiry date is normal for lifetime access and indefinite grants.
     if (expiry == null || !expiry.isAfter(now)) {
-      return _PaymentBadge(state: AdminPaymentState.expiredOrUnpaid);
+      return _PaymentBadge(state: user.paymentStateAt(now));
     }
     final (label, icon, color) = user.isCanceled
         ? (

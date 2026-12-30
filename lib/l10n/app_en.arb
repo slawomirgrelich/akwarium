@@ -1123,6 +1123,7 @@
   ,"adminPaymentTrial": "Trial period"
   ,"adminPaymentGranted": "Granted / referral"
   ,"adminPaymentExpired": "Expired / unpaid"
+  ,"adminPaymentUnsynced": "Active (not synced with the store)"
   ,"adminPlanMonthly": "Monthly"
   ,"adminPlanYearly": "Yearly"
   ,"adminGrantPro": "Grant PRO"
