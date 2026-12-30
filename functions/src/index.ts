@@ -1,18 +1,32 @@
-import {
-  createHash,
-  randomBytes,
-  sign as cryptoSign,
-  verify as cryptoVerify,
-  X509Certificate,
-} from 'node:crypto';
+import { randomBytes, sign as cryptoSign } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { defineSecret } from 'firebase-functions/params';
 import { auth } from 'firebase-functions/v1';
 import { google } from 'googleapis';
+import {
+  APP_STORE_BUNDLE_ID,
+  AppleSignedPayload,
+  appleMillis,
+  appStoreSubscriptionStatusFor,
+  decodeAppleSignedPayload,
+  PLAY_LIFETIME_PRODUCT_ID,
+  PLAY_PACKAGE_NAME,
+  PLAY_SUBSCRIPTION_IDS,
+  purchaseTokenHash,
+  subscriptionPlanFor,
+  subscriptionStatusFor,
+} from './store_common';
+import {
+  handleAppStoreNotification,
+  handlePlayNotification,
+  PlayPublisher,
+  safeErrorSummary,
+} from './store_notifications';
 
 initializeApp();
 const db = getFirestore();
@@ -20,13 +34,7 @@ const MAX_REFERRALS_PER_REWARD = 3;
 const CODE_LENGTH = 8;
 const REFERRAL_CODE_PATTERN = /^[A-Z0-9-]{6,20}$/;
 const storage = getStorage();
-const PLAY_PACKAGE_NAME = 'com.slawek.grelich.akwarium';
-const PLAY_SUBSCRIPTION_IDS = new Set([
-  'akwarysta_pro_monthly',
-  'akwarysta_pro_yearly',
-]);
-const PLAY_LIFETIME_PRODUCT_ID = 'akwarysta_pro_lifetime';
-const APP_STORE_BUNDLE_ID = 'com.slawek.grelich.akwarium';
+const PLAY_RTDN_TOPIC = process.env.PLAY_RTDN_TOPIC?.trim() || 'play-rtdn';
 const appStoreKeyId = defineSecret('APP_STORE_KEY_ID');
 const appStoreIssuerId = defineSecret('APP_STORE_ISSUER_ID');
 const appStorePrivateKey = defineSecret('APP_STORE_PRIVATE_KEY');
@@ -41,35 +49,6 @@ const SUPPORTED_IMAGE_MIME_TYPES = new Set([
   'image/webp',
   'image/gif',
 ]);
-
-function subscriptionPlanFor(productId: string, basePlanId?: string | null): string {
-  const value = `${basePlanId ?? ''} ${productId}`.toLowerCase();
-  if (value.includes('year') || value.includes('annual') || value.includes('rocz')) {
-    return 'yearly';
-  }
-  return 'monthly';
-}
-
-function subscriptionStatusFor(state?: string | null): string {
-  switch (state) {
-    case 'SUBSCRIPTION_STATE_ACTIVE':
-    case 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD':
-      return 'ACTIVE';
-    case 'SUBSCRIPTION_STATE_CANCELED':
-      return 'CANCELED';
-    case 'SUBSCRIPTION_STATE_EXPIRED':
-      return 'EXPIRED';
-    case 'SUBSCRIPTION_STATE_PENDING':
-    case 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED':
-      return 'PENDING';
-    case 'SUBSCRIPTION_STATE_PAUSED':
-      return 'PAUSED';
-    case 'SUBSCRIPTION_STATE_ON_HOLD':
-      return 'ON_HOLD';
-    default:
-      return 'UNKNOWN';
-  }
-}
 
 function requireAuth(request: Parameters<typeof onCall>[0] extends never ? never : any) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
@@ -202,10 +181,6 @@ function normalizeDeviceId(value: unknown): string {
     throw new HttpsError('invalid-argument', 'A valid deviceId is required.');
   }
   return deviceId;
-}
-
-function purchaseTokenHash(purchaseToken: string): string {
-  return createHash('sha256').update(purchaseToken).digest('hex');
 }
 
 async function createUniqueCode(): Promise<string> {
@@ -472,22 +447,23 @@ function legacyPrompt(mode: AiScanMode, languageCode: string): string {
 }
 
 /**
- * Puts sanitized `recommendedTags` inside `diagnosis` (older app versions
- * ignore unknown keys there). Defaults to `[]` when the model omits them.
+ * Every object result carries a sanitized `recommendedTags` array (`[]` when
+ * there is nothing to recommend). The app reads the copy inside `diagnosis`;
+ * older versions ignore the unknown keys.
  */
 function attachRecommendedTags(result: unknown): void {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return;
   const record = result as Record<string, unknown>;
-  const rootTags = record.recommendedTags;
-  delete record.recommendedTags;
   const diagnosis = record.diagnosis;
-  if (!diagnosis || typeof diagnosis !== 'object' || Array.isArray(diagnosis)) {
-    return;
-  }
-  const diagnosisRecord = diagnosis as Record<string, unknown>;
-  diagnosisRecord.recommendedTags = sanitizeRecommendedTags(
-    diagnosisRecord.recommendedTags ?? rootTags,
+  const diagnosisRecord =
+    diagnosis && typeof diagnosis === 'object' && !Array.isArray(diagnosis)
+      ? diagnosis as Record<string, unknown>
+      : null;
+  const tags = sanitizeRecommendedTags(
+    diagnosisRecord?.recommendedTags ?? record.recommendedTags,
   );
+  record.recommendedTags = tags;
+  if (diagnosisRecord) diagnosisRecord.recommendedTags = tags;
 }
 
 function isUsablePlantResult(value: unknown, goal: PlantScanGoal): boolean {
@@ -787,7 +763,7 @@ export const analyzeAquariumImage = onCall({
     throw error;
   }
 
-  if (mode === 'plant') attachRecommendedTags(result);
+  attachRecommendedTags(result);
   const renewsAt = isPro ? null : await commitFreeScan(uid);
   if (mode !== 'plant') return result;
   const quota: ScanQuota = {
@@ -1770,12 +1746,7 @@ const APP_STORE_API_HOSTS = {
 type AppStoreEnvironment = keyof typeof APP_STORE_API_HOSTS;
 const APP_STORE_ENVIRONMENTS: AppStoreEnvironment[] = ['Production', 'Sandbox'];
 const APP_STORE_TIMEOUT_MS = 15_000;
-// SHA-256 fingerprint of "Apple Root CA - G3", the root of every App Store JWS.
-const APPLE_ROOT_CA_G3_SHA256 =
-  '63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79';
 const APP_STORE_TRANSACTION_ID_PATTERN = /^\d{1,40}$/;
-
-type AppleSignedPayload = Record<string, unknown>;
 
 function appStoreApiToken(): string {
   const keyId = appStoreKeyId.value().trim();
@@ -1802,52 +1773,6 @@ function appStoreApiToken(): string {
     dsaEncoding: 'ieee-p1363',
   });
   return `${signingInput}.${signature.toString('base64url')}`;
-}
-
-/** Verifies the x5c chain (pinned to Apple Root CA G3) and the ES256 signature. */
-function decodeAppleSignedPayload(jws: string): AppleSignedPayload {
-  const parts = jws.split('.');
-  if (parts.length !== 3) {
-    throw new HttpsError('invalid-argument', 'Malformed App Store payload.');
-  }
-  let valid = false;
-  try {
-    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    const chain: unknown = header?.x5c;
-    if (header?.alg === 'ES256' && Array.isArray(chain) && chain.length >= 3) {
-      const certificates = chain.map(
-        (entry) => new X509Certificate(Buffer.from(String(entry), 'base64')),
-      );
-      const [leaf, intermediate, root] = certificates;
-      const now = Date.now();
-      valid =
-        root.fingerprint256 === APPLE_ROOT_CA_G3_SHA256 &&
-        root.verify(root.publicKey) &&
-        intermediate.verify(root.publicKey) &&
-        leaf.verify(intermediate.publicKey) &&
-        certificates.every(
-          (certificate) =>
-            Date.parse(certificate.validFrom) <= now &&
-            now <= Date.parse(certificate.validTo),
-        ) &&
-        cryptoVerify(
-          'sha256',
-          Buffer.from(`${parts[0]}.${parts[1]}`),
-          { key: leaf.publicKey, dsaEncoding: 'ieee-p1363' },
-          Buffer.from(parts[2], 'base64url'),
-        );
-    }
-  } catch (error) {
-    console.warn('App Store JWS verification failed', error);
-    valid = false;
-  }
-  if (!valid) {
-    throw new HttpsError(
-      'permission-denied',
-      'The App Store signature could not be verified.',
-    );
-  }
-  return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
 }
 
 async function appStoreGet(
@@ -1950,32 +1875,6 @@ async function fetchAppStoreSubscriptionStatus(
     }
   }
   return null;
-}
-
-function appleMillis(value: unknown): number | null {
-  const millis = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(millis) && millis > 0 ? millis : null;
-}
-
-/** Maps App Store status codes to the vocabulary used for Google Play. */
-function appStoreSubscriptionStatusFor(
-  status: number,
-  autoRenewEnabled: boolean,
-): string {
-  switch (status) {
-    case 1:
-      return autoRenewEnabled ? 'ACTIVE' : 'CANCELED';
-    case 4:
-      return 'ACTIVE';
-    case 2:
-      return 'EXPIRED';
-    case 3:
-      return 'ON_HOLD';
-    case 5:
-      return 'REVOKED';
-    default:
-      return 'UNKNOWN';
-  }
 }
 
 function requestedAppStoreTransactionId(data: any): string {
@@ -2208,3 +2107,94 @@ export const verifyAppStorePurchase = onCall(
     };
   },
 );
+
+// ---------------------------------------------------------------------------
+// Server notifications from the stores (see store_notifications.ts).
+// ---------------------------------------------------------------------------
+
+async function playPublisher(): Promise<PlayPublisher> {
+  const authClient = await google.auth.getClient({
+    scopes: ['https://www.googleapis.com/auth/androidpublisher'],
+  });
+  const publisher = google.androidpublisher({ version: 'v3', auth: authClient });
+  return {
+    getSubscription: async (token) =>
+      (await publisher.purchases.subscriptionsv2.get({
+        packageName: PLAY_PACKAGE_NAME,
+        token,
+      })).data,
+    getProduct: async (productId, token) =>
+      (await publisher.purchases.products.get({
+        packageName: PLAY_PACKAGE_NAME,
+        productId,
+        token,
+      })).data,
+  };
+}
+
+/** Google Play Real-time Developer Notifications. Failures are redelivered. */
+export const onPlayRtdn = onMessagePublished(
+  { topic: PLAY_RTDN_TOPIC, region: 'us-central1', retry: true },
+  async (event) => {
+    const { messageId, data } = event.data.message;
+    try {
+      const outcome = await handlePlayNotification(
+        { db, publisher: await playPublisher() },
+        { messageId, data },
+      );
+      console.info('onPlayRtdn: finished.', { messageId, outcome });
+    } catch (error) {
+      console.error('onPlayRtdn: processing failed; will be retried.', {
+        messageId,
+        error: safeErrorSummary(error),
+      });
+      throw error;
+    }
+  },
+);
+
+const MAX_SIGNED_PAYLOAD_LENGTH = 100_000;
+
+/**
+ * App Store Server Notifications v2. Public URL; only payloads signed by
+ * Apple are accepted. Non-2xx answers make Apple send the notification again.
+ */
+export const appStoreNotifications = onRequest(
+  { region: 'us-central1', invoker: 'public' },
+  async (request, response) => {
+    if (request.method !== 'POST') {
+      response.set('Allow', 'POST').status(405).send();
+      return;
+    }
+    const signedPayload: unknown = request.body?.signedPayload;
+    if (
+      typeof signedPayload !== 'string' ||
+      !signedPayload ||
+      signedPayload.length > MAX_SIGNED_PAYLOAD_LENGTH
+    ) {
+      response.status(400).send();
+      return;
+    }
+    try {
+      const outcome = await handleAppStoreNotification(
+        { db, decode: decodeAppleSignedPayload },
+        signedPayload,
+      );
+      console.info('appStoreNotifications: finished.', { outcome });
+      response.status(200).send({ outcome });
+    } catch (error) {
+      const rejected = error instanceof HttpsError &&
+        (error.code === 'permission-denied' || error.code === 'invalid-argument');
+      if (rejected) {
+        console.warn('appStoreNotifications: payload rejected.', {
+          code: error.code,
+        });
+        response.status(401).send();
+        return;
+      }
+      console.error('appStoreNotifications: processing failed.', error);
+      response.status(500).send();
+    }
+  },
+);
+

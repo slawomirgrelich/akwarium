@@ -148,10 +148,12 @@ Odpowiedź: `{goal, result, quota}`. `result` zawiera `subjectType`
 (`plant|fish|invertebrate|unknown`), sekcje `identification`
 (`commonName`, `latinName`, `confidence`, `alternatives`) oraz `diagnosis`
 (`condition`, `summary`, `issues[{type: deficiency|algae|leaf_loss|pest|other}]`,
-`actions`). Parser (`lib/models/plant_scan.dart`) akceptuje też starsze kształty
+`actions`, `recommendedTags`). `result.recommendedTags` jest obecne zawsze
+(maks. 2 tagi z zamkniętej listy, także `[]`, np. dla celu `identify`). Parser
+(`lib/models/plant_scan.dart`) akceptuje też starsze kształty
 (`namePl`/`nameLatin`, `problemName`/`category`), a brak wymaganej sekcji kończy
 się czytelnym błędem `invalidResponse`. Starsze tryby `species`/`diagnosis`
-nadal zwracają surowy wynik.
+nadal zwracają wynik modelu, uzupełniony o `recommendedTags`.
 
 Plany:
 
@@ -188,6 +190,46 @@ parametry `NO3`, `PO4`, `Fe`, `pH`, `KH`, światło, CO2, podłoże oraz opcjona
 ```text
 flutter run --dart-define=ALGAE_ASSISTANT_ENDPOINT=https://example.com/api/algae-diagnosis --dart-define=ALGAE_ASSISTANT_ALLOW_MOCK=false
 ```
+
+## Powiadomienia sklepów o subskrypcjach
+
+Kod: `functions/src/store_notifications.ts`, testy: `npm --prefix functions test`.
+
+- `onPlayRtdn` (Pub/Sub) — Google Play RTDN. Stan zakupu jest zawsze pobierany
+  z Google Play Developer API; aktualizuje `users/{uid}` i `play_purchases`.
+  Błędy przejściowe (w tym 401/403) są ponawiane.
+- `appStoreNotifications` (HTTPS) — App Store Server Notifications v2.
+  Przyjmuje tylko JWS podpisany przez Apple; spóźnione powiadomienia są
+  pomijane.
+- Idempotentność: `store_notification_events/{play_<messageId>|apple_<uuid>}`.
+- Wygaśnięcie jednego zakupu nie odbiera PRO z innego źródła (Lifetime, admin,
+  polecenia, trial, drugi sklep). Zwrot kończy dostęp od razu.
+
+### Konfiguracja
+
+Zmienne: `PLAY_RTDN_TOPIC` (opcjonalna, w `functions/.env`, domyślnie
+`play-rtdn`). Nowych sekretów nie ma; wdrożenie nadal wymaga istniejących
+`GEMINI_API_KEY`, `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID`,
+`APP_STORE_PRIVATE_KEY`.
+
+1. `firebase deploy --only functions` (przy pierwszym wdrożeniu CLI prosi
+   o potwierdzenie ponawiania `onPlayRtdn` i włącza Pub/Sub oraz Eventarc).
+2. Google Cloud Console → Pub/Sub → temat `play-rtdn` → Permissions: dodaj
+   `google-play-developer-notifications@system.gserviceaccount.com` z rolą
+   *Pub/Sub Publisher*.
+3. Play Console → Monetize → Monetization setup → Real-time developer
+   notifications: temat `projects/moje-akwarium-40a75/topics/play-rtdn`,
+   zakres obejmujący subskrypcje, anulowane zakupy (voided) i produkty
+   jednorazowe; potem „Send test notification”.
+4. Konto usługi funkcji (domyślnie
+   `760131458678-compute@developer.gserviceaccount.com`) musi mieć w Play
+   Console → Users and permissions uprawnienia do danych finansowych oraz
+   zarządzania zamówieniami i subskrypcjami.
+5. App Store Connect → App Information → App Store Server Notifications:
+   *Version 2*, adres produkcyjny i sandbox
+   `https://us-central1-moje-akwarium-40a75.cloudfunctions.net/appStoreNotifications`.
+6. Opcjonalnie włącz w Firestore politykę TTL dla pola `expireAt` w kolekcji
+   `store_notification_events` (usuwanie po 90 dniach).
 
 ## PRO i udostępnianie
 
