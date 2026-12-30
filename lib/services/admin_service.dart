@@ -139,6 +139,11 @@ class AdminService {
         );
   }
 
+  Future<void> deleteTicket(String ticketId) async {
+    await _requireAdmin();
+    await _firestore.collection('tickets').doc(ticketId).delete();
+  }
+
   /// Loads a single user document; returns null when it does not exist.
   Future<AdminUserRecord?> loadUserRecord(String userId) async {
     if (userId.trim().isEmpty) return null;

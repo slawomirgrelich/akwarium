@@ -108,7 +108,7 @@ class _AdminDashboardTabs extends StatelessWidget {
         body: TabBarView(
           children: [
             _AdminOverviewTab(service: service),
-            _AdminTicketsTab(service: service),
+            AdminTicketsTab(service: service),
             AdminUsersTab(service: service),
             _AdminSubscriptionsTab(service: service),
             _AdminPartnersTab(service: service),
@@ -1273,37 +1273,36 @@ class _AdminStatTile extends StatelessWidget {
   }
 }
 
-enum _TicketFilter { all, open, inProgress, closed }
+enum _TicketFilter {
+  all(null),
+  open(TicketStatus.open),
+  inProgress(TicketStatus.inProgress),
+  resolved(TicketStatus.resolved),
+  closed(TicketStatus.closed);
 
-class _AdminTicketsTab extends StatefulWidget {
-  const _AdminTicketsTab({required this.service});
+  const _TicketFilter(this.status);
+
+  /// Null means every status.
+  final TicketStatus? status;
+}
+
+class AdminTicketsTab extends StatefulWidget {
+  const AdminTicketsTab({required this.service, super.key});
 
   final AdminService service;
 
   @override
-  State<_AdminTicketsTab> createState() => _AdminTicketsTabState();
+  State<AdminTicketsTab> createState() => _AdminTicketsTabState();
 }
 
-class _AdminTicketsTabState extends State<_AdminTicketsTab> {
+class _AdminTicketsTabState extends State<AdminTicketsTab> {
   _TicketFilter _filter = _TicketFilter.all;
 
-  List<TicketModel> _filtered(List<TicketModel> tickets) => switch (_filter) {
-    _TicketFilter.all => tickets,
-    _TicketFilter.open =>
-      tickets.where((ticket) => ticket.status == TicketStatus.open).toList(),
-    _TicketFilter.inProgress =>
-      tickets
-          .where((ticket) => ticket.status == TicketStatus.inProgress)
-          .toList(),
-    _TicketFilter.closed =>
-      tickets
-          .where(
-            (ticket) =>
-                ticket.status == TicketStatus.closed ||
-                ticket.status == TicketStatus.resolved,
-          )
-          .toList(),
-  };
+  List<TicketModel> _filtered(List<TicketModel> tickets) {
+    final status = _filter.status;
+    if (status == null) return tickets;
+    return tickets.where((ticket) => ticket.status == status).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1336,6 +1335,7 @@ class _AdminTicketsTabState extends State<_AdminTicketsTab> {
                     l10n.adminFilterInProgress,
                     _TicketFilter.inProgress,
                   ),
+                  _filterChip(l10n.adminFilterResolved, _TicketFilter.resolved),
                   _filterChip(l10n.adminFilterClosed, _TicketFilter.closed),
                 ],
               ),
@@ -1362,6 +1362,7 @@ class _AdminTicketsTabState extends State<_AdminTicketsTab> {
                               ),
                             );
                           },
+                          onDelete: () => _delete(ticket),
                         );
                       },
                     ),
@@ -1377,38 +1378,152 @@ class _AdminTicketsTabState extends State<_AdminTicketsTab> {
     selected: _filter == filter,
     onSelected: (_) => setState(() => _filter = filter),
   );
+
+  // Uses the tab context: the tile disappears as soon as the delete starts.
+  Future<void> _delete(TicketModel ticket) async {
+    if (!await _confirmTicketDelete(context, ticket) || !mounted) return;
+    await _deleteTicket(context, widget.service, ticket);
+  }
+}
+
+Future<bool> _confirmTicketDelete(
+  BuildContext context,
+  TicketModel ticket,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final colors = Theme.of(dialogContext).colorScheme;
+      return AlertDialog(
+        title: Text(l10n.adminDeleteTicketTitle),
+        content: Text(l10n.adminDeleteTicketBody(ticket.subject)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.adminCancel),
+          ),
+          FilledButton(
+            key: const Key('adminTicketDeleteConfirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.adminDeleteTicketConfirm),
+          ),
+        ],
+      );
+    },
+  );
+  return confirmed ?? false;
+}
+
+/// Deletes the ticket and reports the result. Returns true on success.
+Future<bool> _deleteTicket(
+  BuildContext context,
+  AdminService service,
+  TicketModel ticket,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  try {
+    await service.deleteTicket(ticket.ticketId);
+    if (context.mounted) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.adminTicketDeleted)),
+      );
+    }
+    return true;
+  } on Object catch (error) {
+    if (context.mounted) {
+      context.showAppSnackBar(
+        SnackBar(content: Text(l10n.adminTicketDeleteError(error.toString()))),
+      );
+    }
+    return false;
+  }
 }
 
 class _AdminTicketTile extends StatelessWidget {
-  const _AdminTicketTile({required this.ticket, required this.onTap});
+  const _AdminTicketTile({
+    required this.ticket,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final TicketModel ticket;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final awaitingReply =
+        !ticket.hasResponse &&
+        (ticket.status == TicketStatus.open ||
+            ticket.status == TicketStatus.inProgress);
+    final (replyIcon, replyLabel) = !ticket.hasResponse
+        ? (Icons.mark_email_unread_outlined, l10n.adminTicketNoReply)
+        : ticket.hasUnreadResponse
+        ? (Icons.reply, l10n.adminTicketReplied)
+        : (Icons.done_all, l10n.adminTicketReplyRead);
     return Card(
       child: ListTile(
+        key: Key('adminTicketTile-${ticket.ticketId}'),
         onTap: onTap,
+        isThreeLine: true,
+        contentPadding: const EdgeInsets.only(left: 16, right: 4),
         leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+          backgroundColor: awaitingReply
+              ? colors.primary
+              : colors.secondaryContainer,
           child: Icon(
-            Icons.mail_outline,
-            color: Theme.of(context).colorScheme.onSecondaryContainer,
+            replyIcon,
+            color: awaitingReply
+                ? colors.onPrimary
+                : colors.onSecondaryContainer,
           ),
         ),
         title: Text(
           ticket.subject,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
+          style: awaitingReply
+              ? const TextStyle(fontWeight: FontWeight.w700)
+              : null,
         ),
-        subtitle: Text(
-          '${ticket.category.emoji} ${_categoryLabel(l10n, ticket.category)} · ${ticket.userEmail}\n${_dateLabel(context, ticket.createdAt)}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${ticket.category.emoji} ${_categoryLabel(l10n, ticket.category)} · ${ticket.userEmail}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              l10n.adminTicketCreated(_dateLabel(context, ticket.createdAt)),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _StatusBadge(status: ticket.status),
+                Text(
+                  replyLabel,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+          ],
         ),
-        trailing: _StatusBadge(status: ticket.status),
+        trailing: IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: l10n.adminDeleteTicket,
+          onPressed: onDelete,
+        ),
       ),
     );
   }
@@ -1438,6 +1553,7 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
   late Future<AdminUserRecord?> _owner;
   StreamSubscription<TicketModel?>? _ticketSubscription;
   bool _saving = false;
+  bool _deleting = false;
   String? _error;
 
   @override
@@ -1551,14 +1667,42 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
     }
   }
 
+  Future<void> _delete() async {
+    if (!await _confirmTicketDelete(context, _ticket) || !mounted) return;
+    setState(() => _deleting = true);
+    final deleted = await _deleteTicket(context, widget.service, _ticket);
+    if (!mounted) return;
+    if (!deleted) {
+      setState(() => _deleting = false);
+    } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ticket = _ticket;
     final replyStatus = _replyStatus;
     final dirty = replyStatus.isDirty;
+    final busy = _saving || _deleting;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.adminTicketDetails)),
+      appBar: AppBar(
+        title: Text(l10n.adminTicketDetails),
+        actions: [
+          IconButton(
+            key: const Key('adminTicketDeleteButton'),
+            icon: _deleting
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.delete_outline),
+            tooltip: l10n.adminDeleteTicket,
+            onPressed: busy ? null : _delete,
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -1629,7 +1773,7 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
                   ),
                 )
                 .toList(),
-            onChanged: _saving
+            onChanged: busy
                 ? null
                 : (value) {
                     if (value != null) setState(() => _status = value);
@@ -1639,9 +1783,9 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           TextField(
             key: const Key('adminTicketReplyField'),
             controller: _replyController,
-            enabled: !_saving,
+            enabled: !busy,
             minLines: 4,
-            maxLines: 8,
+            maxLines: null,
             decoration: InputDecoration(
               labelText: l10n.adminSupportReply,
               alignLabelWithHint: true,
@@ -1655,7 +1799,7 @@ class _AdminTicketDetailScreenState extends State<AdminTicketDetailScreen> {
           const SizedBox(height: 16),
           FilledButton.icon(
             key: const Key('adminTicketSaveButton'),
-            onPressed: _saving || !dirty ? null : _save,
+            onPressed: busy || !dirty ? null : _save,
             icon: _saving
                 ? const SizedBox.square(
                     dimension: 18,

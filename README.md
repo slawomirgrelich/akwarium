@@ -269,6 +269,12 @@ Zmienne: `PLAY_RTDN_TOPIC` (opcjonalna, w `functions/.env`, domyślnie
   otwarty. Przy odczycie odpowiedzi przez użytkownika pojawia się znacznik
   „Odczytano” (na żywo). Widoczne są też wersja aplikacji, system i urządzenie
   z `deviceInfo` oraz skrót użycia konta (plan, zbiorniki, segment).
+- **Lista zgłoszeń:** filtry odpowiadają statusom 1:1, a karta pokazuje datę
+  utworzenia i oznaczenie odpowiedzi („Bez odpowiedzi”, „Odpowiedziano”,
+  „Odpowiedź odczytana”).
+- **Usuwanie zgłoszeń:** ikona kosza na liście i w szczegółach, z
+  potwierdzeniem. Reguły pozwalają na `delete` tylko administratorowi.
+  Usuwany jest dokument, załącznik w Storage (`tickets/{userId}/`) zostaje.
 - **Nowe pola w `tickets`:** `repliedAt` (zapisuje admin tylko przy nowej lub
   zmienionej treści odpowiedzi) i `responseReadAt` (zapisuje właściciel po
   otwarciu odpowiedzi). Dla starszych zgłoszeń bez `repliedAt` data wysyłki jest

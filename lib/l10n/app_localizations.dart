@@ -6029,11 +6029,71 @@ abstract class AppLocalizations {
   /// **'W trakcie'**
   String get adminFilterInProgress;
 
+  /// No description provided for @adminFilterResolved.
+  ///
+  /// In pl, this message translates to:
+  /// **'Rozwiązane'**
+  String get adminFilterResolved;
+
   /// No description provided for @adminFilterClosed.
   ///
   /// In pl, this message translates to:
   /// **'Zamknięte'**
   String get adminFilterClosed;
+
+  /// No description provided for @adminTicketNoReply.
+  ///
+  /// In pl, this message translates to:
+  /// **'Bez odpowiedzi'**
+  String get adminTicketNoReply;
+
+  /// No description provided for @adminTicketReplied.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odpowiedziano'**
+  String get adminTicketReplied;
+
+  /// No description provided for @adminTicketReplyRead.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odpowiedź odczytana'**
+  String get adminTicketReplyRead;
+
+  /// No description provided for @adminDeleteTicket.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń zgłoszenie'**
+  String get adminDeleteTicket;
+
+  /// No description provided for @adminDeleteTicketTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć zgłoszenie?'**
+  String get adminDeleteTicketTitle;
+
+  /// No description provided for @adminDeleteTicketBody.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgłoszenie „{subject}” zostanie trwale usunięte, także z listy użytkownika. Tej operacji nie można cofnąć.'**
+  String adminDeleteTicketBody(String subject);
+
+  /// No description provided for @adminDeleteTicketConfirm.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get adminDeleteTicketConfirm;
+
+  /// No description provided for @adminTicketDeleted.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgłoszenie zostało usunięte.'**
+  String get adminTicketDeleted;
+
+  /// No description provided for @adminTicketDeleteError.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie udało się usunąć zgłoszenia: {error}'**
+  String adminTicketDeleteError(String error);
 
   /// No description provided for @adminNoTickets.
   ///

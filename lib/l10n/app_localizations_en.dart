@@ -3393,7 +3393,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminFilterInProgress => 'In progress';
 
   @override
+  String get adminFilterResolved => 'Resolved';
+
+  @override
   String get adminFilterClosed => 'Closed';
+
+  @override
+  String get adminTicketNoReply => 'No reply';
+
+  @override
+  String get adminTicketReplied => 'Replied';
+
+  @override
+  String get adminTicketReplyRead => 'Reply read';
+
+  @override
+  String get adminDeleteTicket => 'Delete ticket';
+
+  @override
+  String get adminDeleteTicketTitle => 'Delete ticket?';
+
+  @override
+  String adminDeleteTicketBody(String subject) {
+    return 'The ticket \"$subject\" will be permanently deleted, including from the user\'s list. This cannot be undone.';
+  }
+
+  @override
+  String get adminDeleteTicketConfirm => 'Delete';
+
+  @override
+  String get adminTicketDeleted => 'Ticket deleted.';
+
+  @override
+  String adminTicketDeleteError(String error) {
+    return 'Could not delete the ticket: $error';
+  }
 
   @override
   String get adminNoTickets => 'No tickets to show.';

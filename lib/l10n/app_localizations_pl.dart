@@ -3412,7 +3412,41 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminFilterInProgress => 'W trakcie';
 
   @override
+  String get adminFilterResolved => 'Rozwiązane';
+
+  @override
   String get adminFilterClosed => 'Zamknięte';
+
+  @override
+  String get adminTicketNoReply => 'Bez odpowiedzi';
+
+  @override
+  String get adminTicketReplied => 'Odpowiedziano';
+
+  @override
+  String get adminTicketReplyRead => 'Odpowiedź odczytana';
+
+  @override
+  String get adminDeleteTicket => 'Usuń zgłoszenie';
+
+  @override
+  String get adminDeleteTicketTitle => 'Usunąć zgłoszenie?';
+
+  @override
+  String adminDeleteTicketBody(String subject) {
+    return 'Zgłoszenie „$subject” zostanie trwale usunięte, także z listy użytkownika. Tej operacji nie można cofnąć.';
+  }
+
+  @override
+  String get adminDeleteTicketConfirm => 'Usuń';
+
+  @override
+  String get adminTicketDeleted => 'Zgłoszenie zostało usunięte.';
+
+  @override
+  String adminTicketDeleteError(String error) {
+    return 'Nie udało się usunąć zgłoszenia: $error';
+  }
 
   @override
   String get adminNoTickets => 'Brak zgłoszeń do wyświetlenia.';

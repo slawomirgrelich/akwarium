@@ -16,6 +16,18 @@ class _FakeAdminService extends Fake implements AdminService {
   final List<AdminUserRecord> users;
   final ticketUpdates = StreamController<TicketModel?>.broadcast();
   final List<Map<String, Object?>> savedTickets = [];
+  List<TicketModel> tickets = const [];
+  final List<String> deletedTickets = [];
+  bool failDelete = false;
+
+  @override
+  Stream<List<TicketModel>> watchTickets() => Stream.value(tickets);
+
+  @override
+  Future<void> deleteTicket(String ticketId) async {
+    if (failDelete) throw StateError('permission-denied');
+    deletedTickets.add(ticketId);
+  }
 
   @override
   Stream<TicketModel?> watchTicket(String ticketId) => ticketUpdates.stream;
@@ -72,13 +84,14 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 TicketModel _ticket({
+  String id = 't1',
   String? adminResponse,
   TicketStatus status = TicketStatus.open,
   DateTime? repliedAt,
   DateTime? responseReadAt,
   bool updatedAtKnown = true,
 }) => TicketModel(
-  ticketId: 't1',
+  ticketId: id,
   userId: 'u1',
   userEmail: 'user@example.com',
   category: TicketCategory.bug,
@@ -333,6 +346,103 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(_l10n.adminTicketUserUnavailable), findsOneWidget);
+    });
+  });
+
+  group('admin ticket list and deletion', () {
+    testWidgets('resolved and closed have separate filters, cards show state', (
+      tester,
+    ) async {
+      final service = _FakeAdminService()
+        ..tickets = [
+          _ticket(id: 'new'),
+          _ticket(
+            id: 'resolved',
+            status: TicketStatus.resolved,
+            adminResponse: 'Naprawione',
+            repliedAt: DateTime(2026, 3, 11),
+          ),
+          _ticket(
+            id: 'closed',
+            status: TicketStatus.closed,
+            adminResponse: 'Zamykam',
+            repliedAt: DateTime(2026, 3, 11),
+            responseReadAt: DateTime(2026, 3, 12),
+          ),
+        ];
+      await tester.pumpWidget(
+        _app(Scaffold(body: AdminTicketsTab(service: service))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(_l10n.adminTicketNoReply), findsOneWidget);
+      expect(find.text(_l10n.adminTicketReplied), findsOneWidget);
+      expect(find.text(_l10n.adminTicketReplyRead), findsOneWidget);
+      expect(
+        find.textContaining(_l10n.adminTicketCreated('').trim()),
+        findsNWidgets(3),
+      );
+
+      for (final (label, id) in [
+        (_l10n.adminFilterResolved, 'resolved'),
+        (_l10n.adminFilterClosed, 'closed'),
+      ]) {
+        await tester.tap(find.widgetWithText(ChoiceChip, label));
+        await tester.pumpAndSettle();
+        expect(find.byType(ListTile), findsOneWidget);
+        expect(find.byKey(Key('adminTicketTile-$id')), findsOneWidget);
+      }
+    });
+
+    testWidgets('list delete asks for confirmation first', (tester) async {
+      final service = _FakeAdminService()..tickets = [_ticket()];
+      await tester.pumpWidget(
+        _app(Scaffold(body: AdminTicketsTab(service: service))),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(_l10n.adminDeleteTicket));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_l10n.adminCancel));
+      await tester.pumpAndSettle();
+      expect(service.deletedTickets, isEmpty);
+
+      await tester.tap(find.byTooltip(_l10n.adminDeleteTicket));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('adminTicketDeleteConfirm')));
+      await tester.pumpAndSettle();
+      expect(service.deletedTickets, ['t1']);
+      expect(find.text(_l10n.adminTicketDeleted), findsOneWidget);
+    });
+
+    testWidgets('detail closes after delete and stays open on failure', (
+      tester,
+    ) async {
+      final service = _FakeAdminService()
+        ..tickets = [_ticket()]
+        ..failDelete = true;
+      await tester.pumpWidget(
+        _app(Scaffold(body: AdminTicketsTab(service: service))),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('adminTicketTile-t1')));
+      await tester.pumpAndSettle();
+
+      Future<void> delete() async {
+        await tester.tap(find.byKey(const Key('adminTicketDeleteButton')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('adminTicketDeleteConfirm')));
+        await tester.pumpAndSettle();
+      }
+
+      await delete();
+      expect(find.byType(AdminTicketDetailScreen), findsOneWidget);
+      expect(find.textContaining('permission-denied'), findsOneWidget);
+
+      service.failDelete = false;
+      await delete();
+      expect(find.byType(AdminTicketDetailScreen), findsNothing);
+      expect(service.deletedTickets, ['t1']);
     });
   });
 
