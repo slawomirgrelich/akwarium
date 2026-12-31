@@ -18,6 +18,14 @@ const aquariumReminderChannel = AndroidNotificationChannel(
   importance: Importance.high,
 );
 
+/// Also the FCM default channel declared in AndroidManifest.xml.
+const pushMessagesChannel = AndroidNotificationChannel(
+  'akwarium_push',
+  'Ogłoszenia i wiadomości',
+  description: 'Powiadomienia wysyłane przez Akwarystę PRO',
+  importance: Importance.high,
+);
+
 AndroidScheduleMode selectAndroidScheduleMode({required bool exactAllowed}) =>
     exactAllowed
     ? AndroidScheduleMode.exactAllowWhileIdle
@@ -78,6 +86,7 @@ class LocalReminderService {
   final _notifications = FlutterLocalNotificationsPlugin();
   final Map<int, ScheduledReminder> _desiredReminders = {};
   Future<void>? _initializationFuture;
+  Future<bool?>? _permissionRequest;
   bool _ready = false;
   bool _notificationsEnabled = false;
   bool _exactAlarmsEnabled = false;
@@ -138,6 +147,7 @@ class LocalReminderService {
           >();
       try {
         await android?.createNotificationChannel(aquariumReminderChannel);
+        await android?.createNotificationChannel(pushMessagesChannel);
       } on Object catch (error, stackTrace) {
         debugPrint('Local notification channel creation failed: $error');
         debugPrintStack(stackTrace: stackTrace);
@@ -398,6 +408,48 @@ class LocalReminderService {
     return _notificationsEnabled;
   }
 
+  /// Completes once the startup permission dialog, if any, has been answered.
+  /// Initialization itself only waits for it for a few seconds.
+  Future<void> get permissionPromptSettled async {
+    await initialize();
+    try {
+      await _permissionRequest;
+    } on Object catch (error) {
+      debugPrint('Notification permission prompt failed: $error');
+    }
+  }
+
+  /// Displays a push message received while the app is in the foreground.
+  Future<void> showPushMessage({
+    required int id,
+    required String? title,
+    required String? body,
+  }) async {
+    if (kIsWeb) return;
+    await initialize();
+    if (!_ready) return;
+    try {
+      await _notifications.show(
+        id,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            pushMessagesChannel.id,
+            pushMessagesChannel.name,
+            channelDescription: pushMessagesChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(body ?? ''),
+          ),
+        ),
+      );
+    } on Object catch (error, stackTrace) {
+      debugPrint('Could not show push message: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<bool> requestExactAlarmsPermission() async {
     if (kIsWeb) return false;
     await initialize();
@@ -484,9 +536,10 @@ class LocalReminderService {
           AndroidFlutterLocalNotificationsPlugin
         >();
     try {
-      final requested = await android
-          ?.requestNotificationsPermission()
-          .timeout(const Duration(seconds: 3));
+      _permissionRequest = android?.requestNotificationsPermission();
+      final requested = await _permissionRequest?.timeout(
+        const Duration(seconds: 3),
+      );
       final current = await android?.areNotificationsEnabled().timeout(
         const Duration(seconds: 3),
       );

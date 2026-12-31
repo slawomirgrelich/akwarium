@@ -6650,12 +6650,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Warunki korzystania z aplikacji i subskrypcji';
 
   @override
-  String get supportFaq => 'Wsparcie / FAQ';
-
-  @override
-  String get supportFaqSubtitle => 'Pomoc, odpowiedzi i kontakt';
-
-  @override
   String get legalLinkOpenFailed => 'Nie udało się otworzyć linku.';
 
   @override

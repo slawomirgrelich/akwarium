@@ -6,9 +6,8 @@ import '../models/global_promo_config.dart';
 
 /// Reads and (for admins) writes `app_config/promo`.
 class GlobalPromoService {
-  GlobalPromoService({FirebaseFirestore? firestore, FirebaseAuth? auth})
-    : _firestore = firestore,
-      _auth = auth;
+  GlobalPromoService({this._firestore, FirebaseAuth? auth})
+    : _auth = auth;
 
   static const collection = 'app_config';
   static const documentId = 'promo';
@@ -43,7 +42,7 @@ class GlobalPromoService {
     await _reference.set({
       ...config.toMap(),
       'updatedAt': FieldValue.serverTimestamp(),
-      if (uid != null) 'updatedBy': uid,
+      'updatedBy': ?uid,
     });
   }
 }

@@ -11,9 +11,8 @@ import '../models/partner_offer.dart';
 /// Every read path degrades to an empty list, so a missing collection,
 /// undeployed rules or no network simply hide the recommendations.
 class PartnerOffersService {
-  PartnerOffersService({FirebaseFirestore? firestore})
-    : _firestore = firestore,
-      _fixedOffers = null;
+  PartnerOffersService({this._firestore})
+    : _fixedOffers = null;
 
   /// In-memory catalogue (tests, admin previews).
   PartnerOffersService.fixed(List<PartnerOffer> offers)

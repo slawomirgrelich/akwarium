@@ -1875,8 +1875,7 @@ class _CalendarTab extends StatelessWidget {
     required this.onDeleteEntry,
     this.fertilizerSchedule = const [],
     this.onOpenFertilizerSchedule,
-    this.fertilizerEngine = const FertilizerScheduleEngine(),
-  });
+  }) : fertilizerEngine = const FertilizerScheduleEngine();
 
   final List<JournalEntryModel> entries;
   final List<ReminderModel> reminders;

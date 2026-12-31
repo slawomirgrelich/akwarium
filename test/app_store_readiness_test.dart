@@ -129,7 +129,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('opens privacy policy, EULA and support links', (tester) async {
+    testWidgets('opens privacy policy and EULA links', (tester) async {
       await pump(tester, () async {});
       expect(
         LegalLinks.privacyPolicy.toString(),
@@ -139,19 +139,12 @@ void main() {
         LegalLinks.termsOfUse.toString(),
         'https://slawomirgrelich.github.io/akwarium1/#eula',
       );
-      expect(
-        LegalLinks.support.toString(),
-        'https://slawomirgrelich.github.io/akwarium1/#support',
-      );
+      // Help lives only in the Help Center tile above the settings.
+      expect(find.byKey(const Key('profileSupportFaqTile')), findsNothing);
       await tester.tap(find.byKey(const Key('profilePrivacyPolicyTile')));
       await tester.tap(find.byKey(const Key('profileTermsOfUseTile')));
-      await tester.tap(find.byKey(const Key('profileSupportFaqTile')));
       await tester.pump();
-      expect(opened, [
-        LegalLinks.privacyPolicy,
-        LegalLinks.termsOfUse,
-        LegalLinks.support,
-      ]);
+      expect(opened, [LegalLinks.privacyPolicy, LegalLinks.termsOfUse]);
     });
 
     testWidgets('cancelling the dialog keeps the account', (tester) async {

@@ -15,10 +15,6 @@ abstract final class LegalLinks {
     'https://slawomirgrelich.github.io/akwarium1/#eula',
   );
 
-  static final support = Uri.parse(
-    'https://slawomirgrelich.github.io/akwarium1/#support',
-  );
-
   @visibleForTesting
   static Future<bool> Function(Uri uri)? launcherOverride;
 

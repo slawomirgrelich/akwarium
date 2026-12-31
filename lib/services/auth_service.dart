@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firestore_sync_status.dart';
+import 'push_messaging_service.dart';
 
 class AuthException implements Exception {
   const AuthException(
@@ -37,10 +38,9 @@ class AuthService {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
-    FirebaseFunctions? functions,
+    this._functions,
     this._preferences,
-  }) : _functions = functions,
-       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
        _firestore = firestore ?? FirebaseFirestore.instance,
        _googleSignIn =
            googleSignIn ?? googleSignInForPlatform(defaultTargetPlatform);
@@ -475,6 +475,8 @@ class AuthService {
 
   Future<void> signOut() async {
     try {
+      // While still signed in: the rules only let the owner drop the token.
+      await PushMessagingService.instance.unregisterDevice();
       await _firebaseAuth.signOut();
       try {
         await _googleSignIn.signOut();

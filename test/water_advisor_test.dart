@@ -14,7 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeQuotaSource implements WaterAdvisorQuotaSource {
-  _FakeQuotaSource([this.quota]);
+  _FakeQuotaSource() : quota = null;
 
   final WaterAdvisorQuota? quota;
 

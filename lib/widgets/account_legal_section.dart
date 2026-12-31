@@ -46,15 +46,6 @@ class _AccountLegalSectionState extends State<AccountLegalSection> {
         ),
         const SizedBox(height: 10),
         _tile(
-          key: const Key('profileSupportFaqTile'),
-          icon: Icons.support_agent_outlined,
-          title: l10n.supportFaq,
-          subtitle: l10n.supportFaqSubtitle,
-          onTap: () => LegalLinks.open(context, LegalLinks.support),
-          trailing: const Icon(Icons.open_in_new, size: 18),
-        ),
-        const SizedBox(height: 10),
-        _tile(
           key: const Key('profileDeleteAccountTile'),
           icon: Icons.delete_forever_outlined,
           iconColor: theme.colorScheme.error,

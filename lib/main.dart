@@ -2,7 +2,6 @@ import 'firebase_options.dart';
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -66,6 +65,7 @@ import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
 import 'services/plan_limits.dart';
 import 'services/pro_access_service.dart';
+import 'services/push_messaging_service.dart';
 import 'services/referral_service.dart';
 import 'services/app_update_service.dart';
 import 'services/review_prompt_service.dart';
@@ -97,6 +97,7 @@ Future<void> main() async {
       CrashReporting.instance.recordUncaughtError;
   debugPrint('[STARTUP] Widgets binding initialized.');
   _configureImagePicker();
+  PushMessagingService.registerBackgroundHandler();
 
   final bootstrap = _Bootstrap.bootstrap();
   debugPrint('[STARTUP] Scheduling first Flutter frame.');
@@ -116,6 +117,9 @@ Future<void> main() async {
           debugPrint('Background reminder initialization failed: $error');
           debugPrintStack(stackTrace: stackTrace);
         }),
+  );
+  unawaited(
+    bootstrap.then((_) => PushMessagingService.instance.initialize()),
   );
 }
 

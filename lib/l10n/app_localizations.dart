@@ -11647,18 +11647,6 @@ abstract class AppLocalizations {
   /// **'Warunki korzystania z aplikacji i subskrypcji'**
   String get legalTermsOfUseSubtitle;
 
-  /// No description provided for @supportFaq.
-  ///
-  /// In pl, this message translates to:
-  /// **'Wsparcie / FAQ'**
-  String get supportFaq;
-
-  /// No description provided for @supportFaqSubtitle.
-  ///
-  /// In pl, this message translates to:
-  /// **'Pomoc, odpowiedzi i kontakt'**
-  String get supportFaqSubtitle;
-
   /// No description provided for @legalLinkOpenFailed.
   ///
   /// In pl, this message translates to:

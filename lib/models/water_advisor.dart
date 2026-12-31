@@ -143,7 +143,7 @@ Map<String, Object?> buildWaterAdvisorPayload({
     if (aquarium.type.trim().isNotEmpty)
       'tankType': _limit(aquarium.type.trim(), 40),
     'hasCo2': co2System.isNotEmpty,
-    if (hasPlants != null) 'hasPlants': hasPlants,
+    'hasPlants': ?hasPlants,
     'measurements': [
       for (final measurement in latest) waterAdvisorMeasurementMap(measurement),
     ],

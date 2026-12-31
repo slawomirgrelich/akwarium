@@ -6614,12 +6614,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Terms for using the app and subscriptions';
 
   @override
-  String get supportFaq => 'Support / FAQ';
-
-  @override
-  String get supportFaqSubtitle => 'Help, answers and contact';
-
-  @override
   String get legalLinkOpenFailed => 'Couldn\'t open the link.';
 
   @override

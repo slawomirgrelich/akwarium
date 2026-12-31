@@ -87,6 +87,13 @@ service cloud.firestore {
             || data.reviewPrompt.ratedAt is timestamp));
     }
 
+    // Push tokens of the user's devices (PushMessagingService).
+    function validPushTokens(data) {
+      return (!('fcmTokens' in data)
+          || (data.fcmTokens is list && data.fcmTokens.size() <= 20))
+        && (!('fcmUpdatedAt' in data) || data.fcmUpdatedAt is timestamp);
+    }
+
     // Daily counters may only grow by 0 or 1 per write.
     function paywallCounterStep(field) {
       return request.resource.data.get(field, 0) is int
@@ -121,7 +128,7 @@ service cloud.firestore {
               'displayName', 'photoUrl', 'locale', 'lastActiveAt',
               'blockedUserIds', 'activeDaysCount', 'lastActiveDay',
               'appVersion', 'platform', 'tanksCount', 'paywallStats',
-              'reviewPrompt'
+              'reviewPrompt', 'fcmTokens', 'fcmUpdatedAt'
             ])
           && (!('activeDaysCount' in request.resource.data)
             || (request.resource.data.activeDaysCount is int
@@ -131,6 +138,7 @@ service cloud.firestore {
           && validActivityMeta(request.resource.data)
           && validPaywallStats(request.resource.data)
           && validReviewPrompt(request.resource.data)
+          && validPushTokens(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(entitlementFields())
           && (!('lastActiveAt' in request.resource.data)
