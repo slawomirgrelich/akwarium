@@ -444,6 +444,8 @@
   ,"temperature": "Temperature"
   ,"changeAquariumTooltip": "Change aquarium"
   ,"notificationSettings": "Notification Settings"
+  ,"promoNotificationsToggleTitle": "News and promotions"
+  ,"promoNotificationsToggleSubtitle": "I agree to receive push notifications about news, offers and promotions. You can withdraw consent at any time with this switch."
   ,"notificationDiagnosticsTitle": "Notification diagnostics"
   ,"refreshNotificationDiagnostics": "Refresh diagnostics"
   ,"notificationPermissionStatus": "System notifications"

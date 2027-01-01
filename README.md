@@ -109,8 +109,8 @@ test/tank_fertilizer_schedule_widget_test.dart`.
 
 ## Przypomnienia i harmonogram podmian
 
-Przypomnienia są lokalne (`flutter_local_notifications`; aplikacja nie używa
-FCM ani SDK reklamowego) i są przeliczane przez `CareReminderSync` po starcie,
+Przypomnienia są lokalne (`flutter_local_notifications`; bez FCM i SDK
+reklamowego) i są przeliczane przez `CareReminderSync` po starcie,
 wznowieniu, zapisie dawki, zmianie harmonogramu i zapisie podmiany.
 
 - **Nawożenie:** jedno powiadomienie na zbiornik i dzień (horyzont 3 dni oraz
@@ -332,6 +332,13 @@ Lekkie liczniki otwarć i kliknięć paywalla PRO, bez zewnętrznego SDK anality
 - `ReactivationPolicy`: pierwsze po 18 dniach (godz. 18:00) od ostatniej aktywności (otwarcie lub wpis w dzienniku), min. 30 dni między przypomnieniami (także między sesjami), maks. 2 kolejne bez otwarcia aplikacji.
 - Bezpieczniki: osobny, bezpłatny przełącznik w Ustawieniach powiadomień (wyłączenie anuluje zaplanowane), wymagany co najmniej jeden aktywny zbiornik, brak planowania w sesji z paywallem lub błędem krytycznym (sygnały `ReviewPromptService`).
 - Stan w `SharedPreferences`: `notifications_reactivation_enabled` (domyślnie włączone), `reactivation_last_open_at`, `reactivation_last_sent_at`, `reactivation_ignored_streak`, `reactivation_pending_v1`; istniejące klucze przypomnień nie są zmieniane.
+
+## Push (FCM) i zgoda marketingowa
+
+- Temat `all_users` — każda instalacja; wyłącznie komunikaty niepromocyjne.
+- Temat `promos` — nowości, oferty i promocje (App Store Review Guideline 4.5.4). Wszystkie kampanie marketingowe trzeba wysyłać tylko na ten temat.
+- Zgoda jest domyślnie wyłączona; włącza ją i wycofuje przełącznik „Nowości i promocje” w Ustawieniach powiadomień (`SharedPreferences`: `notifications_promos_enabled`). Wylogowanie i usunięcie konta ją cofają.
+- Stan tematu `promos` jest wyrównywany ze zgodą przy każdym otrzymaniu tokenu FCM.
 
 ## Szybkie akcje na pulpicie
 

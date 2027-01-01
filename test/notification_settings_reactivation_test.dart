@@ -2,6 +2,7 @@ import 'package:akwarium/l10n/app_localizations.dart';
 import 'package:akwarium/local_reminder_service.dart';
 import 'package:akwarium/screens/notification_settings_screen.dart';
 import 'package:akwarium/services/pro_access_service.dart';
+import 'package:akwarium/services/push_messaging_service.dart';
 import 'package:akwarium/services/reactivation_reminder_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -110,6 +111,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(switchValue(tester), isTrue);
     expect(preferences.getBool(ReactivationReminderService.enabledKey), isTrue);
+  });
+
+  testWidgets('promo switch is off by default and persists the opt-in', (
+    tester,
+  ) async {
+    final preferences = await pumpScreen(tester);
+    final promoSwitch = find.byKey(const Key('promoPushSwitch'));
+
+    await tester.scrollUntilVisible(promoSwitch, 200);
+    expect(tester.widget<SwitchListTile>(promoSwitch).value, isFalse);
+    expect(find.text('Nowości i promocje'), findsOneWidget);
+
+    await tester.tap(promoSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(promoSwitch).value, isTrue);
+    expect(preferences.getBool(kPromoPushConsentKey), isTrue);
   });
 
   testWidgets('restores a previously disabled switch (EN)', (tester) async {

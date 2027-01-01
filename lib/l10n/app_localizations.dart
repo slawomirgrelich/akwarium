@@ -2604,6 +2604,18 @@ abstract class AppLocalizations {
   /// **'Ustawienia powiadomień'**
   String get notificationSettings;
 
+  /// No description provided for @promoNotificationsToggleTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nowości i promocje'**
+  String get promoNotificationsToggleTitle;
+
+  /// No description provided for @promoNotificationsToggleSubtitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zgadzam się na powiadomienia push o nowościach, ofertach i promocjach. Zgodę możesz w każdej chwili wycofać tym przełącznikiem.'**
+  String get promoNotificationsToggleSubtitle;
+
   /// No description provided for @notificationDiagnosticsTitle.
   ///
   /// In pl, this message translates to:

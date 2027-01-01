@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/pro_access_service.dart';
+import '../services/push_messaging_service.dart';
 import '../local_reminder_service.dart';
 import '../services/reactivation_reminder_service.dart';
 import '../widgets/pro_paywall_dialog.dart';
@@ -30,6 +31,7 @@ class _NotificationSettingsScreenState
   bool _waterTestsEnabled = true;
   bool _weeklySummaryEnabled = false;
   bool _reactivationEnabled = true;
+  bool _promosEnabled = false;
   NotificationDiagnostics? _diagnostics;
   bool _diagnosticsLoading = false;
 
@@ -58,6 +60,7 @@ class _NotificationSettingsScreenState
     final preferences = await SharedPreferences.getInstance();
     final reactivation = await ReactivationReminderService.instance
         .isEnabled();
+    final promos = await PushMessagingService.instance.promoConsent();
     if (!mounted) return;
 
     setState(() {
@@ -65,6 +68,7 @@ class _NotificationSettingsScreenState
       _waterTestsEnabled = preferences.getBool(_waterTestsKey) ?? true;
       _weeklySummaryEnabled = preferences.getBool(_weeklySummaryKey) ?? false;
       _reactivationEnabled = reactivation;
+      _promosEnabled = promos;
     });
   }
 
@@ -90,6 +94,11 @@ class _NotificationSettingsScreenState
   Future<void> _setReactivation(bool value) async {
     setState(() => _reactivationEnabled = value);
     await ReactivationReminderService.instance.setEnabled(value);
+  }
+
+  Future<void> _setPromos(bool value) async {
+    setState(() => _promosEnabled = value);
+    await PushMessagingService.instance.setPromoConsent(value);
   }
 
   Future<void> _loadDiagnostics() async {
@@ -281,6 +290,18 @@ class _NotificationSettingsScreenState
               subtitle: Text(l10n.reactivationReminderToggleSubtitle),
               value: _reactivationEnabled,
               onChanged: _setReactivation,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Explicit marketing opt-in (App Store Guideline 4.5.4).
+          Card(
+            child: SwitchListTile(
+              key: const Key('promoPushSwitch'),
+              secondary: const Icon(Icons.campaign_outlined),
+              title: Text(l10n.promoNotificationsToggleTitle),
+              subtitle: Text(l10n.promoNotificationsToggleSubtitle),
+              value: _promosEnabled,
+              onChanged: _setPromos,
             ),
           ),
           const SizedBox(height: 12),

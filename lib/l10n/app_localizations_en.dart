@@ -1416,6 +1416,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationSettings => 'Notification Settings';
 
   @override
+  String get promoNotificationsToggleTitle => 'News and promotions';
+
+  @override
+  String get promoNotificationsToggleSubtitle =>
+      'I agree to receive push notifications about news, offers and promotions. You can withdraw consent at any time with this switch.';
+
+  @override
   String get notificationDiagnosticsTitle => 'Notification diagnostics';
 
   @override

@@ -5,12 +5,20 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../firebase_options.dart';
 import '../local_reminder_service.dart';
 
 /// Topic every installation subscribes to (app-wide announcements).
 const kPushGeneralTopic = 'all_users';
+
+/// Marketing topic, only for users who opted in (App Store Guideline 4.5.4).
+/// Promotional pushes must be sent here and never to [kPushGeneralTopic].
+const kPushPromosTopic = 'promos';
+
+/// `SharedPreferences` key of the marketing opt-in; absent means no consent.
+const kPromoPushConsentKey = 'notifications_promos_enabled';
 
 /// Devices remembered per user; keep below the limit in firestore.rules.
 const kMaxFcmTokensPerUser = 10;
@@ -193,8 +201,28 @@ class PushMessagingService {
     }
   }
 
+  Future<bool> promoConsent() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(kPromoPushConsentKey) ?? false;
+  }
+
+  /// Stores the choice on this device and applies it to [kPushPromosTopic].
+  /// Does not wait for FCM, so the switch also works offline.
+  Future<void> setPromoConsent(bool enabled) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(kPromoPushConsentKey, enabled);
+    // Without a token yet, _useToken applies the choice once it arrives.
+    if (_token != null) unawaited(_syncPromoTopic());
+  }
+
+  /// The settings switch is only reachable while signed in, so the consent must
+  /// not outlive the session.
+  Future<void> revokePromoConsent() =>
+      _bestEffort('promo consent removal', () => setPromoConsent(false));
+
   /// Detaches this device from the signed-in account; call before sign-out.
   Future<void> unregisterDevice() async {
+    await revokePromoConsent();
     final userId = _userId;
     final token = _token;
     _userId = null;
@@ -232,8 +260,18 @@ class PushMessagingService {
         'topic subscription',
         () => _messaging.subscribeToTopic(kPushGeneralTopic),
       ),
+      _syncPromoTopic(),
     ]);
   }
+
+  /// Unsubscribing without consent also repairs an opt-out that failed earlier.
+  Future<void> _syncPromoTopic() => _bestEffort('promo topic', () async {
+    if (await promoConsent()) {
+      await _messaging.subscribeToTopic(kPushPromosTopic);
+    } else {
+      await _messaging.unsubscribeFromTopic(kPushPromosTopic);
+    }
+  });
 
   Future<void> _saveToken({String? previousToken}) async {
     final userId = _userId;

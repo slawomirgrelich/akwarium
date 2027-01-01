@@ -1423,6 +1423,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get notificationSettings => 'Ustawienia powiadomień';
 
   @override
+  String get promoNotificationsToggleTitle => 'Nowości i promocje';
+
+  @override
+  String get promoNotificationsToggleSubtitle =>
+      'Zgadzam się na powiadomienia push o nowościach, ofertach i promocjach. Zgodę możesz w każdej chwili wycofać tym przełącznikiem.';
+
+  @override
   String get notificationDiagnosticsTitle => 'Diagnostyka powiadomień';
 
   @override

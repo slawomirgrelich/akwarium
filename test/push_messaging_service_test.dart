@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:akwarium/services/push_messaging_service.dart';
 
@@ -22,6 +23,7 @@ class _Messaging implements FirebaseMessaging {
   final AuthorizationStatus status;
   final refresh = StreamController<String>();
   final topics = <String>[];
+  final promoCalls = <String>[];
   var permissionRequests = 0;
 
   @override
@@ -34,7 +36,16 @@ class _Messaging implements FirebaseMessaging {
   }) async => 'token-1';
 
   @override
-  Future<void> subscribeToTopic(String topic) async => topics.add(topic);
+  Future<void> subscribeToTopic(String topic) async {
+    topics.add(topic);
+    if (topic == kPushPromosTopic) promoCalls.add('subscribe');
+  }
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) async {
+    expect(topic, kPushPromosTopic);
+    promoCalls.add('unsubscribe');
+  }
 
   @override
   Future<NotificationSettings> getNotificationSettings() async =>
@@ -72,6 +83,7 @@ void main() {
   late List<String> shown;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     store = _Store();
     users = StreamController<String?>();
     messages = StreamController<RemoteMessage>();
@@ -107,6 +119,41 @@ void main() {
       'remove ola token-2',
     ]);
     expect(messaging.permissionRequests, 0);
+  });
+
+  test('promos topic is off until the user opts in, and can be left', () async {
+    final messaging = _Messaging(AuthorizationStatus.authorized);
+    final push = service(messaging);
+    await push.initialize();
+    expect(await push.promoConsent(), isFalse);
+    expect(messaging.topics, [kPushGeneralTopic]);
+
+    await push.setPromoConsent(true);
+    await pumpEventQueue();
+    await push.setPromoConsent(false);
+    await pumpEventQueue();
+
+    expect(messaging.promoCalls, ['unsubscribe', 'subscribe', 'unsubscribe']);
+    expect(await push.promoConsent(), isFalse);
+  });
+
+  test('a stored promo consent is applied once the token arrives', () async {
+    SharedPreferences.setMockInitialValues({kPromoPushConsentKey: true});
+    final messaging = _Messaging(AuthorizationStatus.authorized);
+    await service(messaging).initialize();
+    expect(messaging.topics, [kPushGeneralTopic, kPushPromosTopic]);
+  });
+
+  test('signing out withdraws the promo consent', () async {
+    SharedPreferences.setMockInitialValues({kPromoPushConsentKey: true});
+    final messaging = _Messaging(AuthorizationStatus.authorized);
+    final push = service(messaging);
+    await push.initialize();
+    await push.unregisterDevice();
+    await pumpEventQueue();
+
+    expect(messaging.promoCalls, ['subscribe', 'unsubscribe']);
+    expect(await push.promoConsent(), isFalse);
   });
 
   test('asks for permission only while undetermined', () async {

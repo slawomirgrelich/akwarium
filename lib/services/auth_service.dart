@@ -333,6 +333,7 @@ class AuthService {
         diagnosticMessage: error.message,
       );
     }
+    await PushMessagingService.instance.revokePromoConsent();
     try {
       await _firebaseAuth.signOut();
     } on Object catch (error) {
