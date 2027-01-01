@@ -270,10 +270,11 @@ Zmienne: `PLAY_RTDN_TOPIC` (opcjonalna, w `functions/.env`, domyślnie
 
 ## PRO i udostępnianie
 
-- **Paszport Zbiornika (PRO)**: raport PDF A4 obejmuje ostatnie wartości parametrów
-  w wybranym okresie, zapisaną obsadę i sprzęt oraz do 12 ostatnich wpisów dziennika.
-  Wykresy pokazują do trzech parametrów z co najmniej dwoma odczytami każdy.
-  Opcjonalna trzecia strona zawiera statystyki lub plan konserwacji.
+- **Paszport Zbiornika (PRO)**: raport PDF ma zawsze dwie strony A4. Pierwsza to
+  nagłówek z logo, kafelki ostatnich parametrów ze statusem (te same normy co w
+  aplikacji), obsada z zsumowanymi gatunkami i zapisany sprzęt; druga to
+  podsumowanie czynności, ostatnie wpisy dziennika i statystyki parametrów.
+  Plan konserwacji trafia na tę stronę, na której jest miejsce.
 
 - **Jedno źródło limitów:** `lib/services/plan_limits.dart` (`PlanLimits`).
   Z niego korzystają bramki (`ProAccessService`, `PlantScanQuota`, przypomnienia),

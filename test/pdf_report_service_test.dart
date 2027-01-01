@@ -20,7 +20,7 @@ void main() {
     );
   }
 
-  test('empty and busy passports keep one download link per page', () async {
+  test('passports are always two pages with one link each', () async {
     final now = DateTime(2026, 12, 31);
     final aquarium = AquariumModel(
       id: 'tank',
@@ -51,8 +51,19 @@ void main() {
             aquariumId: aquarium.id,
             timestamp: now.subtract(Duration(days: i)),
             ph: 7,
+            kh: 5,
+            gh: 8,
+            no3: 60,
+            no2: 0.02,
+            po4: 1,
+            fe: 0.2,
+            k: 10,
+            mg: 5,
+            co2: 20,
+            nh3Nh4: 0.1,
+            tds: 180,
+            chlorine: 0,
             temp: 25,
-            no3: 10 + i.toDouble(),
             notes: '',
           ),
         ),
@@ -67,9 +78,94 @@ void main() {
             notes: 'Dłuższy opis\n' * 100,
           ),
         ),
+        livestockEntries: List.generate(
+          30,
+          (i) => {'namePl': 'Gatunek $i', 'categoryLabel': 'fish', 'count': 2},
+        ),
+        maintenanceTasks: List.generate(
+          20,
+          (i) => MaintenanceTaskModel(
+            id: 'task-$i',
+            aquariumId: aquarium.id,
+            taskType: 'filterCleaning',
+            title: 'Zadanie $i',
+            repeatFrequencyDays: 30,
+            lastPerformedDate: now,
+            nextDueDate: now.add(Duration(days: i)),
+          ),
+        ),
       ),
-      3,
+      2,
     );
+  });
+
+  test('sums repeated species and translates stored categories', () {
+    const entries = [
+      {'namePl': 'Neon Innesa', 'categoryLabel': 'fish', 'count': 1},
+      {'namePl': 'neon  innesa', 'categoryLabel': 'fish', 'count': 1},
+      {'namePl': 'Neon Innesa', 'categoryLabel': 'fish', 'count': 1},
+      {'namePl': 'Krewetka Amano', 'categoryLabel': 'shrimp', 'count': 4},
+      {'namePl': 'Anubias', 'category': 'flora', 'count': 2},
+    ];
+    final rows = aggregateLivestock(entries, PdfReportLabels.forLanguage('pl'));
+    expect(
+      rows.map((row) => (row.name, row.category, row.count)),
+      unorderedEquals([
+        ('Neon Innesa', 'Ryba', 3),
+        ('Krewetka Amano', 'Krewetka', 4),
+        ('Anubias', 'Roślina', 2),
+      ]),
+    );
+    final german = PdfReportLabels.forLanguage('de');
+    expect(german.categoryLabel('snail'), 'Schnecke');
+    expect(german.categoryLabel('invertebrate'), 'Wirbelloses Tier');
+  });
+
+  test('journal descriptions do not repeat the title or event type', () {
+    String describe(String title, String notes, {String language = 'pl'}) =>
+        reportJournalDescription(
+          JournalEntryModel(
+            id: 'entry',
+            aquariumId: 'tank',
+            timestamp: DateTime(2026, 12, 31),
+            entryType: JournalEntryType.waterChange,
+            title: title,
+            notes: notes,
+          ),
+          PdfReportLabels.forLanguage(language),
+        );
+
+    expect(
+      describe('Podmiana wody', 'Podmiana wody Zadanie wykonane'),
+      'Zadanie wykonane',
+    );
+    expect(
+      describe('Podmiana wody', 'Zadanie wykonane', language: 'en'),
+      'Task completed',
+    );
+    expect(describe('Cotygodniowa', 'Cotygodniowa'), 'Cotygodniowa');
+    expect(describe('Podmiana wody', ''), '—');
+    expect(
+      describe('Filtr', 'Filtr zewnętrzny wyczyszczony'),
+      'Filtr · Filtr zewnętrzny wyczyszczony',
+    );
+  });
+
+  test('rounds to one decimal without hiding small readings', () {
+    final polish = PdfReportLabels.forLanguage('pl');
+    final english = PdfReportLabels.forLanguage('en');
+    expect(
+      [
+        7.325,
+        8.667,
+        23.933,
+        230.0,
+        0.02,
+        0.0,
+      ].map((value) => formatReportNumber(value, polish)),
+      ['7,3', '8,7', '23,9', '230', '<0,1', '0'],
+    );
+    expect(formatReportNumber(287.5, english), '287.5');
   });
 
   test(
@@ -157,7 +253,7 @@ void main() {
 
       expect(bytes, isNotEmpty);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-      expectPassport(bytes, 3);
+      expectPassport(bytes, 2);
     },
   );
   test(
