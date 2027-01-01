@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
+import 'crash_reporting.dart';
 
 typedef UpdateChecker = Future<AppUpdateInfo> Function();
 typedef UpdateStarter = Future<AppUpdateResult> Function();
@@ -16,6 +17,8 @@ typedef ImmediateUpdateStarter = Future<AppUpdateResult> Function();
 typedef UpdateCompleter = Future<void> Function();
 typedef InstalledVersionLoader = Future<InstalledAppVersion> Function();
 typedef UpdateConfigLoader = Future<AppUpdateConfig?> Function();
+typedef UpdateConfigDocumentReader =
+    Future<Map<String, dynamic>?> Function(String documentId);
 typedef UpdateStoreLauncher = Future<bool> Function(Uri uri);
 
 enum AppUpdateSource { play, firestore }
@@ -420,7 +423,11 @@ class AppUpdateService {
         '${candidate?.versionName}+${candidate?.buildNumber}.',
       );
 
-      if (!result.hasSuccessfulSource) {
+      // iOS has no second source: a readable but empty config means that no
+      // newer version has been published.
+      final nothingPublished =
+          _isIos() && firestore.state == AppUpdateSourceState.unavailable;
+      if (!result.hasSuccessfulSource && !nothingPublished) {
         final failedResult = AppUpdateCheckResult(
           state: AppUpdateCheckState.failed,
           play: play,
@@ -521,7 +528,7 @@ class AppUpdateService {
       }
       return result;
     } on Object catch (error, stackTrace) {
-      debugPrint('App update check failed safely: $error\n$stackTrace');
+      _reportFailure('update check failed', error, stackTrace);
       final result = AppUpdateCheckResult(
         state: AppUpdateCheckState.failed,
         play: const AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
@@ -564,11 +571,29 @@ class AppUpdateService {
       }
       return AppUpdateSourceResult.success(config);
     } on Object catch (error, stackTrace) {
-      debugPrint(
-        'Firestore app update config failed safely: $error\n$stackTrace',
+      final cause = error is FirebaseException
+          ? error.code
+          : '${error.runtimeType}';
+      _reportFailure(
+        'reading Firestore update config failed ($cause)',
+        error,
+        stackTrace,
       );
       return AppUpdateSourceResult.failed(error);
     }
+  }
+
+  static void _reportFailure(
+    String reason,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    debugPrint('App update: $reason: $error\n$stackTrace');
+    CrashReporting.instance.record(
+      error,
+      stackTrace,
+      reason: 'app_update: $reason',
+    );
   }
 
   Future<void> handleAppResumed(BuildContext context) async {
@@ -930,16 +955,53 @@ class AppUpdateService {
     );
   }
 
-  static Future<AppUpdateConfig?> _loadFirestoreUpdateConfig() async {
-    final forIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static Future<AppUpdateConfig?> _loadFirestoreUpdateConfig() {
+    final collection = FirebaseFirestore.instance.collection('app_config');
+    return loadConfigFromDocuments(
+      forIos: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
+      readDocument: (documentId) async =>
+          (await collection.doc(documentId).get()).data(),
+    );
+  }
+
+  /// `ios_update` is an optional override of `android_update`, used on iOS only.
+  @visibleForTesting
+  static Future<AppUpdateConfig?> loadConfigFromDocuments({
+    required bool forIos,
+    required UpdateConfigDocumentReader readDocument,
+  }) async {
     final documentIds = forIos
         ? const ['ios_update', 'android_update']
         : const ['android_update'];
-    final collection = FirebaseFirestore.instance.collection('app_config');
     for (final documentId in documentIds) {
-      final snapshot = await collection.doc(documentId).get();
-      if (!snapshot.exists) continue;
-      return AppUpdateConfig.fromMap(snapshot.data(), forIos: forIos);
+      final Map<String, dynamic>? data;
+      try {
+        data = await readDocument(documentId);
+      } on FirebaseException catch (error, stackTrace) {
+        if (documentId != 'ios_update' || error.code != 'permission-denied') {
+          debugPrint('App update: cannot read app_config/$documentId.');
+          rethrow;
+        }
+        _reportFailure(
+          'app_config/$documentId denied by rules, using android_update',
+          error,
+          stackTrace,
+        );
+        continue;
+      }
+      if (data == null) {
+        debugPrint('App update: app_config/$documentId does not exist.');
+        continue;
+      }
+      final config = AppUpdateConfig.fromMap(data, forIos: forIos);
+      if (config != null) return config;
+      _reportFailure(
+        'app_config/$documentId has no valid latestVersionCode',
+        FormatException(
+          'latestVersionCode: ${data['latestVersionCode']?.runtimeType}',
+        ),
+        StackTrace.current,
+      );
     }
     return null;
   }

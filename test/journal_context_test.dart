@@ -4,6 +4,7 @@ import 'package:akwarium/models/tank_fertilizer_schedule.dart';
 import 'package:akwarium/screens/journal_and_reminders_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/module_visibility_controller.dart';
@@ -106,6 +107,66 @@ void main() {
     expect(find.textContaining('07.12.2026 · 10:00'), findsOneWidget);
     expect(find.textContaining('Przypomnienie wykonane'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (locale, month, firstWeekday, lastRowDay) in [
+    ('pl', DateTime.utc(2027, 5), 'pon.', '6'),
+    ('en', DateTime.utc(2027, 1), 'Sun', '6'),
+  ]) {
+    testWidgets('$locale calendar card contains all six week rows', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(locale),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                JournalCalendarCard(
+                  focusedDay: month,
+                  selectedDay: month,
+                  onDaySelected: (_, _) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(find.byType(Card));
+      // The last day of the sixth row is in the following month.
+      expect(
+        tester.getRect(find.text(lastRowDay).last).bottom,
+        lessThan(card.bottom - 8),
+      );
+      final weekdays = tester.getTopLeft(find.text(firstWeekday));
+      expect(weekdays.dx, lessThan(card.width / 7));
+    });
+  }
+
+  testWidgets('day list heading shows the selected date unless it is today', (
+    tester,
+  ) async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('pl'));
+    await initializeDateFormatting('pl');
+    final now = DateTime(2027, 3, 18, 19);
+
+    expect(
+      journalDayHeading(l10n, DateTime.utc(2027, 3, 18), now: now),
+      'Na dziś',
+    );
+    expect(
+      journalDayHeading(l10n, DateTime.utc(2027, 3, 19), now: now),
+      '19 marca 2027',
+    );
   });
 
   testWidgets('calendar dose tile shows the planned dose and opens schedule', (

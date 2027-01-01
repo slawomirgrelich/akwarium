@@ -70,32 +70,10 @@ class AdminService {
     final totalTickets = results[1] as AggregateQuerySnapshot;
     final openTickets = results[2] as AggregateQuerySnapshot;
     final successfulReferrals = results[3] as AggregateQuerySnapshot;
-    final now = DateTime.now();
-    var activePro = 0;
-    var monthlyPlans = 0;
-    var yearlyPlans = 0;
-    var manualGrants = 0;
 
-    for (final document in users.docs) {
-      final user = AdminUserRecord.fromDocument(document);
-      if (!user.isProActiveAt(now)) continue;
-      activePro++;
-      final plan = user.subscriptionPlan.toLowerCase();
-      if (user.isManualGrant) {
-        manualGrants++;
-      } else if (plan.contains('month')) {
-        monthlyPlans++;
-      } else if (plan.contains('year') || plan.contains('annual')) {
-        yearlyPlans++;
-      }
-    }
-
-    return AdminOverview(
-      totalUsers: users.size,
-      activePro: activePro,
-      monthlyPlans: monthlyPlans,
-      yearlyPlans: yearlyPlans,
-      manualGrants: manualGrants,
+    return AdminOverview.fromUsers(
+      users.docs.map(AdminUserRecord.fromDocument),
+      now: DateTime.now(),
       totalTickets: totalTickets.count ?? 0,
       openTickets: openTickets.count ?? 0,
       successfulReferrals: successfulReferrals.count ?? 0,
@@ -373,20 +351,69 @@ class AdminOverview {
     required this.activePro,
     required this.monthlyPlans,
     required this.yearlyPlans,
+    required this.lifetimePlans,
     required this.manualGrants,
     required this.totalTickets,
     required this.openTickets,
     required this.successfulReferrals,
   });
 
+  factory AdminOverview.fromUsers(
+    Iterable<AdminUserRecord> users, {
+    required DateTime now,
+    required int totalTickets,
+    required int openTickets,
+    required int successfulReferrals,
+  }) {
+    var totalUsers = 0;
+    var activePro = 0;
+    var monthlyPlans = 0;
+    var yearlyPlans = 0;
+    var lifetimePlans = 0;
+    var manualGrants = 0;
+
+    for (final user in users) {
+      totalUsers++;
+      if (!user.isProActiveAt(now)) continue;
+      activePro++;
+      final plan = user.subscriptionPlan.toLowerCase();
+      if (user.isManualGrant) {
+        manualGrants++;
+      } else if (plan.contains('month')) {
+        monthlyPlans++;
+      } else if (plan.contains('year') || plan.contains('annual')) {
+        yearlyPlans++;
+      } else if (plan == 'lifetime') {
+        // Written only after a store purchase is verified.
+        lifetimePlans++;
+      }
+    }
+
+    return AdminOverview(
+      totalUsers: totalUsers,
+      activePro: activePro,
+      monthlyPlans: monthlyPlans,
+      yearlyPlans: yearlyPlans,
+      lifetimePlans: lifetimePlans,
+      manualGrants: manualGrants,
+      totalTickets: totalTickets,
+      openTickets: openTickets,
+      successfulReferrals: successfulReferrals,
+    );
+  }
+
   final int totalUsers;
   final int activePro;
   final int monthlyPlans;
   final int yearlyPlans;
+  final int lifetimePlans;
   final int manualGrants;
   final int totalTickets;
   final int openTickets;
   final int successfulReferrals;
+
+  /// Share of registered users with active PRO, from 0 to 1.
+  double get proConversion => totalUsers == 0 ? 0 : activePro / totalUsers;
 }
 
 enum AdminUserSort { lastActive, newest, alphabetical, activity }

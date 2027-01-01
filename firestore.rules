@@ -320,7 +320,9 @@ service cloud.firestore {
     }
 
     match /app_config/{configId} {
-      allow read: if configId == 'android_update'
+      // ios_update is the optional iOS override of android_update; clients read
+      // it first on iOS, so a denied read breaks the update check there.
+      allow read: if configId in ['android_update', 'ios_update']
         || (configId == 'promo' && signedIn());
       // Global PRO promotion: only unlocks PRO features in its time window;
       // it never changes user documents or store entitlements.

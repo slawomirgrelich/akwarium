@@ -6011,6 +6011,18 @@ abstract class AppLocalizations {
   /// **'Plany roczne'**
   String get adminYearlyPlans;
 
+  /// No description provided for @adminLifetimePlans.
+  ///
+  /// In pl, this message translates to:
+  /// **'Plany na stałe'**
+  String get adminLifetimePlans;
+
+  /// No description provided for @adminProConversion.
+  ///
+  /// In pl, this message translates to:
+  /// **'Konwersja PRO'**
+  String get adminProConversion;
+
   /// No description provided for @adminManualGrants.
   ///
   /// In pl, this message translates to:

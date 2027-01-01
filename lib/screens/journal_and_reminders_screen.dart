@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 import 'package:table_calendar/table_calendar.dart';
 
@@ -1969,51 +1970,20 @@ class _CalendarTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Card(
-          child: SizedBox(
-            height: 360,
-            child: Builder(
-              builder: (context) {
-                try {
-                  return TableCalendar<Object>(
-                    locale: Localizations.localeOf(context).languageCode,
-                    firstDay: DateTime.utc(2020),
-                    lastDay: DateTime.utc(2035),
-                    focusedDay: focusedDay,
-                    selectedDayPredicate: (day) => isSameDay(day, selectedDay),
-                    onDaySelected: onDaySelected,
-                    eventLoader: (day) => [
-                      ..._calendarRemindersOnDay(
-                        reminders,
-                        dashboardReminders,
-                        day,
-                      ),
-                      ..._calendarMaintenanceOnDay(maintenanceTasks, day),
-                      ...entries.where(
-                        (entry) => isSameDay(entry.timestamp, day),
-                      ),
-                      ...dosesOn(day),
-                    ],
-                    calendarStyle: const CalendarStyle(
-                      markerDecoration: BoxDecoration(
-                        color: Colors.teal,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    headerStyle: const HeaderStyle(formatButtonVisible: false),
-                  );
-                } catch (error) {
-                  return _CalendarFallback(error: error);
-                }
-              },
-            ),
-          ),
+        JournalCalendarCard(
+          focusedDay: focusedDay,
+          selectedDay: selectedDay,
+          onDaySelected: onDaySelected,
+          eventLoader: (day) => [
+            ..._calendarRemindersOnDay(reminders, dashboardReminders, day),
+            ..._calendarMaintenanceOnDay(maintenanceTasks, day),
+            ...entries.where((entry) => isSameDay(entry.timestamp, day)),
+            ...dosesOn(day),
+          ],
         ),
         const SizedBox(height: 16),
         Text(
-          isSameDay(selectedDay, DateTime.now())
-              ? l10n.forToday
-              : l10n.selectedDay,
+          journalDayHeading(l10n, selectedDay),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -2067,6 +2037,69 @@ class _CalendarTab extends StatelessWidget {
     );
   }
 }
+
+/// Month calendar of the journal. It has no fixed height, so the card always
+/// contains every week row of the shown month (up to six).
+class JournalCalendarCard extends StatelessWidget {
+  const JournalCalendarCard({
+    required this.focusedDay,
+    required this.selectedDay,
+    required this.onDaySelected,
+    this.eventLoader,
+    super.key,
+  });
+
+  final DateTime focusedDay;
+  final DateTime selectedDay;
+  final void Function(DateTime, DateTime) onDaySelected;
+  final List<Object> Function(DateTime day)? eventLoader;
+
+  @override
+  Widget build(BuildContext context) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Builder(
+          builder: (context) {
+            try {
+              return TableCalendar<Object>(
+                locale: languageCode,
+                firstDay: DateTime.utc(2020),
+                lastDay: DateTime.utc(2035),
+                focusedDay: focusedDay,
+                startingDayOfWeek: languageCode == 'pl'
+                    ? StartingDayOfWeek.monday
+                    : StartingDayOfWeek.sunday,
+                selectedDayPredicate: (day) => isSameDay(day, selectedDay),
+                onDaySelected: onDaySelected,
+                eventLoader: eventLoader,
+                calendarStyle: const CalendarStyle(
+                  markerDecoration: BoxDecoration(
+                    color: Colors.teal,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                headerStyle: const HeaderStyle(formatButtonVisible: false),
+              );
+            } catch (error) {
+              return _CalendarFallback(error: error);
+            }
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Heading of the day list under the calendar: "today" or the selected date.
+String journalDayHeading(
+  AppLocalizations l10n,
+  DateTime day, {
+  DateTime? now,
+}) => isSameDay(day, now ?? DateTime.now())
+    ? l10n.forToday
+    : DateFormat.yMMMMd(l10n.localeName).format(day);
 
 class _CalendarReminderItem {
   const _CalendarReminderItem.fromJournalReminder(this.journalReminder)

@@ -989,6 +989,11 @@ class _AdminOverviewTabState extends State<_AdminOverviewTab> {
                       value: '${data.yearlyPlans}',
                     ),
                     _AdminStatTile(
+                      icon: Icons.all_inclusive,
+                      title: l10n.adminLifetimePlans,
+                      value: '${data.lifetimePlans}',
+                    ),
+                    _AdminStatTile(
                       icon: Icons.admin_panel_settings_outlined,
                       title: l10n.adminManualGrants,
                       value: '${data.manualGrants}',
@@ -1007,6 +1012,14 @@ class _AdminOverviewTabState extends State<_AdminOverviewTab> {
                       icon: Icons.card_giftcard_outlined,
                       title: l10n.adminSuccessfulReferrals,
                       value: '${data.successfulReferrals}',
+                    ),
+                    _AdminStatTile(
+                      icon: Icons.percent,
+                      title: l10n.adminProConversion,
+                      value: NumberFormat.decimalPercentPattern(
+                        locale: l10n.localeName,
+                        decimalDigits: 1,
+                      ).format(data.proConversion),
                     ),
                   ],
                 ),

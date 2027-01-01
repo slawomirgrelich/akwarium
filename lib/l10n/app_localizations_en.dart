@@ -3389,6 +3389,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminYearlyPlans => 'Yearly plans';
 
   @override
+  String get adminLifetimePlans => 'Lifetime plans';
+
+  @override
+  String get adminProConversion => 'PRO conversion';
+
+  @override
   String get adminManualGrants => 'Manual grants';
 
   @override

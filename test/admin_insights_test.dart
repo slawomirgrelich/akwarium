@@ -200,6 +200,33 @@ void main() {
     });
   });
 
+  test('overview counts store lifetime plans and PRO conversion', () {
+    AdminUserRecord user(String plan, {bool isPro = true, bool? granted}) =>
+        AdminUserRecord.fromMap(plan, {
+          'isPro': isPro,
+          'subscriptionPlan': plan,
+          'adminGrantedPro': ?granted,
+        });
+
+    final overview = AdminOverview.fromUsers(
+      [
+        user('lifetime'),
+        user('lifetime', isPro: false),
+        user('lifetime', granted: true),
+        user('manual'),
+        for (var i = 0; i < 4; i++) user('', isPro: false),
+      ],
+      now: now,
+      totalTickets: 0,
+      openTickets: 0,
+      successfulReferrals: 0,
+    );
+
+    expect(overview.lifetimePlans, 1);
+    expect(overview.manualGrants, 2);
+    expect(overview.proConversion, 3 / 8);
+  });
+
   group('activity tracking update', () {
     test('new document starts with one active day and metadata', () {
       final update = buildUserActivityUpdate(

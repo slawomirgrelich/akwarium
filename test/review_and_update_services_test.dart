@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_update/in_app_update.dart';
@@ -271,6 +272,92 @@ void main() {
       expect(opened, Uri.parse(AppUpdateService.appStoreSearchUrl));
     },
   );
+
+  group('AppUpdateService config documents', () {
+    const android = {'latestVersionCode': 48};
+
+    test('iOS uses android_update when rules deny ios_update', () async {
+      final config = await AppUpdateService.loadConfigFromDocuments(
+        forIos: true,
+        readDocument: (id) async => id == 'ios_update'
+            ? throw FirebaseException(
+                plugin: 'cloud_firestore',
+                code: 'permission-denied',
+              )
+            : android,
+      );
+
+      expect(config?.latestVersionCode, 48);
+      expect(config?.storeUrl, isNull);
+    });
+
+    test('other read errors are not hidden by the fallback', () {
+      expect(
+        AppUpdateService.loadConfigFromDocuments(
+          forIos: true,
+          readDocument: (id) async => id == 'ios_update'
+              ? throw FirebaseException(
+                  plugin: 'cloud_firestore',
+                  code: 'unavailable',
+                )
+              : android,
+        ),
+        throwsA(isA<FirebaseException>()),
+      );
+    });
+
+    test('iOS skips an ios_update without a build number', () async {
+      final config = await AppUpdateService.loadConfigFromDocuments(
+        forIos: true,
+        readDocument: (id) async =>
+            id == 'ios_update' ? {'changelog': 'x'} : android,
+      );
+
+      expect(config?.latestVersionCode, 48);
+    });
+  });
+
+  testWidgets('iOS without any published config is up to date', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final service = AppUpdateService(
+      preferences: preferences,
+      isSupported: () => true,
+      isIos: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.9', buildNumber: 48),
+      loadRemoteConfig: () async => null,
+    );
+    AppUpdateCheckResult? result;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pl'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () async {
+                result = await service.checkAndPrompt(
+                  context,
+                  forceCheck: true,
+                  showFeedback: true,
+                );
+              },
+              child: const Text('Sprawdź'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpAndSettle();
+
+    expect(result?.state, AppUpdateCheckState.upToDate);
+    expect(find.text('Masz najnowszą wersję aplikacji'), findsOneWidget);
+  });
 
   group('AppUpdateService version selection', () {
     const installed = InstalledAppVersion(

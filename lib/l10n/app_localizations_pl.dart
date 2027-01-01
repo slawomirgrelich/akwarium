@@ -3407,6 +3407,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get adminYearlyPlans => 'Plany roczne';
 
   @override
+  String get adminLifetimePlans => 'Plany na stałe';
+
+  @override
+  String get adminProConversion => 'Konwersja PRO';
+
+  @override
   String get adminManualGrants => 'Ręczne nadania';
 
   @override

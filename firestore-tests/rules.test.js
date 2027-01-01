@@ -224,6 +224,17 @@ describe('owner: forbidden writes to users/{uid}', () => {
   });
 });
 
+describe('app_config', () => {
+  test('update documents are public, other configs are not', async () => {
+    const db = env.unauthenticatedContext().firestore();
+    // Reading a missing document must succeed too (ios_update is optional).
+    await assertSucceeds(getDoc(doc(db, 'app_config', 'android_update')));
+    await assertSucceeds(getDoc(doc(db, 'app_config', 'ios_update')));
+    await assertFails(getDoc(doc(db, 'app_config', 'promo')));
+    await assertFails(setDoc(doc(db, 'app_config', 'ios_update'), { a: 1 }));
+  });
+});
+
 describe('admin panel', () => {
   test('grants and revokes PRO', async () => {
     const ref = userDoc('owner', 'admin');

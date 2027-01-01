@@ -1076,6 +1076,8 @@
   ,"adminActivePro": "Active PRO"
   ,"adminMonthlyPlans": "Monthly plans"
   ,"adminYearlyPlans": "Yearly plans"
+  ,"adminLifetimePlans": "Lifetime plans"
+  ,"adminProConversion": "PRO conversion"
   ,"adminManualGrants": "Manual grants"
   ,"adminTotalTickets": "All tickets"
   ,"adminOpenTickets": "Open tickets"
