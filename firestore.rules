@@ -25,7 +25,7 @@ service cloud.firestore {
         'proExpiryDate', 'proExpirationDate', 'purchasedAt',
         'lastVerifiedAt', 'basePlanId', 'purchaseToken', 'orderId',
         'playProductId', 'purchaseVerifiedAt', 'adminGrantedPro',
-        'adminGrantedBy', 'adminGrantedAt'
+        'adminGrantedBy', 'adminGrantedAt', 'appStoreOriginalTransactionId'
       ];
     }
 
@@ -166,7 +166,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /users/{userId}/{document=**} {
+    // Subcollections only. `users/{userId}/{document=**}` would also match the
+    // user document itself and bypass the field restrictions above.
+    match /users/{userId}/{subcollection}/{document=**} {
       allow read, write: if ownsUser(userId);
     }
 

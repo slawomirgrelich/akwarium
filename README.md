@@ -296,6 +296,11 @@ Zmienne: `PLAY_RTDN_TOPIC` (opcjonalna, w `functions/.env`, domyślnie
   aktywnych dni, wersja, platforma i liczba zbiorników.
 - **Wdrożenie reguł:** po zmianach uruchom
   `firebase deploy --only firestore:rules`.
+- **Testy reguł:** `npm --prefix firestore-tests install`, potem
+  `npm --prefix firestore-tests run test:emulator` (`firebase-tools` 16 wymaga
+  JDK 25+). Podkolekcje `users/{uid}` dopasowuj jako
+  `/users/{userId}/{subcollection}/{document=**}` – sam `{document=**}` objąłby
+  też dokument użytkownika.
 
 A new Flutter project.
 
