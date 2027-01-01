@@ -2172,4 +2172,16 @@
   ,"widgetFertConfirm": "Potwierdź"
   ,"widgetFertOpen": "Otwórz"
   ,"widgetFertStale": "Otwórz aplikację, aby odświeżyć dane"
+  ,"shareAsImageAction": "Udostępnij jako grafikę"
+  ,"shareCardTankKicker": "Mój zbiornik"
+  ,"shareCardDiagnosisKicker": "Diagnoza AI"
+  ,"shareCardParametersTitle": "Ostatnie parametry wody"
+  ,"shareCardMeasuredAt": "Pomiar: {date}"
+  ,"@shareCardMeasuredAt": {"placeholders": {"date": {"type": "String"}}}
+  ,"shareCardNoParameters": "Brak pomiarów wody"
+  ,"shareCardStatusLabel": "Status"
+  ,"shareCardStatusOk": "OK"
+  ,"shareCardStatusAttention": "Uwaga"
+  ,"shareCardRecommendationsTitle": "Kluczowe zalecenia"
+  ,"shareCardAiDisclaimer": "Analiza AI ma charakter pomocniczy"
 }

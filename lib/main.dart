@@ -34,6 +34,7 @@ import 'utils/localized_labels.dart';
 import 'utils/firebase_runtime.dart';
 import 'utils/aquarium_model_conversion.dart';
 import 'utils/scan_image.dart';
+import 'utils/water_chart_format.dart';
 import 'screens/aquarium_details_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/calculators_screen.dart';
@@ -1323,14 +1324,8 @@ class _DashboardConditionCard extends StatelessWidget {
 
 /// `25 °C` / `24.5 °C`: value first, no trailing `.0`, decimals kept.
 @visibleForTesting
-String formatDashboardTemperature(double value) {
-  var text = value.toStringAsFixed(2);
-  if (text.contains('.')) {
-    text = text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-  }
-  if (text == '-0') text = '0';
-  return '$text °C';
-}
+String formatDashboardTemperature(double value) =>
+    '${formatWaterNumber(value)} °C';
 
 @visibleForTesting
 class DashboardParameterStrip extends StatelessWidget {

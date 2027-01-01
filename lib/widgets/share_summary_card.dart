@@ -321,9 +321,20 @@ Future<void> showShareSummaryPreview(
 }
 
 class ShareSummaryPreviewScreen extends StatefulWidget {
-  const ShareSummaryPreviewScreen({required this.data, this.handler, super.key});
+  const ShareSummaryPreviewScreen({
+    required this.data,
+    this.card,
+    this.pixelRatio = 2,
+    this.handler,
+    super.key,
+  });
 
   final ShareSummaryData data;
+
+  /// Rendered instead of the default [ShareSummaryCard]; [data] then only
+  /// provides the accompanying text and file name.
+  final Widget? card;
+  final double pixelRatio;
   final ShareSummaryHandler? handler;
 
   @override
@@ -341,7 +352,15 @@ class _ShareSummaryPreviewScreenState extends State<ShareSummaryPreviewScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sharing = true);
     try {
-      final handler = widget.handler ?? shareSummaryWithFallback;
+      final handler =
+          widget.handler ??
+          ({required boundaryKey, required data, required subject}) =>
+              shareSummaryWithFallback(
+                boundaryKey: boundaryKey,
+                data: data,
+                subject: subject,
+                pixelRatio: widget.pixelRatio,
+              );
       final outcome = await handler(
         boundaryKey: _boundaryKey,
         data: widget.data,
@@ -363,13 +382,16 @@ class _ShareSummaryPreviewScreenState extends State<ShareSummaryPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final actionLabel = widget.card == null
+        ? l10n.shareSummaryAction
+        : l10n.shareAsImageAction;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.shareSummaryPreviewTitle),
         actions: [
           IconButton(
             key: const Key('shareSummaryShare'),
-            tooltip: l10n.shareSummaryAction,
+            tooltip: actionLabel,
             onPressed: _sharing ? null : _share,
             icon: _sharing
                 ? const SizedBox(
@@ -390,10 +412,12 @@ class _ShareSummaryPreviewScreenState extends State<ShareSummaryPreviewScreen> {
               fit: BoxFit.scaleDown,
               child: RepaintBoundary(
                 key: _boundaryKey,
-                child: ShareSummaryCard(
-                  key: const Key('shareSummaryCard'),
-                  data: widget.data,
-                ),
+                child:
+                    widget.card ??
+                    ShareSummaryCard(
+                      key: const Key('shareSummaryCard'),
+                      data: widget.data,
+                    ),
               ),
             ),
           ),
@@ -405,7 +429,7 @@ class _ShareSummaryPreviewScreenState extends State<ShareSummaryPreviewScreen> {
           key: const Key('shareSummaryShareButton'),
           onPressed: _sharing ? null : _share,
           icon: const Icon(Icons.ios_share),
-          label: Text(l10n.shareSummaryAction),
+          label: Text(actionLabel),
         ),
       ),
     );
@@ -418,11 +442,13 @@ Future<ShareSummaryOutcome> shareSummaryWithFallback({
   required GlobalKey boundaryKey,
   required ShareSummaryData data,
   required String subject,
+  double pixelRatio = 2,
 }) async {
   final text = data.toPlainText();
+  final origin = _shareOrigin(boundaryKey);
   Uint8List? bytes;
   try {
-    bytes = await captureShareSummaryPng(boundaryKey);
+    bytes = await captureShareSummaryPng(boundaryKey, pixelRatio: pixelRatio);
   } on Object catch (error) {
     debugPrint('Share card capture failed: ${error.runtimeType}');
   }
@@ -433,7 +459,12 @@ Future<ShareSummaryOutcome> shareSummaryWithFallback({
     );
     try {
       await SharePlus.instance.share(
-        ShareParams(subject: subject, text: text, files: [temporary.file]),
+        ShareParams(
+          subject: subject,
+          text: text,
+          files: [temporary.file],
+          sharePositionOrigin: origin,
+        ),
       );
       return ShareSummaryOutcome.image;
     } finally {
@@ -444,8 +475,23 @@ Future<ShareSummaryOutcome> shareSummaryWithFallback({
       }
     }
   }
-  await SharePlus.instance.share(ShareParams(subject: subject, text: text));
+  await SharePlus.instance.share(
+    ShareParams(subject: subject, text: text, sharePositionOrigin: origin),
+  );
   return ShareSummaryOutcome.textOnly;
+}
+
+/// iPad anchors the share sheet to this rect, which must lie on screen.
+Rect? _shareOrigin(GlobalKey key) {
+  final context = key.currentContext;
+  final box = context?.findRenderObject();
+  if (context == null || box is! RenderBox || !box.hasSize) return null;
+  final view = View.of(context);
+  final visible = Rect.fromPoints(
+    box.localToGlobal(Offset.zero),
+    box.localToGlobal(box.size.bottomRight(Offset.zero)),
+  ).intersect(Offset.zero & view.physicalSize / view.devicePixelRatio);
+  return visible.isEmpty ? null : visible;
 }
 
 Future<Uint8List> captureShareSummaryPng(

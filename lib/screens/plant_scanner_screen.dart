@@ -34,6 +34,7 @@ import '../water_test_screen.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/recommended_products_section.dart';
 import '../models/paywall_telemetry_models.dart';
+import '../widgets/share_card_widget.dart';
 import '../widgets/share_summary_card.dart';
 import 'tank_fertilizer_schedule_screen.dart';
 import 'tank_stocking_screen.dart';
@@ -206,6 +207,50 @@ ShareSummaryData buildPlantScanShareData(
     footer: formatPlantScanDate(scannedAt, localeName),
     imageBytes: imageBytes,
     fileStem: 'akwarysta-skan',
+  );
+}
+
+/// Social media card of a scan: recognized object or problem, status and the
+/// key recommendations.
+DiagnosisShareCardData buildPlantScanShareCardData(
+  AppLocalizations l10n,
+  PlantScanResult result, {
+  Uint8List? imageBytes,
+}) {
+  final primary = result.goal.wantsIdentification
+      ? result.identification?.primary
+      : null;
+  final diagnosis = result.goal.wantsDiagnosis ? result.diagnosis : null;
+  final species = primary?.displayName ?? '';
+  final issues = diagnosis?.issues.map((issue) => issue.name).take(3).join(', ');
+  final problem = issues ?? '';
+  final summary = diagnosis?.summary ?? '';
+  final latin = primary?.latinName ?? '';
+
+  final subject =
+      [species, problem, summary].where((text) => text.isNotEmpty).firstOrNull ??
+      l10n.plantScanShareTitle;
+  final detail = species.isNotEmpty
+      ? [
+          problem,
+          summary,
+          if (latin != species) latin,
+        ].where((text) => text.isNotEmpty).firstOrNull
+      : problem.isNotEmpty
+      ? summary
+      : null;
+
+  return DiagnosisShareCardData(
+    subject: subject,
+    detail: detail ?? '',
+    status: switch (diagnosis?.condition) {
+      PlantCondition.healthy => ShareCardStatus.ok,
+      PlantCondition.minor ||
+      PlantCondition.attention => ShareCardStatus.attention,
+      PlantCondition.unknown || null => null,
+    },
+    recommendations: diagnosis?.actions ?? const [],
+    imageBytes: imageBytes,
   );
 }
 
@@ -536,14 +581,18 @@ class _PlantScannerScreenState extends State<PlantScannerScreen> {
           onSchedule: () => _openSchedule(l10n),
           onWaterParameters: () => _push(const WaterTestScreen()),
           onStocking: () => _push(const TankStockingScreen()),
-          onShare: () => showShareSummaryPreview(
+          onShare: () => showShareCardPreview(
             context,
-            buildPlantScanShareData(
+            buildPlantScanShareCardData(
+              l10n,
+              _result!,
+              imageBytes: _imageBytes,
+            ),
+            summary: buildPlantScanShareData(
               l10n,
               _result!,
               scannedAt: DateTime.now(),
               localeName: l10n.localeName,
-              imageBytes: _imageBytes,
             ),
           ),
         ),
@@ -1998,7 +2047,7 @@ class _QuickActions extends StatelessWidget {
           key: const Key('plantScanShare'),
           onPressed: onShare,
           icon: const Icon(Icons.ios_share),
-          label: Text(l10n.shareSummaryAction),
+          label: Text(l10n.shareAsImageAction),
         ),
       ],
     );

@@ -6739,4 +6739,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetFertStale => 'Open the app to refresh';
+
+  @override
+  String get shareAsImageAction => 'Share as image';
+
+  @override
+  String get shareCardTankKicker => 'My tank';
+
+  @override
+  String get shareCardDiagnosisKicker => 'AI diagnosis';
+
+  @override
+  String get shareCardParametersTitle => 'Latest water parameters';
+
+  @override
+  String shareCardMeasuredAt(String date) {
+    return 'Measured: $date';
+  }
+
+  @override
+  String get shareCardNoParameters => 'No water measurements yet';
+
+  @override
+  String get shareCardStatusLabel => 'Status';
+
+  @override
+  String get shareCardStatusOk => 'OK';
+
+  @override
+  String get shareCardStatusAttention => 'Attention';
+
+  @override
+  String get shareCardRecommendationsTitle => 'Key recommendations';
+
+  @override
+  String get shareCardAiDisclaimer => 'AI analysis is for guidance only';
 }

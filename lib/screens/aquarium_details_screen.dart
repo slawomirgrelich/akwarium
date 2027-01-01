@@ -20,6 +20,7 @@ import '../widgets/ai_diagnostic_cases_section.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../models/paywall_telemetry_models.dart';
 import '../widgets/report_range_selector.dart';
+import '../widgets/share_card_widget.dart';
 import 'water_parameters_chart_screen.dart';
 import 'water_change_simulator_screen.dart';
 import 'tank_fertilizer_schedule_screen.dart';
@@ -447,6 +448,23 @@ class _DetailsContent extends StatelessWidget {
             ),
             icon: const Icon(Icons.picture_as_pdf_outlined),
             label: Text(l10n.reportPdfMaintenanceAction),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const ValueKey('share-tank-card'),
+            onPressed: () => showShareCardPreview(
+              context,
+              TankShareCardData.fromMeasurements(
+                tankName: aquarium.name,
+                volumeLiters: aquarium.capacityLiters,
+                measurements: parameters,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+            icon: const Icon(Icons.ios_share),
+            label: Text(l10n.shareAsImageAction),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

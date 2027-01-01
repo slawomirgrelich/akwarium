@@ -8,6 +8,7 @@ import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/partner_offers_service.dart';
 import 'package:akwarium/services/pro_access_service.dart';
 import 'package:akwarium/services/water_advisor_service.dart';
+import 'package:akwarium/widgets/share_card_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -199,6 +200,19 @@ void main() {
       expect(entry.title, 'AI Doradca: Wysokie azotany');
       expect(entry.notes, contains('• NO3: 40'));
       expect(entry.notes, contains('1. Podmień wodę'));
+
+      // Sharing stays available to Free users after the quota is used.
+      final share = find.byKey(const Key('waterAdvisorShare'));
+      await tester.scrollUntilVisible(share, 200);
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      final card = tester.widget<ShareCardWidget>(find.byType(ShareCardWidget));
+      final data = card.data as DiagnosisShareCardData;
+      expect(data.subject, 'Wysokie azotany');
+      expect(data.status, ShareCardStatus.attention);
+      expect(data.tankName, _aquarium.name);
+      expect(find.text('Uwaga'), findsOneWidget);
+      expect(find.text('Akwarysta PRO'), findsOneWidget);
     });
 
     testWidgets('shows a friendly message when the free limit is used', (

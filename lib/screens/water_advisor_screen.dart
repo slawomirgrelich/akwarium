@@ -18,6 +18,7 @@ import '../services/water_advisor_service.dart';
 import '../utils/app_snackbar.dart';
 import '../widgets/pro_paywall_dialog.dart';
 import '../widgets/recommended_products_section.dart';
+import '../widgets/share_card_widget.dart';
 import 'plant_scanner_screen.dart'
     show formatPlantScanDate, localizedAiScannerFailure;
 
@@ -51,6 +52,24 @@ String localizedWaterAdvisorFailure(
     localeName: localeName,
   );
 }
+
+DiagnosisShareCardData buildWaterAdvisorShareCardData(
+  AppLocalizations l10n,
+  WaterAdvisorResult result, {
+  required String tankName,
+}) => DiagnosisShareCardData(
+  subject:
+      [result.headline, result.summary]
+          .where((text) => text.isNotEmpty)
+          .firstOrNull ??
+      l10n.waterAdvisorTitle,
+  detail: result.headline.isEmpty ? '' : result.summary,
+  status: result.status == WaterAdvisorStatus.optimal
+      ? ShareCardStatus.ok
+      : ShareCardStatus.attention,
+  recommendations: result.actions,
+  tankName: tankName,
+);
 
 enum _AdvisorState { idle, loading, success, error }
 
@@ -269,6 +288,20 @@ class _WaterAdvisorScreenState extends State<WaterAdvisorScreen> {
               WaterAdvisorResultView(
                 result: result,
                 offersService: widget.offersService,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('waterAdvisorShare'),
+                onPressed: () => showShareCardPreview(
+                  context,
+                  buildWaterAdvisorShareCardData(
+                    l10n,
+                    result,
+                    tankName: widget.aquarium.name,
+                  ),
+                ),
+                icon: const Icon(Icons.ios_share),
+                label: Text(l10n.shareAsImageAction),
               ),
             ],
           ],

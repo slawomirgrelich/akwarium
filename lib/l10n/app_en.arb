@@ -2166,4 +2166,16 @@
   ,"widgetFertConfirm": "Confirm"
   ,"widgetFertOpen": "Open"
   ,"widgetFertStale": "Open the app to refresh"
+  ,"shareAsImageAction": "Share as image"
+  ,"shareCardTankKicker": "My tank"
+  ,"shareCardDiagnosisKicker": "AI diagnosis"
+  ,"shareCardParametersTitle": "Latest water parameters"
+  ,"shareCardMeasuredAt": "Measured: {date}"
+  ,"@shareCardMeasuredAt": {"placeholders": {"date": {"type": "String"}}}
+  ,"shareCardNoParameters": "No water measurements yet"
+  ,"shareCardStatusLabel": "Status"
+  ,"shareCardStatusOk": "OK"
+  ,"shareCardStatusAttention": "Attention"
+  ,"shareCardRecommendationsTitle": "Key recommendations"
+  ,"shareCardAiDisclaimer": "AI analysis is for guidance only"
 }

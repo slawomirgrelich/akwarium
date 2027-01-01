@@ -6775,4 +6775,39 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get widgetFertStale => 'Otwórz aplikację, aby odświeżyć dane';
+
+  @override
+  String get shareAsImageAction => 'Udostępnij jako grafikę';
+
+  @override
+  String get shareCardTankKicker => 'Mój zbiornik';
+
+  @override
+  String get shareCardDiagnosisKicker => 'Diagnoza AI';
+
+  @override
+  String get shareCardParametersTitle => 'Ostatnie parametry wody';
+
+  @override
+  String shareCardMeasuredAt(String date) {
+    return 'Pomiar: $date';
+  }
+
+  @override
+  String get shareCardNoParameters => 'Brak pomiarów wody';
+
+  @override
+  String get shareCardStatusLabel => 'Status';
+
+  @override
+  String get shareCardStatusOk => 'OK';
+
+  @override
+  String get shareCardStatusAttention => 'Uwaga';
+
+  @override
+  String get shareCardRecommendationsTitle => 'Kluczowe zalecenia';
+
+  @override
+  String get shareCardAiDisclaimer => 'Analiza AI ma charakter pomocniczy';
 }

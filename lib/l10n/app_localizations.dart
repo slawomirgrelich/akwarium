@@ -11862,6 +11862,72 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Otwórz aplikację, aby odświeżyć dane'**
   String get widgetFertStale;
+
+  /// No description provided for @shareAsImageAction.
+  ///
+  /// In pl, this message translates to:
+  /// **'Udostępnij jako grafikę'**
+  String get shareAsImageAction;
+
+  /// No description provided for @shareCardTankKicker.
+  ///
+  /// In pl, this message translates to:
+  /// **'Mój zbiornik'**
+  String get shareCardTankKicker;
+
+  /// No description provided for @shareCardDiagnosisKicker.
+  ///
+  /// In pl, this message translates to:
+  /// **'Diagnoza AI'**
+  String get shareCardDiagnosisKicker;
+
+  /// No description provided for @shareCardParametersTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Ostatnie parametry wody'**
+  String get shareCardParametersTitle;
+
+  /// No description provided for @shareCardMeasuredAt.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pomiar: {date}'**
+  String shareCardMeasuredAt(String date);
+
+  /// No description provided for @shareCardNoParameters.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak pomiarów wody'**
+  String get shareCardNoParameters;
+
+  /// No description provided for @shareCardStatusLabel.
+  ///
+  /// In pl, this message translates to:
+  /// **'Status'**
+  String get shareCardStatusLabel;
+
+  /// No description provided for @shareCardStatusOk.
+  ///
+  /// In pl, this message translates to:
+  /// **'OK'**
+  String get shareCardStatusOk;
+
+  /// No description provided for @shareCardStatusAttention.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uwaga'**
+  String get shareCardStatusAttention;
+
+  /// No description provided for @shareCardRecommendationsTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kluczowe zalecenia'**
+  String get shareCardRecommendationsTitle;
+
+  /// No description provided for @shareCardAiDisclaimer.
+  ///
+  /// In pl, this message translates to:
+  /// **'Analiza AI ma charakter pomocniczy'**
+  String get shareCardAiDisclaimer;
 }
 
 class _AppLocalizationsDelegate
