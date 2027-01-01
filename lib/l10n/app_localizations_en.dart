@@ -1515,7 +1515,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proNotificationsRequired =>
-      'Push notifications and recurring schedules require an active PRO plan.';
+      'Recurring schedules and care reminders marked PRO require an active PRO plan. News and promotion notifications are also available on the Free plan.';
 
   @override
   String get setProfileName => 'Set profile name';

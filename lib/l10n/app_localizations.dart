@@ -2781,7 +2781,7 @@ abstract class AppLocalizations {
   /// No description provided for @proNotificationsRequired.
   ///
   /// In pl, this message translates to:
-  /// **'Powiadomienia push i cykliczne harmonogramy wymagają aktywnego planu PRO.'**
+  /// **'Cykliczne harmonogramy i przypomnienia o opiece oznaczone PRO wymagają aktywnego planu PRO. Powiadomienia o nowościach i promocjach są dostępne także w planie Free.'**
   String get proNotificationsRequired;
 
   /// No description provided for @setProfileName.

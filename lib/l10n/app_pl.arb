@@ -474,7 +474,7 @@
   ,"weeklySummarySubtitle": "Najważniejsze zmiany w akwarium"
   ,"proNotificationsNote": "Powiadomienia PRO są aktywne dla tego urządzenia."
   ,"atlasSearchPlaceholder": "np. neon, anubias, zielenice"
-  ,"proNotificationsRequired": "Powiadomienia push i cykliczne harmonogramy wymagają aktywnego planu PRO."
+  ,"proNotificationsRequired": "Cykliczne harmonogramy i przypomnienia o opiece oznaczone PRO wymagają aktywnego planu PRO. Powiadomienia o nowościach i promocjach są dostępne także w planie Free."
   ,"setProfileName": "Ustaw imię profilu"
   ,"geminiApiKeyLabel": "Klucz API Gemini"
   ,"aiScannerConfig": "Konfiguracja skanera zdjęć AI"

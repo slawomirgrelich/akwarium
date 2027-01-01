@@ -1521,7 +1521,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get proNotificationsRequired =>
-      'Powiadomienia push i cykliczne harmonogramy wymagają aktywnego planu PRO.';
+      'Cykliczne harmonogramy i przypomnienia o opiece oznaczone PRO wymagają aktywnego planu PRO. Powiadomienia o nowościach i promocjach są dostępne także w planie Free.';
 
   @override
   String get setProfileName => 'Ustaw imię profilu';
