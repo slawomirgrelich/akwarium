@@ -11,6 +11,67 @@ import 'package:akwarium/utils/recurrence_interval.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  void expectPassport(List<int> bytes, int pages) {
+    final pdf = String.fromCharCodes(bytes);
+    expect(RegExp(r'/Type\s*/Page\b').allMatches(pdf), hasLength(pages));
+    expect(
+      'https://slawomirgrelich.github.io/akwarium1/'.allMatches(pdf),
+      hasLength(pages),
+    );
+  }
+
+  test('empty and busy passports keep one download link per page', () async {
+    final now = DateTime(2026, 12, 31);
+    final aquarium = AquariumModel(
+      id: 'tank',
+      userId: 'user',
+      name: 'Łąka · ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ',
+      capacityLiters: 230,
+      setupDate: now,
+      type: 'freshwater',
+      createdAt: now,
+    );
+    final service = PdfReportService();
+    expectPassport(
+      await service.generateAquariumReportPdf(
+        aquarium: aquarium,
+        parametersHistory: const [],
+        journalEntries: const [],
+      ),
+      2,
+    );
+    expectPassport(
+      await service.generateAquariumReportPdf(
+        aquarium: aquarium,
+        generatedAt: now,
+        parametersHistory: List.generate(
+          3,
+          (i) => WaterParametersModel(
+            id: '$i',
+            aquariumId: aquarium.id,
+            timestamp: now.subtract(Duration(days: i)),
+            ph: 7,
+            temp: 25,
+            no3: 10 + i.toDouble(),
+            notes: '',
+          ),
+        ),
+        journalEntries: List.generate(
+          40,
+          (i) => JournalEntryModel(
+            id: '$i',
+            aquariumId: aquarium.id,
+            timestamp: now.subtract(Duration(hours: i)),
+            entryType: JournalEntryType.waterTreatment,
+            title: 'Uzdatnianie',
+            notes: 'Dłuższy opis\n' * 100,
+          ),
+        ),
+      ),
+      3,
+    );
+  });
+
   test(
     'generates an A4 aquarium report with measurements and journal',
     () async {
@@ -96,6 +157,7 @@ void main() {
 
       expect(bytes, isNotEmpty);
       expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+      expectPassport(bytes, 3);
     },
   );
   test(
@@ -173,6 +235,7 @@ void main() {
         (statistic) => statistic.label == 'NO3',
       );
       expect(no3.latest, 10);
+      expect(no3.samples.map((sample) => sample.$2), [20, 10]);
       expect(no3.average, 15);
       expect(no3.minimum, 10);
       expect(no3.maximum, 20);

@@ -7,9 +7,15 @@ import '../l10n/app_localizations_pl.dart';
 import '../models/aquarium_firestore_model.dart';
 import '../utils/recurrence_format.dart';
 import '../utils/recurrence_interval.dart';
+import '../utils/water_chart_format.dart';
 import 'aquarium_journal_service.dart';
 
 class PdfReportService {
+  static final _navy = PdfColor.fromHex('#040b12');
+  static final _cyan = PdfColor.fromHex('#06b6d4');
+  static const _url = 'https://slawomirgrelich.github.io/akwarium1/';
+  static const _tiles = ['pH', 'NO3', 'NO2', 'PO4', 'KH', 'GH', 'Fe', 'Temp.'];
+
   Future<Uint8List> generateAquariumReportPdf({
     required AquariumModel aquarium,
     required List<WaterParametersModel> parametersHistory,
@@ -30,66 +36,104 @@ class PdfReportService {
     final fontData = await rootBundle.load('assets/fonts/Roboto-Regular.ttf');
     final font = pw.Font.ttf(fontData);
     final document = pw.Document(
+      title: '${labels.passport} · ${aquarium.name}',
       theme: pw.ThemeData.withFont(base: font, bold: font),
     );
 
-    document.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
-        header: (_) => _header(aquarium, data, labels),
-        footer: (context) => pw.Align(
-          alignment: pw.Alignment.centerRight,
-          child: pw.Text(
-            '${labels.brand} · ${labels.page} ${context.pageNumber}',
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+    final equipment = _equipmentSummary(aquarium, labels);
+    final stock = livestockEntries.where((entry) => entry.isNotEmpty).toList();
+    final stats = {for (final stat in data.parameterStats) stat.label: stat};
+    final trends = stats.values.where((s) => s.samples.length >= 2).take(3);
+    final pages = <List<pw.Widget>>[
+      [
+        _sectionTitle(labels.summary),
+        _summaryTable(aquarium, data, labels),
+        _sectionTitle(labels.waterSummary),
+        for (final offset in [0, 4])
+          pw.Row(
+            children: [
+              for (final key in _tiles.skip(offset).take(4))
+                pw.Expanded(child: _tile(key, stats[key])),
+            ],
+          ),
+        if (stats.isEmpty) _emptyText(labels.noMeasurements),
+        if (equipment != null || stock.isNotEmpty) ...[
+          _sectionTitle(labels.inventory),
+          ?equipment,
+          if (stock.isNotEmpty) ...[
+            _livestockSummary(stock.take(10).toList(), labels),
+            if (stock.length > 10)
+              _emptyText(labels.omitted(stock.length - 10)),
+          ],
+        ],
+      ],
+      [
+        _sectionTitle(labels.history),
+        _activitySummary(data, labels),
+        _sectionTitle(labels.journal),
+        if (data.journalEntries.isEmpty)
+          _emptyText(labels.noActivities)
+        else
+          _journalTable(data.journalEntries.take(12), labels),
+        if (trends.isNotEmpty) ...[
+          _sectionTitle(labels.trends),
+          for (final stat in trends) _trend(stat),
+        ],
+      ],
+      if (maintenanceTasks.isNotEmpty ||
+          trends.isNotEmpty ||
+          stats.keys.any((key) => !_tiles.contains(key)))
+        [
+          if (stats.isNotEmpty) ...[
+            _sectionTitle(labels.waterSummary),
+            _parameterSummaryTable(data, labels),
+          ],
+          if (maintenanceTasks.isNotEmpty) ...[
+            _sectionTitle(labels.maintenancePlan),
+            _maintenancePlan(
+              maintenanceTasks.take(12).toList(),
+              data.generatedAt,
+              labels,
+            ),
+            if (maintenanceTasks.length > 12)
+              _emptyText(labels.omitted(maintenanceTasks.length - 12)),
+          ],
+        ],
+    ];
+    for (final body in pages) {
+      document.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: [
+              _header(aquarium, data, labels),
+              ...body,
+              pw.Spacer(),
+              pw.Divider(color: _cyan),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  _emptyText(labels.footer),
+                  pw.UrlLink(
+                    destination: _url,
+                    child: pw.Text(
+                      _url,
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.cyan900,
+                      ),
+                    ),
+                  ),
+                  _emptyText('${context.pageNumber} / ${pages.length}'),
+                ],
+              ),
+            ],
           ),
         ),
-        build: (_) => [
-          pw.SizedBox(height: 18),
-          _sectionTitle(labels.summary),
-          pw.SizedBox(height: 8),
-          _summaryTable(aquarium, data, labels),
-          pw.SizedBox(height: 14),
-          _equipmentSummary(aquarium, labels),
-          pw.SizedBox(height: 14),
-          _sectionTitle(labels.livestockSummary),
-          pw.SizedBox(height: 8),
-          if (livestockEntries.isEmpty)
-            _emptyText(labels.noLivestock)
-          else
-            _livestockSummary(livestockEntries, labels),
-          pw.SizedBox(height: 22),
-          _sectionTitle(labels.maintenancePlan),
-          pw.SizedBox(height: 8),
-          if (maintenanceTasks.isEmpty)
-            _emptyText(labels.noMaintenanceTasks)
-          else
-            _maintenancePlan(maintenanceTasks, data.generatedAt, labels),
-          pw.SizedBox(height: 22),
-          _sectionTitle(labels.waterSummary),
-          pw.SizedBox(height: 8),
-          if (data.parameters.isEmpty)
-            _emptyText(labels.noMeasurements)
-          else
-            _parameterSummaryTable(data, labels),
-          pw.SizedBox(height: 14),
-          if (data.parameters.isEmpty)
-            pw.SizedBox()
-          else
-            _parametersTable(data.parameters, labels),
-          pw.SizedBox(height: 22),
-          _sectionTitle(labels.activitySummary),
-          pw.SizedBox(height: 8),
-          _activitySummary(data, labels),
-          pw.SizedBox(height: 12),
-          if (data.journalEntries.isEmpty)
-            _emptyText(labels.noActivities)
-          else
-            ...data.journalEntries.map((entry) => _journalEntry(entry, labels)),
-        ],
-      ),
-    );
+      );
+    }
 
     return document.save();
   }
@@ -100,41 +144,41 @@ class PdfReportService {
     PdfReportLabels labels,
   ) {
     return pw.Container(
-      padding: const pw.EdgeInsets.only(bottom: 12),
-      decoration: const pw.BoxDecoration(
-        border: pw.Border(bottom: pw.BorderSide(color: PdfColors.teal700)),
+      padding: const pw.EdgeInsets.all(16),
+      decoration: pw.BoxDecoration(
+        color: _navy,
+        border: pw.Border(bottom: pw.BorderSide(color: _cyan, width: 3)),
       ),
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.end,
         children: [
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            color: PdfColors.teal700,
-            child: pw.Text(
-              'AKWARYSTA PRO',
-              style: pw.TextStyle(
-                color: PdfColors.white,
-                fontSize: 13,
-                fontWeight: pw.FontWeight.bold,
-              ),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  '${labels.passport}   /   ${labels.brand.toUpperCase()}',
+                  style: pw.TextStyle(color: _cyan, fontSize: 11),
+                ),
+                pw.SizedBox(height: 6),
+                pw.Text(
+                  _brief(aquarium.name, 40),
+                  maxLines: 2,
+                  style: const pw.TextStyle(
+                    fontSize: 20,
+                    color: PdfColors.white,
+                  ),
+                ),
+              ],
             ),
           ),
           pw.SizedBox(width: 12),
-          pw.Expanded(
-            child: pw.Text(
-              aquarium.name,
-              style: pw.TextStyle(
-                fontSize: 20,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.grey900,
-              ),
-            ),
-          ),
           pw.Text(
+            '${_number(aquarium.capacityLiters)} l\n'
             '${_date(data.rangeStart)} – ${_date(data.rangeEnd)}\n'
             '${labels.generated}: ${_dateTime(data.generatedAt)}',
             textAlign: pw.TextAlign.right,
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+            style: const pw.TextStyle(fontSize: 10, color: PdfColors.white),
           ),
         ],
       ),
@@ -165,7 +209,7 @@ class PdfReportService {
         ),
         pw.TableRow(
           children: [
-            '${aquarium.capacityLiters.toStringAsFixed(1)} l',
+            '${_number(aquarium.capacityLiters)} l',
             '${estimatedWeight.toStringAsFixed(1)} kg',
             labels.localizedAquariumType(aquarium.type),
           ].map(_tableCell).toList(),
@@ -207,7 +251,7 @@ class PdfReportService {
     );
   }
 
-  pw.Widget _equipmentSummary(AquariumModel aquarium, PdfReportLabels labels) {
+  pw.Widget? _equipmentSummary(AquariumModel aquarium, PdfReportLabels labels) {
     final equipment = aquarium.equipment;
     final values = [
       if (equipment?.lightingModel?.trim().isNotEmpty == true)
@@ -218,9 +262,12 @@ class PdfReportService {
         '${labels.photoperiod}: ${_number(hours)} h',
       if (equipment?.co2System?.trim().isNotEmpty == true)
         'CO2: ${equipment!.co2System}',
+      if (equipment?.co2BubblesPerSecond case final rate?)
+        'CO2: ${_number(rate)} ${labels.polish ? "bąb./s" : "bubbles/s"}',
       if (equipment?.feedingNotes?.trim().isNotEmpty == true)
         '${labels.feeding}: ${equipment!.feedingNotes}',
     ];
+    if (values.isEmpty) return null;
     return pw.Container(
       padding: const pw.EdgeInsets.all(9),
       decoration: pw.BoxDecoration(
@@ -236,7 +283,8 @@ class PdfReportService {
           ),
           pw.SizedBox(height: 4),
           pw.Text(
-            values.isEmpty ? labels.noEquipment : values.join(' · '),
+            _brief(values.join(' · '), 200),
+            maxLines: 3,
             style: const pw.TextStyle(fontSize: 9),
           ),
         ],
@@ -287,9 +335,7 @@ class PdfReportService {
       generatedAt.month,
       generatedAt.day,
     );
-    final l10n = labels.polish
-        ? AppLocalizationsPl()
-        : AppLocalizationsEn();
+    final l10n = labels.polish ? AppLocalizationsPl() : AppLocalizationsEn();
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300),
       children: [
@@ -347,139 +393,168 @@ class PdfReportService {
         ],
       );
 
-  pw.Widget _parametersTable(
-    List<WaterParametersModel> parameters,
+  pw.Widget _journalTable(
+    Iterable<JournalEntryModel> entries,
     PdfReportLabels labels,
   ) {
-    final headers = [
-      labels.date,
-      'pH',
-      'KH',
-      'GH',
-      'NO3',
-      'NO2',
-      'PO4',
-      'CO2 (mg/L)',
-      'NH3/NH4 (mg/L)',
-      'TDS (ppm)',
-      'Cl (mg/L)',
-      'Fe',
-      'Temp.',
-    ];
-    final rows = <pw.TableRow>[
-      pw.TableRow(
-        decoration: const pw.BoxDecoration(color: PdfColors.grey100),
-        children: headers.map(_tableHeader).toList(),
-      ),
-      ...parameters
-          .take(30)
-          .map(
-            (item) => pw.TableRow(
-              children: [
-                _tableCell(_date(item.timestamp)),
-                _parameterCell(item.ph, 6.5, 7.5),
-                _parameterCell(item.kh, 3, 8),
-                _parameterCell(item.gh, 5, 12),
-                _parameterCell(item.no3, 10, 25),
-                _parameterCell(item.no2, 0, 0),
-                _parameterCell(item.po4, 0.5, 1.5),
-                _parameterCell(item.co2, 15, 30),
-                _parameterCell(item.nh3Nh4, 0, 0),
-                _parameterCell(item.tds),
-                _parameterCell(item.chlorine, 0, 0),
-                _parameterCell(item.fe, 0.1, 0.5),
-                _parameterCell(item.temp, 22, 28),
-              ],
-            ),
-          ),
-    ];
     return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.grey300),
-      defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-      children: rows,
+      columnWidths: const {
+        0: pw.FixedColumnWidth(70),
+        1: pw.FixedColumnWidth(160),
+        2: pw.FlexColumnWidth(),
+      },
+      children: [
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(color: PdfColors.cyan50),
+          children: [
+            labels.date,
+            labels.event,
+            labels.description,
+          ].map(_tableHeader).toList(),
+        ),
+        for (final (index, entry) in entries.indexed)
+          pw.TableRow(
+            decoration: pw.BoxDecoration(
+              color: index.isEven ? PdfColors.white : PdfColors.grey100,
+            ),
+            children: [
+              _tableCell(_date(entry.timestamp)),
+              _tableCell(_entryTypeLabel(entry.entryType, labels)),
+              _tableCell(
+                _brief(
+                  [
+                    entry.title,
+                    if (entry.percentageWaterChanged case final percent?)
+                      '${_number(percent)}%',
+                    for (final item in entry.effectivePreparations)
+                      item.dose == null
+                          ? item.name
+                          : '${item.name} ${_number(item.dose!)} ${item.unit}',
+                    entry.notes,
+                  ].where((part) => part.trim().isNotEmpty).join(' · '),
+                  55,
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 
-  pw.Widget _journalEntry(JournalEntryModel entry, PdfReportLabels labels) {
+  String _brief(String text, int limit) {
+    final line = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    return line.length <= limit
+        ? line
+        : '${String.fromCharCodes(line.runes.take(limit - 1))}…';
+  }
+
+  String _unit(String key) => switch (key) {
+    'pH' => '',
+    'Temp.' => ' °C',
+    'GH' => ' °dGH',
+    'KH' => ' °dKH',
+    'TDS' => ' ppm',
+    _ => ' mg/l',
+  };
+
+  pw.Widget _tile(String key, ReportParameterStatistic? stat) {
     return pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 8),
-      padding: const pw.EdgeInsets.all(9),
+      margin: const pw.EdgeInsets.all(3),
+      padding: const pw.EdgeInsets.all(10),
       decoration: pw.BoxDecoration(
-        color: PdfColors.grey100,
-        borderRadius: pw.BorderRadius.circular(4),
+        color: PdfColors.grey50,
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: pw.BorderRadius.circular(6),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Row(
-            children: [
-              pw.Expanded(
-                child: pw.Text(
-                  entry.title,
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                ),
-              ),
-              pw.Text(
-                _date(entry.timestamp),
-                style: const pw.TextStyle(fontSize: 9),
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 3),
           pw.Text(
-            [
-              _entryTypeLabel(entry.entryType, labels),
-              if (entry.notes.trim().isNotEmpty) entry.notes.trim(),
-            ].join(' · '),
+            key,
+            style: const pw.TextStyle(color: PdfColors.cyan900, fontSize: 11),
           ),
-          if (entry.percentageWaterChanged != null)
-            pw.Text(
-              '${labels.waterChanged}: '
-              '${entry.percentageWaterChanged!.toStringAsFixed(0)}%',
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-            ),
-          if (entry.effectivePreparations.isNotEmpty)
-            pw.Text(
-              entry.effectivePreparations
-                  .map(
-                    (item) => [
-                      item.name,
-                      if (item.dose != null)
-                        '${labels.dose}: ${_number(item.dose!)} ${item.unit}',
-                    ].join(' · '),
-                  )
-                  .join('\n'),
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-            ),
+          pw.SizedBox(height: 5),
+          pw.Text(
+            stat == null ? '—' : '${_number(stat.latest)}${_unit(key)}',
+            style: pw.TextStyle(fontSize: 16, color: _navy),
+          ),
+          pw.SizedBox(height: 5),
+          _emptyText(stat == null ? ' ' : _date(stat.samples.last.$1)),
         ],
       ),
     );
   }
 
-  pw.Widget _parameterCell(double? value, [double? min, double? max]) {
-    if (value == null) return _tableCell('—');
-    final inRange =
-        min == null || max == null || (value >= min && value <= max);
+  pw.Widget _trend(ReportParameterStatistic stat) {
+    final points = stat.samples;
+    final span = stat.maximum - stat.minimum;
+    final elapsed = points.last.$1.difference(points.first.$1).inMilliseconds;
+    final unit = _unit(stat.label);
     return pw.Container(
-      padding: const pw.EdgeInsets.all(5),
-      color: inRange ? PdfColors.white : PdfColors.red100,
-      child: pw.Text(
-        value.toStringAsFixed(value.abs() < 10 ? 2 : 1),
-        style: pw.TextStyle(
-          fontSize: 8,
-          color: inRange ? PdfColors.grey900 : PdfColors.red900,
-          fontWeight: inRange ? pw.FontWeight.normal : pw.FontWeight.bold,
-        ),
+      margin: const pw.EdgeInsets.symmetric(vertical: 5),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.SizedBox(
+            width: 105,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  '${stat.label}$unit',
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
+                _emptyText(
+                  '${_number(stat.minimum)} – ${_number(stat.maximum)}',
+                ),
+              ],
+            ),
+          ),
+          pw.CustomPaint(
+            size: const PdfPoint(300, 38),
+            painter: (canvas, size) {
+              canvas.setStrokeColor(_cyan);
+              canvas.setLineWidth(1.8);
+              for (final (index, point) in points.indexed) {
+                final fraction = elapsed == 0
+                    ? index / (points.length - 1)
+                    : point.$1.difference(points.first.$1).inMilliseconds /
+                          elapsed;
+                final x = fraction * size.x;
+                final y = span == 0
+                    ? size.y / 2
+                    : (point.$2 - stat.minimum) / span * size.y;
+                if (index == 0) {
+                  canvas.moveTo(x, y);
+                } else {
+                  canvas.lineTo(x, y);
+                }
+              }
+              canvas.strokePath();
+            },
+          ),
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              for (final (date, value) in [points.first, points.last])
+                _emptyText(
+                  '${_date(date).substring(0, 5)}   ·   ${_number(value)}',
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  pw.Widget _sectionTitle(String text) => pw.Text(
-    text,
-    style: pw.TextStyle(
-      fontSize: 14,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.teal800,
+  pw.Widget _sectionTitle(String text) => pw.Padding(
+    padding: const pw.EdgeInsets.only(top: 18, bottom: 8),
+    child: pw.Row(
+      children: [
+        pw.Container(width: 3, height: 16, color: _cyan),
+        pw.SizedBox(width: 7),
+        pw.Text(text, style: pw.TextStyle(fontSize: 15, color: _navy)),
+      ],
     ),
   );
 
@@ -492,13 +567,17 @@ class PdfReportService {
   );
 
   pw.Widget _tableCell(String text) => pw.Padding(
-    padding: const pw.EdgeInsets.all(5),
-    child: pw.Text(text, style: const pw.TextStyle(fontSize: 8)),
+    padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+    child: pw.Text(
+      _brief(text, 55),
+      maxLines: 1,
+      style: const pw.TextStyle(fontSize: 9),
+    ),
   );
 
   pw.Widget _emptyText(String text) => pw.Text(
     text,
-    style: const pw.TextStyle(color: PdfColors.grey600, fontSize: 10),
+    style: const pw.TextStyle(color: PdfColors.grey700, fontSize: 9),
   );
 
   String _date(DateTime date) {
@@ -513,10 +592,7 @@ class PdfReportService {
     return '${_date(date)} $hour:$minute';
   }
 
-  String _number(double value) {
-    final digits = value.abs() < 10 ? 2 : 1;
-    return value.toStringAsFixed(digits);
-  }
+  String _number(double value) => formatWaterNumber(value, decimals: 3);
 
   String _entryTypeLabel(JournalEntryType type, PdfReportLabels labels) =>
       switch (type) {
@@ -599,20 +675,18 @@ class AquariumReportData {
     ];
     final stats = <ReportParameterStatistic>[];
     for (final (label, valueOf) in definitions) {
-      final values = filteredParameters
-          .map(valueOf)
-          .whereType<double>()
-          .toList(growable: false);
-      if (values.isEmpty) continue;
-      double? latest;
-      for (final parameter in filteredParameters) {
-        latest = valueOf(parameter);
-        if (latest != null) break;
-      }
+      final samples = [
+        for (final parameter in filteredParameters.reversed)
+          if (valueOf(parameter) case final value?)
+            (parameter.timestamp, value),
+      ];
+      if (samples.isEmpty) continue;
+      final values = samples.map((sample) => sample.$2);
       stats.add(
         ReportParameterStatistic(
           label: label,
-          latest: latest!,
+          latest: samples.last.$2,
+          samples: samples,
           average: values.reduce((a, b) => a + b) / values.length,
           minimum: values.reduce((a, b) => a < b ? a : b),
           maximum: values.reduce((a, b) => a > b ? a : b),
@@ -656,6 +730,7 @@ class AquariumReportData {
 
 class ReportParameterStatistic {
   const ReportParameterStatistic({
+    this.samples = const [],
     required this.label,
     required this.latest,
     required this.average,
@@ -664,6 +739,7 @@ class ReportParameterStatistic {
   });
 
   final String label;
+  final List<(DateTime, double)> samples;
   final double latest;
   final double average;
   final double minimum;
@@ -897,6 +973,21 @@ class PdfReportLabels {
   final String weeks;
   final String months;
   final bool polish;
+
+  String get passport => polish ? 'Paszport Zbiornika' : 'Aquarium Passport';
+  String get inventory =>
+      polish ? 'Obsada i sprzęt' : 'Livestock and equipment';
+  String get history => polish ? 'Historia i trendy' : 'History and trends';
+  String get journal =>
+      polish ? 'Dziennik · ostatnie wpisy' : 'Journal · recent entries';
+  String get event => polish ? 'Typ zdarzenia' : 'Event type';
+  String get description => polish ? 'Opis' : 'Description';
+  String get trends =>
+      polish ? 'Trendy parametrów wody' : 'Water parameter trends';
+  String get footer =>
+      polish ? 'Wygenerowano w aplikacji $brand' : 'Generated in $brand';
+  String omitted(int count) =>
+      polish ? 'Pominięte pozycje: $count' : 'Omitted items: $count';
 
   String localizedAquariumType(String value) {
     final normalized = value.trim().toLowerCase();
