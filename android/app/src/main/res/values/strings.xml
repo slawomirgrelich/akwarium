@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fertilizer_widget_label">Fertilizing</string>
+    <string name="fertilizer_widget_description">Today\'s and upcoming fertilizer doses</string>
+    <string name="fertilizer_widget_empty">Open the app to see your doses</string>
+    <string name="fertilizer_widget_open">Open</string>
+</resources>

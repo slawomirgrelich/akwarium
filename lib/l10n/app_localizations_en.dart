@@ -6693,4 +6693,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plantScanPickTank => 'Choose a tank';
+
+  @override
+  String get widgetFertTitle => 'Fertilizing';
+
+  @override
+  String get widgetFertDone => 'All doses given';
+
+  @override
+  String get widgetFertNone => 'No doses today';
+
+  @override
+  String get widgetFertSkipped => 'Skipped today — water change';
+
+  @override
+  String get widgetFertNoSchedule => 'No fertilizer schedule yet';
+
+  @override
+  String get widgetFertNoTank => 'Add an aquarium in the app';
+
+  @override
+  String widgetFertNext(String date) {
+    return 'Next: $date';
+  }
+
+  @override
+  String get widgetFertTomorrow => 'tomorrow';
+
+  @override
+  String widgetFertMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get widgetFertConfirm => 'Confirm';
+
+  @override
+  String get widgetFertOpen => 'Open';
+
+  @override
+  String get widgetFertStale => 'Open the app to refresh';
 }

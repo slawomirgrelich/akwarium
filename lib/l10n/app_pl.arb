@@ -2156,4 +2156,18 @@
   ,"@plantScanAutoJournalTank": {"placeholders": {"tank": {"type": "String"}}}
   ,"plantScanSaveToJournal": "Zapisz w Dzienniku"
   ,"plantScanPickTank": "Wybierz zbiornik"
+  ,"widgetFertTitle": "Nawożenie"
+  ,"widgetFertDone": "Wszystko podane"
+  ,"widgetFertNone": "Brak dawek na dziś"
+  ,"widgetFertSkipped": "Dziś pominięte — podmiana wody"
+  ,"widgetFertNoSchedule": "Brak harmonogramu nawożenia"
+  ,"widgetFertNoTank": "Dodaj akwarium w aplikacji"
+  ,"widgetFertNext": "Najbliższe: {date}"
+  ,"@widgetFertNext": {"placeholders": {"date": {"type": "String"}}}
+  ,"widgetFertTomorrow": "jutro"
+  ,"widgetFertMore": "+{count} więcej"
+  ,"@widgetFertMore": {"placeholders": {"count": {"type": "int"}}}
+  ,"widgetFertConfirm": "Potwierdź"
+  ,"widgetFertOpen": "Otwórz"
+  ,"widgetFertStale": "Otwórz aplikację, aby odświeżyć dane"
 }

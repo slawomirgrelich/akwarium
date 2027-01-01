@@ -271,6 +271,10 @@ class CareReminderCoordinator {
 
   static final instance = CareReminderCoordinator();
 
+  /// Bumped on every [requestSync], even without a runner, for other
+  /// consumers of care data such as the home screen widget.
+  final revision = ValueNotifier<int>(0);
+
   Future<void> Function()? _runner;
   Timer? _debounce;
 
@@ -286,6 +290,7 @@ class CareReminderCoordinator {
   }
 
   void requestSync({Duration delay = const Duration(milliseconds: 800)}) {
+    revision.value++;
     final runner = _runner;
     if (runner == null) return;
     _debounce?.cancel();

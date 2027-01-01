@@ -107,6 +107,31 @@ do podania we wszystkich zbiornikach, pogrupowane po zbiorniku.
 Testy: `flutter test test/tank_fertilizer_schedule_test.dart
 test/tank_fertilizer_schedule_widget_test.dart`.
 
+## Widżet nawożenia na ekranie głównym (Android)
+
+Widżet (`home_widget`) pokazuje aktywny zbiornik, status („Do podania dziś”,
+„Wszystko podane”, …), dzisiejsze albo najbliższe dawki i przycisk
+„Potwierdź”/„Otwórz”. Dotknięcie otwiera „Nawożenie dziś” z aktywnym zbiornikiem
+na górze; dawkę zapisuje użytkownik w aplikacji, nie widżet w tle.
+
+- `buildFertilizerWidgetSnapshot` przygotowuje w Dart zlokalizowane dane na 14
+  dni, a `FertilizerWidgetProvider` (Kotlin) wybiera wpis dla dzisiejszej daty.
+  Alarm o północy (`HomeWidgetScheduledUpdateReceiver`) przełącza dzień przy
+  zamkniętej aplikacji; bez zgody na dokładne alarmy może się opóźnić.
+- `FertilizerWidgetHost` publikuje dane przy starcie, zmianie harmonogramu,
+  zapisie dawki, zmianie zbiornika lub języka oraz przy wyjściu z aplikacji.
+  Po wylogowaniu i usunięciu konta widżet jest czyszczony.
+- Zmiany z innego urządzenia widżet pokaże dopiero po otwarciu aplikacji.
+- Link: `akwarium://widget?homeWidget=1&link=<NotificationDeepLink>`. Domyślne
+  deep linki Fluttera na Androidzie są wyłączone
+  (`flutter_deeplinking_enabled=false`).
+- iOS: brak rozszerzenia WidgetKit, serwis nic tam nie wywołuje. Przy jego
+  dodawaniu potrzebne są App Group i `HomeWidget.setAppGroupId`, włączenie
+  iOS w `FertilizerWidgetService.isSupported` oraz
+  `FlutterDeepLinkingEnabled=false` w `Info.plist`.
+
+Testy: `flutter test test/fertilizer_widget_test.dart`.
+
 ## Przypomnienia i harmonogram podmian
 
 Przypomnienia są lokalne (`flutter_local_notifications`; bez FCM i SDK

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fertilizer_widget_label">Nawożenie</string>
+    <string name="fertilizer_widget_description">Dzisiejsze i najbliższe dawki nawozów</string>
+    <string name="fertilizer_widget_empty">Otwórz aplikację, aby zobaczyć dawki</string>
+    <string name="fertilizer_widget_open">Otwórz</string>
+</resources>

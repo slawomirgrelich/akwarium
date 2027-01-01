@@ -31,7 +31,14 @@ Widget? resolveCareDeepLink(
   }
   switch (link.kind) {
     case NotificationDeepLinkKind.fertilizingToday:
-      return FertilizingTodayScreen(tanks: tanks);
+      // A link naming a tank (home screen widget) lists that tank first.
+      return FertilizingTodayScreen(
+        tanks: [
+          ?tank,
+          for (final other in tanks)
+            if (other.id != tank?.id) other,
+        ],
+      );
     case NotificationDeepLinkKind.fertilizerSchedule:
       if (tank == null) return FertilizingTodayScreen(tanks: tanks);
       return TankFertilizerScheduleScreen(

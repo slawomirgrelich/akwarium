@@ -63,6 +63,7 @@ import 'services/crash_reporting.dart';
 import 'services/firestore_service.dart';
 import 'services/firestore_sync_status.dart';
 import 'services/experience_mode_controller.dart';
+import 'services/fertilizer_widget_service.dart';
 import 'services/plan_limits.dart';
 import 'services/pro_access_service.dart';
 import 'services/push_messaging_service.dart';
@@ -84,6 +85,7 @@ import 'models/paywall_telemetry_models.dart';
 import 'widgets/firestore_reminders_widget.dart';
 import 'widgets/dashboard_water_change_tile.dart';
 import 'widgets/care_reminder_host.dart';
+import 'widgets/fertilizer_widget_host.dart';
 import 'widgets/dashboard_quick_actions.dart';
 import 'widgets/global_promo_banner.dart';
 
@@ -120,6 +122,14 @@ Future<void> main() async {
   );
   unawaited(
     bootstrap.then((_) => PushMessagingService.instance.initialize()),
+  );
+  unawaited(
+    bootstrap.then((result) async {
+      if (!result.firebaseReady) return;
+      await FertilizerWidgetService.instance.clearWhenSignedOut(
+        FirebaseAuth.instance.authStateChanges(),
+      );
+    }),
   );
 }
 
@@ -568,26 +578,28 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     return Theme(
       data: AppTheme.dark,
       child: CareReminderHost(
-        child: Scaffold(
-          backgroundColor: const Color(0xFF04131C),
-          body: DecoratedBox(
-            decoration: const BoxDecoration(color: Color(0xFF04131C)),
-            child: Material(
-              color: Colors.transparent,
-              child: SizedBox.expand(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: KeyedSubtree(
-                    key: ValueKey(_currentIndex),
-                    child: page,
+        child: FertilizerWidgetHost(
+          child: Scaffold(
+            backgroundColor: const Color(0xFF04131C),
+            body: DecoratedBox(
+              decoration: const BoxDecoration(color: Color(0xFF04131C)),
+              child: Material(
+                color: Colors.transparent,
+                child: SizedBox.expand(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: KeyedSubtree(
+                      key: ValueKey(_currentIndex),
+                      child: page,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          bottomNavigationBar: _MainBottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
+            bottomNavigationBar: _MainBottomNavigationBar(
+              currentIndex: _currentIndex,
+              onTap: (index) => setState(() => _currentIndex = index),
+            ),
           ),
         ),
       ),

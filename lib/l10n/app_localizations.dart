@@ -11778,6 +11778,78 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Wybierz zbiornik'**
   String get plantScanPickTank;
+
+  /// No description provided for @widgetFertTitle.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nawożenie'**
+  String get widgetFertTitle;
+
+  /// No description provided for @widgetFertDone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystko podane'**
+  String get widgetFertDone;
+
+  /// No description provided for @widgetFertNone.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak dawek na dziś'**
+  String get widgetFertNone;
+
+  /// No description provided for @widgetFertSkipped.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dziś pominięte — podmiana wody'**
+  String get widgetFertSkipped;
+
+  /// No description provided for @widgetFertNoSchedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Brak harmonogramu nawożenia'**
+  String get widgetFertNoSchedule;
+
+  /// No description provided for @widgetFertNoTank.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj akwarium w aplikacji'**
+  String get widgetFertNoTank;
+
+  /// No description provided for @widgetFertNext.
+  ///
+  /// In pl, this message translates to:
+  /// **'Najbliższe: {date}'**
+  String widgetFertNext(String date);
+
+  /// No description provided for @widgetFertTomorrow.
+  ///
+  /// In pl, this message translates to:
+  /// **'jutro'**
+  String get widgetFertTomorrow;
+
+  /// No description provided for @widgetFertMore.
+  ///
+  /// In pl, this message translates to:
+  /// **'+{count} więcej'**
+  String widgetFertMore(int count);
+
+  /// No description provided for @widgetFertConfirm.
+  ///
+  /// In pl, this message translates to:
+  /// **'Potwierdź'**
+  String get widgetFertConfirm;
+
+  /// No description provided for @widgetFertOpen.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz'**
+  String get widgetFertOpen;
+
+  /// No description provided for @widgetFertStale.
+  ///
+  /// In pl, this message translates to:
+  /// **'Otwórz aplikację, aby odświeżyć dane'**
+  String get widgetFertStale;
 }
 
 class _AppLocalizationsDelegate

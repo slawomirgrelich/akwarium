@@ -2150,4 +2150,18 @@
   ,"@plantScanAutoJournalTank": {"placeholders": {"tank": {"type": "String"}}}
   ,"plantScanSaveToJournal": "Save to journal"
   ,"plantScanPickTank": "Choose a tank"
+  ,"widgetFertTitle": "Fertilizing"
+  ,"widgetFertDone": "All doses given"
+  ,"widgetFertNone": "No doses today"
+  ,"widgetFertSkipped": "Skipped today — water change"
+  ,"widgetFertNoSchedule": "No fertilizer schedule yet"
+  ,"widgetFertNoTank": "Add an aquarium in the app"
+  ,"widgetFertNext": "Next: {date}"
+  ,"@widgetFertNext": {"placeholders": {"date": {"type": "String"}}}
+  ,"widgetFertTomorrow": "tomorrow"
+  ,"widgetFertMore": "+{count} more"
+  ,"@widgetFertMore": {"placeholders": {"count": {"type": "int"}}}
+  ,"widgetFertConfirm": "Confirm"
+  ,"widgetFertOpen": "Open"
+  ,"widgetFertStale": "Open the app to refresh"
 }

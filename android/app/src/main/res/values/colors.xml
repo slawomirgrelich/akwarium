@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launch_background_color">#04131C</color>
+    <color name="fertilizer_widget_text">#F1F5F9</color>
+    <color name="fertilizer_widget_muted">#94A3B8</color>
+    <color name="fertilizer_widget_due">#FBBF24</color>
+    <color name="fertilizer_widget_done">#10B981</color>
+    <color name="fertilizer_widget_button_text">#04131C</color>
 </resources>

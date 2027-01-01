@@ -6729,4 +6729,44 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get plantScanPickTank => 'Wybierz zbiornik';
+
+  @override
+  String get widgetFertTitle => 'Nawożenie';
+
+  @override
+  String get widgetFertDone => 'Wszystko podane';
+
+  @override
+  String get widgetFertNone => 'Brak dawek na dziś';
+
+  @override
+  String get widgetFertSkipped => 'Dziś pominięte — podmiana wody';
+
+  @override
+  String get widgetFertNoSchedule => 'Brak harmonogramu nawożenia';
+
+  @override
+  String get widgetFertNoTank => 'Dodaj akwarium w aplikacji';
+
+  @override
+  String widgetFertNext(String date) {
+    return 'Najbliższe: $date';
+  }
+
+  @override
+  String get widgetFertTomorrow => 'jutro';
+
+  @override
+  String widgetFertMore(int count) {
+    return '+$count więcej';
+  }
+
+  @override
+  String get widgetFertConfirm => 'Potwierdź';
+
+  @override
+  String get widgetFertOpen => 'Otwórz';
+
+  @override
+  String get widgetFertStale => 'Otwórz aplikację, aby odświeżyć dane';
 }

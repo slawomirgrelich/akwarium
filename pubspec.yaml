@@ -69,6 +69,7 @@ dependencies:
   app_settings: ^9.1.0
   path_provider: 2.1.6
   firebase_messaging: ^16.7.1
+  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:
