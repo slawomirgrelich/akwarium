@@ -121,9 +121,7 @@ Future<void> main() async {
           debugPrintStack(stackTrace: stackTrace);
         }),
   );
-  unawaited(
-    bootstrap.then((_) => PushMessagingService.instance.initialize()),
-  );
+  unawaited(bootstrap.then((_) => PushMessagingService.instance.initialize()));
   unawaited(
     bootstrap.then((result) async {
       if (!result.firebaseReady) return;
@@ -353,8 +351,9 @@ class _Bootstrap {
   static Future<void> _initializeDateFormatting() async {
     try {
       await Future.wait([
-        initializeDateFormatting('en_US', null),
-        initializeDateFormatting('pl_PL', null),
+        initializeDateFormatting('de', null),
+        initializeDateFormatting('en', null),
+        initializeDateFormatting('pl', null),
       ]).timeout(_serviceTimeout);
     } on TimeoutException {
       debugPrint('Date formatting initialization timed out.');
@@ -2863,8 +2862,14 @@ String _dashboardGreeting(User? user, String languageCode) {
       : emailName != null && emailName.isNotEmpty
       ? emailName
       : null;
-  if (name == null) return languageCode == 'pl' ? 'Cześć! 👋' : 'Hello! 👋';
-  return languageCode == 'pl' ? 'Cześć, $name! 👋' : 'Hello, $name! 👋';
+  return switch (languageCode) {
+    'pl' when name == null => 'Cześć! 👋',
+    'pl' => 'Cześć, $name! 👋',
+    'de' when name == null => 'Hallo! 👋',
+    'de' => 'Hallo, $name! 👋',
+    _ when name == null => 'Hello! 👋',
+    _ => 'Hello, $name! 👋',
+  };
 }
 
 class WaterParametersCard extends StatelessWidget {
@@ -3260,7 +3265,11 @@ class _ToolCard extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: premium && !isProUser
-                    ? () => ProPaywallDialog.show(context, source: PaywallSource.other, headline: title)
+                    ? () => ProPaywallDialog.show(
+                        context,
+                        source: PaywallSource.other,
+                        headline: title,
+                      )
                     : onTap,
                 child: Text(buttonLabel),
               ),
@@ -3641,8 +3650,16 @@ class _LocaleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = context.watch<LocaleController>();
-    final selected = controller.locale?.languageCode == 'en' ? 'en' : 'pl';
-    final languageLabel = selected == 'en' ? l10n.english : l10n.polish;
+    final selected = switch (controller.locale?.languageCode) {
+      'de' => 'de',
+      'en' => 'en',
+      _ => 'pl',
+    };
+    final languageLabel = switch (selected) {
+      'de' => l10n.german,
+      'en' => l10n.english,
+      _ => l10n.polish,
+    };
     return Card(
       child: ListTile(
         onTap: () => _showLocalePicker(context, controller, selected),
@@ -3719,6 +3736,11 @@ Future<void> _showLocalePicker(
             title: l10n.english,
             selected: currentLanguageCode == 'en',
             onTap: () => Navigator.pop(dialogContext, 'en'),
+          ),
+          _ModeOption(
+            title: l10n.german,
+            selected: currentLanguageCode == 'de',
+            onTap: () => Navigator.pop(dialogContext, 'de'),
           ),
         ],
       ),

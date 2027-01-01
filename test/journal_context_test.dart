@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:table_calendar/table_calendar.dart';
 import 'package:akwarium/services/aquarium_journal_service.dart';
 import 'package:akwarium/services/module_visibility_controller.dart';
 
@@ -111,12 +112,13 @@ void main() {
 
   for (final (locale, month, firstWeekday, lastRowDay) in [
     ('pl', DateTime.utc(2027, 5), 'pon.', '6'),
+    ('de', DateTime.utc(2027, 5), 'Mo', '6'),
     ('en', DateTime.utc(2027, 1), 'Sun', '6'),
   ]) {
     testWidgets('$locale calendar card contains all six week rows', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = Size(locale == 'de' ? 320 : 390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
@@ -166,6 +168,21 @@ void main() {
     expect(
       journalDayHeading(l10n, DateTime.utc(2027, 3, 19), now: now),
       '19 marca 2027',
+    );
+  });
+
+  test('German day heading and calendar start use local conventions', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('de'));
+    await initializeDateFormatting('de');
+
+    expect(journalStartingDayOfWeek('de'), StartingDayOfWeek.monday);
+    expect(
+      journalDayHeading(
+        l10n,
+        DateTime.utc(2027, 3, 19),
+        now: DateTime(2027, 3, 18),
+      ),
+      '19. März 2027',
     );
   });
 

@@ -397,7 +397,7 @@ const RECOMMENDED_TAGS_INSTRUCTION =
   'sklepów, marek ani linków.';
 
 function plantScanPrompt(goal: PlantScanGoal, languageCode: string): string {
-  const language = languageCode.startsWith('pl') ? 'polsku' : 'angielsku';
+  const language = promptLanguage(languageCode);
   const identification =
     '"identification":{"commonName":"...","latinName":"...","confidence":0,' +
     '"alternatives":[{"commonName":"...","latinName":"...","confidence":0}]}';
@@ -442,8 +442,14 @@ function legacyPrompt(mode: AiScanMode, languageCode: string): string {
   return mode === 'species'
     ? 'Przeanalizuj zdjęcie akwarystyczne. Zwróć WYŁĄCZNIE poprawny JSON: {"namePl":"...","nameLatin":"...","category":"...","description":"...","phRange":"...","tempRange":"...","difficulty":"...","minTankVolume":50}.'
     : `Jesteś ostrożnym diagnostą akwarystycznym. Odpowiadaj po ${
-        languageCode.startsWith('pl') ? 'polsku' : 'angielsku'
+        promptLanguage(languageCode)
       }. Zwróć WYŁĄCZNIE JSON: {"problemName":"...","category":"fish_disease|plant_issue|algae|other","confidence":0,"summary":"...","actions":["..."]}.`;
+}
+
+function promptLanguage(languageCode: string): string {
+  if (languageCode.startsWith('pl')) return 'polsku';
+  if (languageCode.startsWith('de')) return 'niemiecku';
+  return 'angielsku';
 }
 
 /**

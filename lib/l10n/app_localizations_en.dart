@@ -123,6 +123,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get english => 'English (EN)';
 
   @override
+  String get german => 'Deutsch (DE)';
+
+  @override
   String get activeAquarium => 'Active aquarium';
 
   @override

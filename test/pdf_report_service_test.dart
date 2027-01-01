@@ -245,6 +245,7 @@ void main() {
   test('localizes technical aquarium type keys for Polish and English', () {
     final polish = PdfReportLabels.forLanguage('pl');
     final english = PdfReportLabels.forLanguage('en');
+    final german = PdfReportLabels.forLanguage('de');
 
     expect(polish.localizedAquariumType('freshwater'), 'Słodkowodne');
     expect(polish.localizedAquariumType('marine'), 'Morskie');
@@ -258,6 +259,12 @@ void main() {
     expect(english.localizedAquariumType('planted'), 'Planted / Dutch');
     expect(english.localizedAquariumType('brackish'), 'Brackish');
     expect(english.localizedAquariumType('unrecognized_type'), 'Other');
+    expect(german.passport, 'Aquarium-Pass');
+    expect(german.localizedAquariumType('freshwater'), 'Süßwasser');
+    expect(
+      german.localizedAquariumType('planted'),
+      'Pflanzenaquarium / Holland-Stil',
+    );
   });
 
   test('counts long filter cycles in the 12-month maintenance plan', () {

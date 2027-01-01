@@ -12,8 +12,9 @@ import '../utils/firebase_runtime.dart';
 import '../utils/scan_image.dart';
 
 /// Sends the callable payload and returns the raw response map.
-typedef PlantScanBackendCall =
-    Future<Map<String, dynamic>> Function(Map<String, Object?> payload);
+typedef PlantScanBackendCall = Future<Map<String, dynamic>> Function(
+  Map<String, Object?> payload,
+);
 
 class PlantScanOutcome {
   const PlantScanOutcome({required this.result, this.quota});
@@ -28,17 +29,14 @@ class PlantScanOutcome {
 /// (`mode: 'plant'`). There is intentionally no direct-Gemini path, so the
 /// Free weekly limit enforced by the backend cannot be bypassed.
 class PlantScanService {
-  PlantScanService({
-    this._backendCall,
-    this._functions,
-    bool? useMock,
-  }) : useMock =
-           useMock ??
-           (kDebugMode &&
-               const bool.fromEnvironment(
-                 'AI_SCANNER_MOCK',
-                 defaultValue: false,
-               ));
+  PlantScanService({this._backendCall, this._functions, bool? useMock})
+    : useMock =
+          useMock ??
+          (kDebugMode &&
+              const bool.fromEnvironment(
+                'AI_SCANNER_MOCK',
+                defaultValue: false,
+              ));
 
   static const functionName = 'analyzeAquariumImage';
 
@@ -172,6 +170,7 @@ class PlantScanService {
 
 PlantScanResult mockPlantScan(PlantScanGoal goal, String languageCode) {
   final pl = languageCode == 'pl';
+  final de = languageCode == 'de';
   return PlantScanResult(
     goal: goal,
     subject: PlantScanSubject.plant,
@@ -179,7 +178,11 @@ PlantScanResult mockPlantScan(PlantScanGoal goal, String languageCode) {
     identification: goal.wantsIdentification
         ? PlantIdentification(
             primary: PlantSpeciesMatch(
-              commonName: pl ? 'Żabienica amazońska' : 'Amazon sword',
+              commonName: pl
+                  ? 'Żabienica amazońska'
+                  : de
+                  ? 'Amazonasschwertpflanze'
+                  : 'Amazon sword',
               latinName: 'Echinodorus grisebachii',
               confidence: 82,
             ),
@@ -196,17 +199,25 @@ PlantScanResult mockPlantScan(PlantScanGoal goal, String languageCode) {
             condition: PlantCondition.minor,
             summary: pl
                 ? 'To demonstracyjny wynik. Starsze liście bledną – możliwy niedobór.'
+                : de
+                ? 'Dies ist ein Demoergebnis. Ältere Blätter werden blasser – möglicher Nährstoffmangel.'
                 : 'This is a demo result. Older leaves are fading – possible deficiency.',
             issues: [
               PlantIssue(
                 kind: PlantIssueKind.deficiency,
-                name: pl ? 'Niedobór potasu' : 'Potassium deficiency',
+                name: pl
+                    ? 'Niedobór potasu'
+                    : de
+                    ? 'Kaliummangel'
+                    : 'Potassium deficiency',
                 confidence: 64,
               ),
             ],
             actions: [
               pl
                   ? 'Sprawdź dawkowanie nawozu makro (K).'
+                  : de
+                  ? 'Prüfe die Dosierung des Makronährstoffdüngers (K).'
                   : 'Check your macro (K) fertilizer dosing.',
             ],
           )

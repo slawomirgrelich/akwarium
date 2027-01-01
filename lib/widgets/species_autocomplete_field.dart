@@ -77,10 +77,9 @@ class SpeciesAutocompleteField extends StatelessWidget {
 }
 
 String localizedSpeciesDisplayName(BuildContext context, Species species) {
-  if (Localizations.localeOf(context).languageCode == 'en') {
-    return speciesNamesEn[species.id] ?? species.nameLatin;
-  }
-  return species.namePl;
+  final languageCode = Localizations.localeOf(context).languageCode;
+  if (languageCode == 'pl') return species.namePl;
+  return speciesNamesEn[species.id] ?? species.nameLatin;
 }
 
 String speciesRangeLabel(SpeciesRange range) => '${range.min} - ${range.max}';

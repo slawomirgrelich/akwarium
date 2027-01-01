@@ -80,20 +80,22 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
               : stockSnapshot.hasData || localStock.isNotEmpty;
           var filtered = searchSpeciesCatalog(_query, group: _group);
           if (_compatibleOnly && aquarium != null) {
-            filtered = filtered.where((species) {
-              final assessment = evaluateSpeciesCompatibility(
-                species: species,
-                plannedCount: recommendedSpeciesGroupSize(species),
-                volumeLiters: aquarium.volumeNetLiters,
-                aquariumType: aquarium.type.name,
-                ph: latest?.ph,
-                temperature: latest?.temp,
-                gh: latest?.gh,
-                currentStock: stock,
-                currentStockAvailable: stockAvailable,
-              );
-              return assessment.level != SpeciesCompatibilityLevel.conflict;
-            }).toList(growable: false);
+            filtered = filtered
+                .where((species) {
+                  final assessment = evaluateSpeciesCompatibility(
+                    species: species,
+                    plannedCount: recommendedSpeciesGroupSize(species),
+                    volumeLiters: aquarium.volumeNetLiters,
+                    aquariumType: aquarium.type.name,
+                    ph: latest?.ph,
+                    temperature: latest?.temp,
+                    gh: latest?.gh,
+                    currentStock: stock,
+                    currentStockAvailable: stockAvailable,
+                  );
+                  return assessment.level != SpeciesCompatibilityLevel.conflict;
+                })
+                .toList(growable: false);
           }
           return ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -147,10 +149,7 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
                     l10n.filterInvertebrates,
                     SpeciesSearchGroup.invertebrates,
                   ),
-                  _filterChip(
-                    l10n.filterPlants,
-                    SpeciesSearchGroup.plants,
-                  ),
+                  _filterChip(l10n.filterPlants, SpeciesSearchGroup.plants),
                 ],
               ),
               const SizedBox(height: 16),
@@ -244,9 +243,7 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
   Widget _filterChip(String label, SpeciesSearchGroup? group) => FilterChip(
     label: Text(label),
     selected: _group == (group ?? SpeciesSearchGroup.all),
-    onSelected: (_) => setState(
-      () => _group = group ?? SpeciesSearchGroup.all,
-    ),
+    onSelected: (_) => setState(() => _group = group ?? SpeciesSearchGroup.all),
   );
 
   void _onSearchChanged(String value) {
@@ -371,7 +368,11 @@ class _SpeciesAtlasScreenState extends State<SpeciesAtlasScreen> {
             onPressed: () {
               if (safeFirebaseCurrentUser('SpeciesAtlasAdd') == null) {
                 Navigator.pop(dialogContext);
-                _showAtlasMessage(context, l10n.loginToAddSpecies, isError: true);
+                _showAtlasMessage(
+                  context,
+                  l10n.loginToAddSpecies,
+                  isError: true,
+                );
                 return;
               }
               Navigator.pop(dialogContext);
@@ -703,7 +704,10 @@ class _CompatibilityFilterCard extends StatelessWidget {
       child: SwitchListTile.adaptive(
         value: enabled,
         onChanged: onChanged,
-        secondary: const Icon(Icons.fact_check_outlined, color: Color(0xFF22D3EE)),
+        secondary: const Icon(
+          Icons.fact_check_outlined,
+          color: Color(0xFF22D3EE),
+        ),
         title: Text(
           l10n.compatibilityFilterTitle,
           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -913,9 +917,7 @@ class _DarkInfoSection extends StatelessWidget {
         children: [
           Text(
             title,
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
+            style: Theme.of(context).textTheme.titleSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
@@ -1179,15 +1181,13 @@ String _localizedSpeciesText(
   String plText, {
   bool careNotes = false,
 }) {
-  if (Localizations.localeOf(context).languageCode != 'en') {
-    return plText;
-  }
+  if (Localizations.localeOf(context).languageCode == 'pl') return plText;
   if (careNotes) return speciesCareNotesEn[species.id] ?? plText;
   return speciesDescriptionsEn[species.id] ?? species.nameLatin;
 }
 
 String _localizedSpeciesName(BuildContext context, Species species) {
-  if (Localizations.localeOf(context).languageCode != 'en') {
+  if (Localizations.localeOf(context).languageCode == 'pl') {
     return species.namePl;
   }
   return speciesNamesEn[species.id] ?? species.nameLatin;

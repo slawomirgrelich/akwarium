@@ -217,8 +217,8 @@ class AiScannerService {
   }) async {
     if (useMock) return _mockDiagnosis(languageCode);
     final validatedMimeType = _validateImageInput(imageBytes, mimeType);
-    final useBackend = _backendCall != null ||
-        (apiKeyOverride == null && _functions != null);
+    final useBackend =
+        _backendCall != null || (apiKeyOverride == null && _functions != null);
     if (useBackend) {
       try {
         final json = await _callBackend(
@@ -350,7 +350,11 @@ class AiScannerService {
   }
 
   String _diagnosisPrompt(String languageCode) {
-    final language = languageCode == 'pl' ? 'Polish' : 'English';
+    final language = switch (languageCode) {
+      'de' => 'German',
+      'pl' => 'Polish',
+      _ => 'English',
+    };
     return '''
 You are a cautious aquarium health assistant. Analyze the attached aquarium photo for visible fish disease, plant problems, or algae. Do not claim a definite veterinary diagnosis; describe the most likely visible issue and recommend safe, observable next steps. Do not prescribe medication doses.
 Respond only with valid JSON, written in $language, with this exact shape:
@@ -361,20 +365,31 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
 
   AiDiagnosisResult _mockDiagnosis(String languageCode) {
     final isPolish = languageCode == 'pl';
+    final isGerman = languageCode == 'de';
     return AiDiagnosisResult(
       problemName: isPolish
           ? 'Możliwy problem zdrowotny'
+          : isGerman
+          ? 'Mögliches Gesundheitsproblem'
           : 'Possible health issue',
       category: AiDiagnosisCategory.fishDisease,
       confidence: 72,
       summary: isPolish
           ? 'To demonstracyjny wynik. Obejrzyj rybę w dobrym świetle i porównaj objawy z pozostałymi mieszkańcami.'
+          : isGerman
+          ? 'Dies ist ein Demoergebnis. Beobachte den Fisch bei gutem Licht und vergleiche die Symptome mit den anderen Beckenbewohnern.'
           : 'This is a demo result. Observe the fish in good light and compare its symptoms with other tank inhabitants.',
       actions: isPolish
           ? const [
               'Sprawdź pH, temperaturę, amoniak i azotyny.',
               'Odizoluj rybę tylko wtedy, gdy objawy są widoczne lub stan się pogarsza.',
               'Skonsultuj leczenie z doświadczonym akwarystą przed użyciem preparatów.',
+            ]
+          : isGerman
+          ? const [
+              'Prüfe pH-Wert, Temperatur, Ammoniak und Nitrit.',
+              'Isoliere den Fisch nur, wenn Symptome sichtbar sind oder sich sein Zustand verschlechtert.',
+              'Sprich vor Behandlungen mit einer erfahrenen Aquaristik-Fachkraft.',
             ]
           : const [
               'Check pH, temperature, ammonia and nitrite.',
@@ -434,7 +449,8 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
 
   Future<AiScanResult> analyze(Uint8List imageBytes, String mimeType) async {
     final validatedMimeType = _validateImageInput(imageBytes, mimeType);
-    if (apiKeyOverride == null && (_functions != null || _backendCall != null)) {
+    if (apiKeyOverride == null &&
+        (_functions != null || _backendCall != null)) {
       try {
         final json = await _callBackend(
           imageBytes: imageBytes,
@@ -478,14 +494,12 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
     final result = await functions
         .httpsCallable(
           'analyzeAquariumImage',
-          options: HttpsCallableOptions(
-            timeout: const Duration(seconds: 100),
-          ),
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 100)),
         )
         .call({
-      'imageBase64': base64Encode(imageBytes),
-      'mimeType': mimeType,
-      'languageCode': languageCode,
+          'imageBase64': base64Encode(imageBytes),
+          'mimeType': mimeType,
+          'languageCode': languageCode,
           'mode': mode,
         });
     if (result.data is! Map) {
@@ -545,10 +559,8 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
         'resource-exhausted' =>
           'Usługa AI jest chwilowo zajęta. Spróbuj ponownie.',
         'permission-denied' => 'Funkcja AI wymaga aktywnego planu PRO.',
-        'unauthenticated' =>
-          'Sesja logowania wygasła. Zaloguj się ponownie.',
-        'failed-precondition' =>
-          'Usługa AI nie jest obecnie poprawnie skonfigurowana. Spróbuj ponownie później.',
+        'unauthenticated' => 'Sesja logowania wygasła. Zaloguj się ponownie.',
+        'failed-precondition' => 'Usługa AI nie jest obecnie poprawnie skonfigurowana. Spróbuj ponownie później.',
         'invalid-argument' =>
           'Wybierz prawidłowe zdjęcie w formacie JPEG, PNG, WebP lub GIF.',
         _ =>
@@ -600,10 +612,7 @@ Confidence must be an integer from 0 to 100. If the photo does not show a recogn
   static String validateImageInput(Uint8List imageBytes, String mimeType) =>
       _validateImageInput(imageBytes, mimeType);
 
-  static String _validateImageInput(
-    Uint8List imageBytes,
-    String mimeType,
-  ) {
+  static String _validateImageInput(Uint8List imageBytes, String mimeType) {
     if (imageBytes.isEmpty) {
       throw const AiDiagnosisException(AiDiagnosisFailure.invalidImage);
     }

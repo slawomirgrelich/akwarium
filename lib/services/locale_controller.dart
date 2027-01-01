@@ -5,6 +5,7 @@ class LocaleController extends ChangeNotifier {
   LocaleController({this.preferences});
 
   static const localeKey = 'app_locale';
+  static const supportedLanguageCodes = {'de', 'en', 'pl'};
 
   final SharedPreferences? preferences;
   SharedPreferences? _loadedPreferences;
@@ -16,7 +17,9 @@ class LocaleController extends ChangeNotifier {
     final stored = _loadedPreferences ??=
         preferences ?? await SharedPreferences.getInstance();
     final languageCode = stored.getString(localeKey);
-    _locale = languageCode == null ? const Locale('pl') : Locale(languageCode);
+    _locale = supportedLanguageCodes.contains(languageCode)
+        ? Locale(languageCode!)
+        : const Locale('pl');
     notifyListeners();
   }
 

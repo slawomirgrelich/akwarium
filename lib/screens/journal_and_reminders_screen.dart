@@ -2068,9 +2068,7 @@ class JournalCalendarCard extends StatelessWidget {
                 firstDay: DateTime.utc(2020),
                 lastDay: DateTime.utc(2035),
                 focusedDay: focusedDay,
-                startingDayOfWeek: languageCode == 'pl'
-                    ? StartingDayOfWeek.monday
-                    : StartingDayOfWeek.sunday,
+                startingDayOfWeek: journalStartingDayOfWeek(languageCode),
                 selectedDayPredicate: (day) => isSameDay(day, selectedDay),
                 onDaySelected: onDaySelected,
                 eventLoader: eventLoader,
@@ -2091,6 +2089,12 @@ class JournalCalendarCard extends StatelessWidget {
     );
   }
 }
+
+StartingDayOfWeek journalStartingDayOfWeek(String languageCode) =>
+    switch (languageCode.toLowerCase()) {
+      'de' || 'pl' => StartingDayOfWeek.monday,
+      _ => StartingDayOfWeek.sunday,
+    };
 
 /// Heading of the day list under the calendar: "today" or the selected date.
 String journalDayHeading(

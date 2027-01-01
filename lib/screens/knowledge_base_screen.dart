@@ -57,8 +57,7 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
       );
     }
     final enabled = aquarium.waterParameterConfig?.enabled;
-    final latestRaw =
-        provider.waterTests.isEmpty
+    final latestRaw = provider.waterTests.isEmpty
         ? null
         : provider.waterTests.first;
     final latestTest = latestRaw == null
@@ -225,7 +224,9 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
     WaterTest? latestTest,
   ) {
     if (!context.read<ProAccessService>().isProUser) {
-      ProPaywallDialog.show(context, source: PaywallSource.other,
+      ProPaywallDialog.show(
+        context,
+        source: PaywallSource.other,
         headline: 'Zdiagnozuj i uratuj swoje akwarium z Akwarysta PRO',
       );
       return;
@@ -243,9 +244,9 @@ class _KnowledgeBaseScreenState extends State<KnowledgeBaseScreen> {
 
   void _showFishDetails(BuildContext context, FishSpeciesModel fish) {
     final l10n = AppLocalizations.of(context)!;
-    final name = Localizations.localeOf(context).languageCode == 'en'
-        ? fish.latinName
-        : fish.polishName;
+    final name = Localizations.localeOf(context).languageCode == 'pl'
+        ? fish.polishName
+        : fish.latinName;
     _showDetails(context, name, fish.latinName, [
       l10n.phRangeLabel(fish.phMin, fish.phMax),
       l10n.temperatureRangeLabel(fish.temperatureMin, fish.temperatureMax),
@@ -444,9 +445,9 @@ class _FishCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayName = Localizations.localeOf(context).languageCode == 'en'
-        ? fish.latinName
-        : fish.polishName;
+    final displayName = Localizations.localeOf(context).languageCode == 'pl'
+        ? fish.polishName
+        : fish.latinName;
     return Card(
       child: InkWell(
         onTap: onTap,

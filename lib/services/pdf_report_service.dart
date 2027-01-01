@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../l10n/app_localizations_en.dart';
+import '../l10n/app_localizations_de.dart';
 import '../l10n/app_localizations_pl.dart';
 import '../models/aquarium_firestore_model.dart';
 import '../utils/recurrence_format.dart';
@@ -263,7 +264,7 @@ class PdfReportService {
       if (equipment?.co2System?.trim().isNotEmpty == true)
         'CO2: ${equipment!.co2System}',
       if (equipment?.co2BubblesPerSecond case final rate?)
-        'CO2: ${_number(rate)} ${labels.polish ? "bąb./s" : "bubbles/s"}',
+        'CO2: ${_number(rate)} ${labels.bubblesPerSecond}',
       if (equipment?.feedingNotes?.trim().isNotEmpty == true)
         '${labels.feeding}: ${equipment!.feedingNotes}',
     ];
@@ -335,7 +336,11 @@ class PdfReportService {
       generatedAt.month,
       generatedAt.day,
     );
-    final l10n = labels.polish ? AppLocalizationsPl() : AppLocalizationsEn();
+    final l10n = labels.german
+        ? AppLocalizationsDe()
+        : labels.polish
+        ? AppLocalizationsPl()
+        : AppLocalizationsEn();
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey300),
       children: [
@@ -801,13 +806,14 @@ class PdfReportLabels {
     required this.weeks,
     required this.months,
     required this.polish,
+    required this.german,
   });
 
   factory PdfReportLabels.forLanguage(String languageCode) {
-    final english = languageCode.toLowerCase().startsWith('en');
-    return english
-        ? const PdfReportLabels.english()
-        : const PdfReportLabels.polish();
+    final normalized = languageCode.toLowerCase();
+    if (normalized.startsWith('pl')) return const PdfReportLabels.polish();
+    if (normalized.startsWith('de')) return const PdfReportLabels.german();
+    return const PdfReportLabels.english();
   }
 
   const PdfReportLabels.polish()
@@ -863,7 +869,8 @@ class PdfReportLabels {
       days = 'dni',
       weeks = 'tyg.',
       months = 'mies.',
-      polish = true;
+      polish = true,
+      german = false;
 
   const PdfReportLabels.english()
     : brand = 'Aquarist PRO',
@@ -918,7 +925,64 @@ class PdfReportLabels {
       days = 'days',
       weeks = 'weeks',
       months = 'months',
-      polish = false;
+      polish = false,
+      german = false;
+
+  const PdfReportLabels.german()
+    : brand = 'Aquarist PRO',
+      page = 'Seite',
+      generated = 'Erstellt',
+      summary = 'Aquariumübersicht',
+      netVolume = 'Nettovolumen',
+      estimatedWeight = 'Geschätztes Gewicht',
+      aquariumType = 'Aquariumtyp',
+      waterSummary = 'Wasserwerte',
+      noMeasurements = 'Keine Wassermessungen im gewählten Zeitraum.',
+      parameter = 'Parameter',
+      latest = 'Aktuell',
+      average = 'Durchschnitt',
+      range = 'Bereich',
+      activitySummary = 'Aktivitätenübersicht',
+      waterChanges = 'Wasserwechsel',
+      fertilizing = 'Düngung',
+      biologicalProducts = 'Bakterien / biologische Präparate',
+      waterTreatment = 'Wasseraufbereiter / Conditioner',
+      otherActivities = 'Sonstiges',
+      noActivities = 'Keine Tagebucheinträge im gewählten Zeitraum.',
+      waterChanged = 'Gewechselt',
+      fertilizer = 'Präparat',
+      dose = 'Dosierung',
+      waterChangeEntry = 'Wasserwechsel',
+      filterEntry = 'Filter',
+      trimmingEntry = 'Zurückschneiden',
+      medicationEntry = 'Medikamente',
+      cleaningEntry = 'Reinigung',
+      waterTestEntry = 'Wassertest',
+      date = 'Datum',
+      equipment = 'Ausstattung und Pflege',
+      lighting = 'Beleuchtung',
+      power = 'Leistung',
+      photoperiod = 'Photoperiode',
+      feeding = 'Fütterung',
+      noEquipment = 'Keine Angaben zur Ausstattung gespeichert.',
+      livestockSummary = 'Aktueller Besatz',
+      noLivestock = 'Kein Besatz gespeichert.',
+      species = 'Art',
+      category = 'Kategorie',
+      quantity = 'Anzahl',
+      unknown = 'Unbekannte Art',
+      other = 'Sonstiges',
+      maintenancePlan = '12-Monats-Wartungsplan',
+      noMaintenanceTasks = 'Keine wiederkehrenden Wartungsaufgaben.',
+      task = 'Aufgabe / Verbrauchsmaterial',
+      frequency = 'Rhythmus',
+      nextDue = 'Nächster Termin',
+      yearOccurrences = 'Anzahl in 12 Mon.',
+      days = 'Tage',
+      weeks = 'Wo.',
+      months = 'Monate',
+      polish = false,
+      german = true;
 
   final String brand;
   final String page;
@@ -973,51 +1037,83 @@ class PdfReportLabels {
   final String weeks;
   final String months;
   final bool polish;
+  final bool german;
 
-  String get passport => polish ? 'Paszport Zbiornika' : 'Aquarium Passport';
-  String get inventory =>
-      polish ? 'Obsada i sprzęt' : 'Livestock and equipment';
-  String get history => polish ? 'Historia i trendy' : 'History and trends';
-  String get journal =>
-      polish ? 'Dziennik · ostatnie wpisy' : 'Journal · recent entries';
-  String get event => polish ? 'Typ zdarzenia' : 'Event type';
-  String get description => polish ? 'Opis' : 'Description';
-  String get trends =>
-      polish ? 'Trendy parametrów wody' : 'Water parameter trends';
-  String get footer =>
-      polish ? 'Wygenerowano w aplikacji $brand' : 'Generated in $brand';
-  String omitted(int count) =>
-      polish ? 'Pominięte pozycje: $count' : 'Omitted items: $count';
+  String _localize(String polish, String english, String german) => this.german
+      ? german
+      : this.polish
+      ? polish
+      : english;
+
+  String get passport =>
+      _localize('Paszport Zbiornika', 'Aquarium Passport', 'Aquarium-Pass');
+  String get inventory => _localize(
+    'Obsada i sprzęt',
+    'Livestock and equipment',
+    'Besatz und Technik',
+  );
+  String get history => _localize(
+    'Historia i trendy',
+    'History and trends',
+    'Verlauf und Trends',
+  );
+  String get journal => _localize(
+    'Dziennik · ostatnie wpisy',
+    'Journal · recent entries',
+    'Tagebuch · letzte Einträge',
+  );
+  String get event => _localize('Typ zdarzenia', 'Event type', 'Ereignistyp');
+  String get description => _localize('Opis', 'Description', 'Beschreibung');
+  String get trends => _localize(
+    'Trendy parametrów wody',
+    'Water parameter trends',
+    'Trends der Wasserwerte',
+  );
+  String get footer => _localize(
+    'Wygenerowano w aplikacji $brand',
+    'Generated in $brand',
+    'Mit der App $brand erstellt',
+  );
+  String get bubblesPerSecond => _localize('bąb./s', 'bubbles/s', 'Blasen/s');
+  String omitted(int count) => _localize(
+    'Pominięte pozycje: $count',
+    'Omitted items: $count',
+    'Ausgelassene Einträge: $count',
+  );
 
   String localizedAquariumType(String value) {
     final normalized = value.trim().toLowerCase();
     if (normalized.contains('brackish') ||
         normalized.contains('slonaw') ||
         normalized.contains('słonaw')) {
-      return polish ? 'Słonawowodne' : 'Brackish';
+      return _localize('Słonawowodne', 'Brackish', 'Brackwasser');
     }
     if (normalized.contains('marine') ||
         normalized.contains('salt') ||
         normalized.contains('morsk')) {
-      return polish ? 'Morskie' : 'Marine';
+      return _localize('Morskie', 'Marine', 'Meerwasser');
     }
     if (normalized.contains('shrimp') || normalized.contains('krewet')) {
-      return polish ? 'Krewetkarium' : 'Shrimp tank';
+      return _localize('Krewetkarium', 'Shrimp tank', 'Garnelenaquarium');
     }
     if (normalized.contains('plant') || normalized.contains('roślin')) {
-      return polish ? 'Roślinne / holenderskie' : 'Planted / Dutch';
+      return _localize(
+        'Roślinne / holenderskie',
+        'Planted / Dutch',
+        'Pflanzenaquarium / Holland-Stil',
+      );
     }
     if (normalized.contains('biotope') || normalized.contains('biotop')) {
-      return polish ? 'Biotopowe' : 'Biotope';
+      return _localize('Biotopowe', 'Biotope', 'Biotop');
     }
-    if (normalized.isEmpty) return polish ? 'Inne' : 'Other';
+    if (normalized.isEmpty) return _localize('Inne', 'Other', 'Sonstiges');
     if (normalized.contains('freshwater') ||
         normalized.contains('fresh water') ||
         normalized.contains('tropikal') ||
         normalized.contains('słodkow') ||
         normalized.contains('slodkow')) {
-      return polish ? 'Słodkowodne' : 'Freshwater';
+      return _localize('Słodkowodne', 'Freshwater', 'Süßwasser');
     }
-    return polish ? 'Inne' : 'Other';
+    return _localize('Inne', 'Other', 'Sonstiges');
   }
 }
