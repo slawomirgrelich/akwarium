@@ -73,6 +73,10 @@ void main() {
       );
 
       final today = days(snapshot).first;
+      expect(
+        fertilizerWidgetLink(Uri.parse(snapshot['scheduleUri'] as String)),
+        NotificationDeepLink.fertilizerSchedule(_tank.id),
+      );
       expect(days(snapshot), hasLength(fertilizerWidgetDays));
       expect(today['date'], '2025-03-10');
       expect(today['status'], 'due');
@@ -246,13 +250,30 @@ void main() {
   );
 
   testWidgets(
-    'iOS makes no home_widget calls',
+    'iOS publishes and clears shared data without Android alarms',
     (tester) async {
       final calls = _mockHomeWidget();
-      await FertilizerWidgetService().publish(const {});
-      await FertilizerWidgetService().clear();
+      final service = FertilizerWidgetService();
+      await service.publish({'tankName': _tank.name});
+      expect(_lastPublished(calls)['tankName'], _tank.name);
+      await service.clear();
 
-      expect(calls, isEmpty);
+      expect(calls.map((call) => call.method), [
+        'saveWidgetData',
+        'updateWidget',
+        'saveWidgetData',
+        'updateWidget',
+      ]);
+      for (final call in calls) {
+        final args = call.arguments as Map;
+        if (call.method == 'saveWidgetData') {
+          expect(args['appGroupId'], 'group.com.slawek.grelich.akwarium');
+          expect(args['id'], 'fertilizer_widget');
+        } else {
+          expect(args['ios'], 'FertilizerWidget');
+        }
+      }
+      expect((calls[2].arguments as Map)['data'], isNull);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );

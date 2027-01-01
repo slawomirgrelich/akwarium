@@ -141,6 +141,9 @@ Map<String, Object?> buildFertilizerWidgetSnapshot({
   return {
     ...texts,
     'tankName': tank.name,
+    'scheduleUri': fertilizerWidgetUri(
+      NotificationDeepLink.fertilizerSchedule(tank.id),
+    ).toString(),
     'launchUri': fertilizerWidgetUri(
       NotificationDeepLink(NotificationDeepLinkKind.fertilizingToday, tank.id),
     ).toString(),
