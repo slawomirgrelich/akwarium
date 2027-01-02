@@ -658,43 +658,33 @@ void main() {
       },
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('pl'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: ElevatedButton(
-              onPressed: () => service.checkAndPrompt(context),
-              child: const Text('Sprawdź'),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('Sprawdź'));
+    await tester.pumpWidget(_gatedApp(service));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aktualizuj'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
     expect(find.text('Spróbuj ponownie'), findsOneWidget);
 
     await tester.tap(find.text('Spróbuj ponownie'));
     await tester.pumpAndSettle();
 
     expect(completionAttempts, 2);
-    expect(find.text('Wymagana aktualizacja'), findsNothing);
+    // Installing restarts the app; until then the block stays.
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
   });
 
-  testWidgets('forced update remains blocking until store opens', (
+  testWidgets('forced update stays on screen despite cooldown and store', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    final now = DateTime(2026, 6, 1);
+    SharedPreferences.setMockInitialValues({
+      AppUpdateService.lastCheckKey: now.millisecondsSinceEpoch,
+    });
     final preferences = await SharedPreferences.getInstance();
     var launchAttempts = 0;
     final service = AppUpdateService(
       preferences: preferences,
+      now: () => now,
       isSupported: () => true,
       loadInstalledVersion: () async =>
           const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
@@ -709,42 +699,133 @@ void main() {
         return launchAttempts > 1;
       },
     );
+    final navigator = GlobalKey<NavigatorState>();
+
+    await tester.pumpWidget(_gatedApp(service, navigatorKey: navigator));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+    expect(find.text('Później'), findsNothing);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+
+    await tester.tap(find.text('Aktualizuj'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nie udało się'), findsOneWidget);
+
+    await tester.tap(find.text('Spróbuj ponownie'));
+    await tester.pumpAndSettle();
+    expect(launchAttempts, 2);
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+
+    // Login redirects and deep links must not remove or cover the block.
+    for (final navigate in <void Function()>[
+      () => navigator.currentState!.pushReplacement(_page('replaced')),
+      () => navigator.currentState!.push(_page('pushed')),
+      () => navigator.currentState!.pushAndRemoveUntil(
+        _page('reset'),
+        (_) => false,
+      ),
+      () => navigator.currentState!.pop(),
+    ]) {
+      navigate();
+      await tester.pumpAndSettle();
+      expect(find.text('Wymagana aktualizacja').hitTestable(), findsOneWidget);
+    }
+  });
+
+  testWidgets('forced update returns after restart, also offline', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    var installedBuild = 23;
+    AppUpdateService service(UpdateConfigLoader loadRemoteConfig) =>
+        AppUpdateService(
+          preferences: preferences,
+          isSupported: () => true,
+          loadInstalledVersion: () async => InstalledAppVersion(
+            versionName: '1.0.2',
+            buildNumber: installedBuild,
+          ),
+          loadRemoteConfig: loadRemoteConfig,
+        );
+    Future<AppUpdateConfig?> offline() async => throw StateError('offline');
+
+    await service(
+      () async => const AppUpdateConfig(
+        latestVersionCode: 24,
+        latestVersionName: '1.0.3',
+        forceUpdate: true,
+      ),
+    ).checkRequiredUpdate();
+    await tester.pumpWidget(_gatedApp(service(offline), key: UniqueKey()));
+    await tester.pumpAndSettle();
+    expect(find.text('Wymagana aktualizacja'), findsOneWidget);
+
+    installedBuild = 24;
+    await tester.pumpWidget(_gatedApp(service(offline), key: UniqueKey()));
+    await tester.pumpAndSettle();
+    expect(find.text('Wymagana aktualizacja'), findsNothing);
+  });
+
+  testWidgets('resume finds a newly forced update; optional keeps cooldown', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 6, 1);
+    SharedPreferences.setMockInitialValues({
+      AppUpdateService.lastCheckKey: now.millisecondsSinceEpoch,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    var force = false;
+    var playChecks = 0;
+    final service = AppUpdateService(
+      preferences: preferences,
+      now: () => now,
+      isSupported: () => true,
+      loadInstalledVersion: () async =>
+          const InstalledAppVersion(versionName: '1.0.2', buildNumber: 23),
+      checkForUpdate: () async {
+        playChecks++;
+        return _availableUpdate(build: 24);
+      },
+      loadRemoteConfig: () async => AppUpdateConfig(
+        latestVersionCode: 24,
+        latestVersionName: '1.0.3',
+        forceUpdate: force,
+      ),
+    );
+    AppUpdateCheckResult? result;
 
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('pl'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+      _gatedApp(
+        service,
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
-              onPressed: () => service.checkAndPrompt(context),
+              onPressed: () async =>
+                  result = await service.checkAndPrompt(context),
               child: const Text('Sprawdź'),
             ),
           ),
         ),
       ),
     );
-
     await tester.tap(find.text('Sprawdź'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aktualizuj'));
+
+    expect(result?.skippedReason, 'cooldown');
+    expect(playChecks, 0);
+    expect(find.text('Dostępna nowa wersja'), findsNothing);
+
+    force = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
     expect(find.text('Wymagana aktualizacja'), findsOneWidget);
-    expect(
-      find.text(
-        'Nie udało się uruchomić aktualizacji. Sprawdź Google Play i spróbuj ponownie.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Spróbuj ponownie'), findsOneWidget);
-
-    await tester.tap(find.text('Spróbuj ponownie'));
-    await tester.pumpAndSettle();
-
-    expect(launchAttempts, 2);
-    expect(find.text('Wymagana aktualizacja'), findsNothing);
   });
 
   testWidgets('resume completes a previously downloaded flexible update', (
@@ -941,6 +1022,27 @@ class _NoProfileStore implements ReviewPromptProfileStore {
   @override
   Future<void> save(ReviewPromptState state) async {}
 }
+
+Widget _gatedApp(
+  AppUpdateService service, {
+  Widget home = const Scaffold(),
+  GlobalKey<NavigatorState>? navigatorKey,
+  Key? key,
+}) => ForcedUpdateGate(
+  key: key,
+  service: service,
+  builder: (observer) => MaterialApp(
+    navigatorKey: navigatorKey,
+    navigatorObservers: [observer],
+    locale: const Locale('pl'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: home,
+  ),
+);
+
+Route<void> _page(String text) =>
+    MaterialPageRoute<void>(builder: (_) => Scaffold(body: Text(text)));
 
 AppUpdateInfo _availableUpdate({
   required int build,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -17,8 +18,9 @@ typedef ImmediateUpdateStarter = Future<AppUpdateResult> Function();
 typedef UpdateCompleter = Future<void> Function();
 typedef InstalledVersionLoader = Future<InstalledAppVersion> Function();
 typedef UpdateConfigLoader = Future<AppUpdateConfig?> Function();
-typedef UpdateConfigDocumentReader =
-    Future<Map<String, dynamic>?> Function(String documentId);
+typedef UpdateConfigDocumentReader = Future<Map<String, dynamic>?> Function(
+  String documentId,
+);
 typedef UpdateStoreLauncher = Future<bool> Function(Uri uri);
 
 enum AppUpdateSource { play, firestore }
@@ -198,6 +200,7 @@ class AppUpdateService {
   static const lastCheckKey = 'app_update_last_check_at';
   static const dismissedBuildKey = 'app_update_dismissed_build';
   static const dismissedAtKey = 'app_update_dismissed_at';
+  static const requiredUpdateKey = 'app_update_required_config';
   static const checkInterval = Duration(hours: 24);
   static const dismissInterval = Duration(days: 3);
   static const sourceTimeout = Duration(seconds: 10);
@@ -219,6 +222,14 @@ class AppUpdateService {
   bool _needsCompletionCheck = false;
   int? _promptedBuildThisSession;
   StreamSubscription<InstallStatus>? _statusSubscription;
+  final _requiredUpdate = ValueNotifier<AppUpdateCandidate?>(null);
+  Future<(InstalledAppVersion, AppUpdateSourceResult<AppUpdateConfig>)>?
+  _requiredCheck;
+  InstalledAppVersion? _installed;
+
+  /// Set while the installed build must not be used anymore.
+  /// [ForcedUpdateGate] shows the blocking dialog for it.
+  ValueListenable<AppUpdateCandidate?> get requiredUpdate => _requiredUpdate;
 
   static bool shouldCheck({
     required DateTime now,
@@ -355,19 +366,32 @@ class AppUpdateService {
       }
       return result;
     }
-    if (!forceCheck && _checkedThisSession) {
-      return const AppUpdateCheckResult(
-        state: AppUpdateCheckState.skipped,
-        play: AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
-        firestore: AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
-        skippedReason: 'checked-this-session',
-      );
-    }
 
     _checkInProgress = true;
     try {
       final preferences =
           this.preferences ?? await SharedPreferences.getInstance();
+      // A forced update is decided first; the limits below are only for
+      // optional updates.
+      final (installed, firestore) = await _refreshRequiredUpdate();
+      final required = _requiredUpdate.value;
+      if (required != null) {
+        return AppUpdateCheckResult(
+          state: AppUpdateCheckState.updateAvailable,
+          play: const AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+          firestore: firestore,
+          candidate: required,
+          installed: installed,
+        );
+      }
+      if (!forceCheck && _checkedThisSession) {
+        return const AppUpdateCheckResult(
+          state: AppUpdateCheckState.skipped,
+          play: AppUpdateSourceResult<AppUpdateInfo>.notChecked(),
+          firestore: AppUpdateSourceResult<AppUpdateConfig>.notChecked(),
+          skippedReason: 'checked-this-session',
+        );
+      }
       final now = _now();
       final lastCheck = _dateFromMilliseconds(preferences.getInt(lastCheckKey));
       if (!forceCheck && !shouldCheck(now: now, lastCheck: lastCheck)) {
@@ -384,12 +408,9 @@ class AppUpdateService {
         );
       }
 
-      final installed = await _loadInstalledVersion();
-      final firestoreCheck = _tryConfigCheck();
       final play = _isIos()
           ? const AppUpdateSourceResult<AppUpdateInfo>.notChecked()
           : await _tryPlayCheck(installed);
-      final firestore = await firestoreCheck;
       final playInfo = play.value;
       final config = firestore.value;
       final candidate = selectCandidate(
@@ -452,24 +473,14 @@ class AppUpdateService {
       }
       if (!context.mounted) return result;
 
-      var retrying = false;
       if (candidate.playInfo?.installStatus == InstallStatus.downloaded) {
         final outcome = await startUpdate(candidate);
-        if (outcome != AppUpdateStartOutcome.failed) {
-          return result;
-        }
-        if (!candidate.forceUpdate && context.mounted) {
+        if (outcome == AppUpdateStartOutcome.failed && context.mounted) {
           _showStartFailure(context, candidate);
-          return result;
         }
-        retrying = true;
+        return result;
       }
-      if (completionOnly) {
-        if (candidate.playInfo?.installStatus != InstallStatus.downloaded ||
-            !candidate.forceUpdate) {
-          return result;
-        }
-      }
+      if (completionOnly) return result;
 
       final dismissedBuild = preferences.getInt(dismissedBuildKey);
       final dismissedAt = _dateFromMilliseconds(
@@ -481,7 +492,6 @@ class AppUpdateService {
                 dismissedBuild: dismissedBuild,
                 dismissedAt: dismissedAt,
                 now: now,
-                forceUpdate: candidate.forceUpdate,
               ) ||
               _promptedBuildThisSession == candidate.buildNumber)) {
         debugPrint(
@@ -492,39 +502,20 @@ class AppUpdateService {
       }
 
       _promptedBuildThisSession = candidate.buildNumber;
-      while (true) {
-        if (!context.mounted) break;
-        final shouldUpdate = await _showUpdateSheet(
-          context,
-          candidate,
-          retrying: retrying,
-        );
-        if (!context.mounted) break;
-        if (shouldUpdate != true) {
-          if (candidate.forceUpdate) {
-            retrying = true;
-            continue;
-          }
-          await preferences.setInt(dismissedBuildKey, candidate.buildNumber);
-          await preferences.setInt(
-            dismissedAtKey,
-            _now().millisecondsSinceEpoch,
-          );
-          break;
-        }
-
-        final outcome = await startUpdate(candidate);
-        if (!context.mounted) break;
-        if (outcome != AppUpdateStartOutcome.failed) {
-          _showStartOutcome(context, outcome);
-          break;
-        }
-        if (candidate.forceUpdate) {
-          retrying = true;
-          continue;
-        }
+      if (!context.mounted) return result;
+      final shouldUpdate = await _showUpdateSheet(context, candidate);
+      if (!context.mounted) return result;
+      if (shouldUpdate != true) {
+        await preferences.setInt(dismissedBuildKey, candidate.buildNumber);
+        await preferences.setInt(dismissedAtKey, _now().millisecondsSinceEpoch);
+        return result;
+      }
+      final outcome = await startUpdate(candidate);
+      if (!context.mounted) return result;
+      if (outcome == AppUpdateStartOutcome.failed) {
         _showStartFailure(context, candidate);
-        break;
+      } else {
+        _showStartOutcome(context, outcome);
       }
       return result;
     } on Object catch (error, stackTrace) {
@@ -541,6 +532,103 @@ class AppUpdateService {
     } finally {
       _checkInProgress = false;
     }
+  }
+
+  /// Blocks the app when the config forces a newer build. Neither the cooldown
+  /// nor a dismissed optional prompt applies.
+  Future<void> checkRequiredUpdate() async {
+    if (!_isSupported()) return;
+    try {
+      await _refreshRequiredUpdate();
+    } on Object catch (error, stackTrace) {
+      _reportFailure('required update check failed', error, stackTrace);
+    }
+  }
+
+  // Concurrent callers (app start, dashboard) share one config read.
+  Future<(InstalledAppVersion, AppUpdateSourceResult<AppUpdateConfig>)>
+  _refreshRequiredUpdate() => _requiredCheck ??= _readRequiredUpdate()
+      .whenComplete(() => _requiredCheck = null);
+
+  Future<(InstalledAppVersion, AppUpdateSourceResult<AppUpdateConfig>)>
+  _readRequiredUpdate() async {
+    final preferences =
+        this.preferences ?? await SharedPreferences.getInstance();
+    final installed = _installed = await _loadInstalledVersion();
+    // A block seen before applies at once, even if Firestore is slow or offline.
+    final stored = _storedRequiredConfig(preferences);
+    if (stored != null) _applyRequiredConfig(installed, stored);
+
+    final firestore = await _tryConfigCheck();
+    if (firestore.state != AppUpdateSourceState.failed) {
+      _applyRequiredConfig(installed, firestore.value);
+      await _storeRequiredConfig(preferences);
+    }
+    return (installed, firestore);
+  }
+
+  void _applyRequiredConfig(
+    InstalledAppVersion installed,
+    AppUpdateConfig? config,
+  ) {
+    _requiredUpdate.value = config?.forceUpdate == true
+        ? selectCandidate(installed: installed, playInfo: null, config: config)
+        : null;
+  }
+
+  Future<void> _storeRequiredConfig(SharedPreferences preferences) async {
+    final required = _requiredUpdate.value;
+    if (required == null) {
+      await preferences.remove(requiredUpdateKey);
+      return;
+    }
+    await preferences.setString(
+      requiredUpdateKey,
+      jsonEncode({
+        'latestVersionCode': required.buildNumber,
+        'latestVersionName': required.versionName,
+        'changelog': required.changelog,
+        'forceUpdate': true,
+        'storeUrl': required.storeUrl,
+      }),
+    );
+  }
+
+  static AppUpdateConfig? _storedRequiredConfig(SharedPreferences preferences) {
+    final raw = preferences.getString(requiredUpdateKey);
+    if (raw == null) return null;
+    try {
+      return AppUpdateConfig.fromMap(jsonDecode(raw) as Map<String, dynamic>);
+    } on Object catch (error) {
+      debugPrint('Stored required app update is unreadable: $error');
+      return null;
+    }
+  }
+
+  /// Starts the update required by [requiredUpdate]. Google Play is asked only
+  /// now, so showing the block never waits for it.
+  Future<AppUpdateStartOutcome> startRequiredUpdate() async {
+    final required = _requiredUpdate.value;
+    final installed = _installed;
+    if (required == null || installed == null) {
+      return AppUpdateStartOutcome.failed;
+    }
+    final playInfo = _isIos() ? null : (await _tryPlayCheck(installed)).value;
+    return startUpdate(
+      AppUpdateCandidate(
+        buildNumber: required.buildNumber,
+        versionName: required.versionName,
+        changelog: required.changelog,
+        forceUpdate: true,
+        source: required.source,
+        storeUrl: required.storeUrl,
+        playInfo: selectCandidate(
+          installed: installed,
+          playInfo: playInfo,
+          config: null,
+        )?.playInfo,
+      ),
+    );
   }
 
   Future<AppUpdateSourceResult<AppUpdateInfo>> _tryPlayCheck(
@@ -622,17 +710,19 @@ class AppUpdateService {
     }
   }
 
+  String _outcomeMessage(
+    AppLocalizations l10n,
+    AppUpdateStartOutcome outcome,
+  ) => switch (outcome) {
+    AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
+    AppUpdateStartOutcome.storeOpened =>
+      _isIos() ? l10n.appUpdateStoreOpenedAppStore : l10n.appUpdateStoreOpened,
+    AppUpdateStartOutcome.failed =>
+      _isIos() ? l10n.appUpdateStartFailedAppStore : l10n.appUpdateStartFailed,
+  };
+
   void _showStartOutcome(BuildContext context, AppUpdateStartOutcome outcome) {
-    final l10n = AppLocalizations.of(context)!;
-    final message = switch (outcome) {
-      AppUpdateStartOutcome.flexibleStarted => l10n.appUpdateDownloading,
-      AppUpdateStartOutcome.storeOpened => _isIos()
-          ? l10n.appUpdateStoreOpenedAppStore
-          : l10n.appUpdateStoreOpened,
-      AppUpdateStartOutcome.failed => _isIos()
-          ? l10n.appUpdateStartFailedAppStore
-          : l10n.appUpdateStartFailed,
-    };
+    final message = _outcomeMessage(AppLocalizations.of(context)!, outcome);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -669,165 +759,19 @@ class AppUpdateService {
 
   Future<bool?> _showUpdateSheet(
     BuildContext context,
-    AppUpdateCandidate candidate, {
-    bool retrying = false,
-  }) {
-    final l10n = AppLocalizations.of(context)!;
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: !candidate.forceUpdate,
-      enableDrag: !candidate.forceUpdate,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        final colors = Theme.of(context).colorScheme;
-        final version = candidate.versionName.trim().isEmpty
-            ? l10n.appUpdateBuild(candidate.buildNumber)
-            : candidate.versionName;
-        return SafeArea(
-          child: Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: BoxDecoration(
-              color: const Color(0xFF071924),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: const Color(0xFF22D3EE).withValues(alpha: 0.45),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF14B8A6).withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: const Icon(
-                        Icons.system_update_alt,
-                        color: Color(0xFF22D3EE),
-                        size: 27,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            candidate.forceUpdate
-                                ? l10n.appUpdateRequiredTitle
-                                : l10n.appUpdateTitle,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            l10n.appUpdateVersion(version),
-                            style: const TextStyle(
-                              color: Color(0xFF67E8F9),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  candidate.forceUpdate
-                      ? l10n.appUpdateRequiredDescription
-                      : l10n.appUpdateDescription,
-                  style: const TextStyle(color: Color(0xFFCBD5E1), height: 1.4),
-                ),
-                if (candidate.changelog.trim().isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    constraints: const BoxConstraints(maxHeight: 150),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0B2230),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Text(
-                        candidate.changelog,
-                        style: const TextStyle(
-                          color: Color(0xFFE2E8F0),
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (retrying) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    _isIos()
-                        ? l10n.appUpdateStartFailedAppStore
-                        : l10n.appUpdateStartFailed,
-                    style: const TextStyle(
-                      color: Color(0xFFFCA5A5),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                if (!candidate.forceUpdate)
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(
-                      l10n.laterAction,
-                      style: const TextStyle(color: Color(0xFFCBD5E1)),
-                    ),
-                  ),
-                FilledButton.icon(
-                  onPressed: () => Navigator.pop(context, true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.system_update_alt),
-                  label: Text(retrying ? l10n.retry : l10n.updateNowAction),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
+    AppUpdateCandidate candidate,
+  ) => showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => SafeArea(
+      child: _UpdateCard(
+        candidate: candidate,
+        onLater: () => Navigator.pop(context, false),
+        onUpdate: () => Navigator.pop(context, true),
+      ),
+    ),
+  );
 
   Future<AppUpdateStartOutcome> startUpdate(
     AppUpdateCandidate candidate,
@@ -1004,5 +948,334 @@ class AppUpdateService {
       );
     }
     return null;
+  }
+}
+
+/// Wraps the app so a forced update blocks every screen, including login. The
+/// config is read at start and after each resume until it asks for a block.
+class ForcedUpdateGate extends StatefulWidget {
+  const ForcedUpdateGate({
+    required this.service,
+    required this.builder,
+    super.key,
+  });
+
+  final AppUpdateService service;
+
+  /// Builds the app; [observer] must be in its `navigatorObservers`.
+  final Widget Function(NavigatorObserver observer) builder;
+
+  @override
+  State<ForcedUpdateGate> createState() => _ForcedUpdateGateState();
+}
+
+class _ForcedUpdateGateState extends State<ForcedUpdateGate>
+    with WidgetsBindingObserver {
+  late final _observer = _RequiredUpdateNavigatorObserver(widget.service);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.service.requiredUpdate.addListener(_observer.scheduleSync);
+    unawaited(widget.service.checkRequiredUpdate());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.service.requiredUpdate.value == null) {
+      unawaited(widget.service.checkRequiredUpdate());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.service.requiredUpdate.removeListener(_observer.scheduleSync);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_observer);
+}
+
+/// Keeps the blocking dialog as the top route. `pushReplacement` after login,
+/// `pushNamedAndRemoveUntil` or a stray `pop` would otherwise remove it.
+class _RequiredUpdateNavigatorObserver extends NavigatorObserver {
+  _RequiredUpdateNavigatorObserver(this.service);
+
+  final AppUpdateService service;
+  Route<void>? _dialog;
+  bool _syncScheduled = false;
+
+  void scheduleSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    // The navigator cannot be changed while it is reporting a change.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      _sync();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _sync() {
+    final navigator = this.navigator;
+    if (navigator == null) return;
+    final required = service.requiredUpdate.value != null;
+    final dialog = _dialog;
+    if (required && dialog != null && dialog.isCurrent) return;
+    _dialog = null;
+    if (dialog != null && dialog.isActive) navigator.removeRoute(dialog);
+    if (!required) return;
+    final route = DialogRoute<void>(
+      context: navigator.context,
+      barrierDismissible: false,
+      barrierColor: Colors.black87,
+      builder: (_) => _RequiredUpdateDialog(service: service),
+    );
+    _dialog = route;
+    unawaited(navigator.push(route));
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      scheduleSync();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      scheduleSync();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      scheduleSync();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      scheduleSync();
+}
+
+class _RequiredUpdateDialog extends StatefulWidget {
+  const _RequiredUpdateDialog({required this.service});
+
+  final AppUpdateService service;
+
+  @override
+  State<_RequiredUpdateDialog> createState() => _RequiredUpdateDialogState();
+}
+
+class _RequiredUpdateDialogState extends State<_RequiredUpdateDialog> {
+  AppUpdateStartOutcome? _outcome;
+  bool _busy = false;
+
+  Future<void> _update() async {
+    setState(() => _busy = true);
+    final outcome = await widget.service.startRequiredUpdate();
+    if (!mounted) return;
+    // The dialog stays: only a newer installed build lifts the block.
+    setState(() {
+      _busy = false;
+      _outcome = outcome;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    child: Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.zero,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SingleChildScrollView(
+          child: ValueListenableBuilder<AppUpdateCandidate?>(
+            valueListenable: widget.service.requiredUpdate,
+            builder: (context, candidate, _) {
+              if (candidate == null) return const SizedBox.shrink();
+              final outcome = _outcome;
+              return _UpdateCard(
+                candidate: candidate,
+                onUpdate: _busy ? null : _update,
+                status: outcome == null
+                    ? null
+                    : widget.service._outcomeMessage(
+                        AppLocalizations.of(context)!,
+                        outcome,
+                      ),
+                failed: outcome == AppUpdateStartOutcome.failed,
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Update details. Without [onLater] the update cannot be postponed.
+class _UpdateCard extends StatelessWidget {
+  const _UpdateCard({
+    required this.candidate,
+    required this.onUpdate,
+    this.onLater,
+    this.status,
+    this.failed = false,
+  });
+
+  final AppUpdateCandidate candidate;
+  final VoidCallback? onUpdate;
+  final VoidCallback? onLater;
+  final String? status;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final version = candidate.versionName.trim().isEmpty
+        ? l10n.appUpdateBuild(candidate.buildNumber)
+        : candidate.versionName;
+    return Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF071924),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFF22D3EE).withValues(alpha: 0.45),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (onLater != null) ...[
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF14B8A6).withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(
+                  Icons.system_update_alt,
+                  color: Color(0xFF22D3EE),
+                  size: 27,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      candidate.forceUpdate
+                          ? l10n.appUpdateRequiredTitle
+                          : l10n.appUpdateTitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.appUpdateVersion(version),
+                      style: const TextStyle(
+                        color: Color(0xFF67E8F9),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            candidate.forceUpdate
+                ? l10n.appUpdateRequiredDescription
+                : l10n.appUpdateDescription,
+            style: const TextStyle(color: Color(0xFFCBD5E1), height: 1.4),
+          ),
+          if (candidate.changelog.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 150),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0B2230),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SingleChildScrollView(
+                child: Text(
+                  candidate.changelog,
+                  style: const TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (status case final message?) ...[
+            const SizedBox(height: 14),
+            Text(
+              message,
+              style: TextStyle(
+                color: failed
+                    ? const Color(0xFFFCA5A5)
+                    : const Color(0xFF67E8F9),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          if (onLater case final later?)
+            TextButton(
+              onPressed: later,
+              child: Text(
+                l10n.laterAction,
+                style: const TextStyle(color: Color(0xFFCBD5E1)),
+              ),
+            ),
+          FilledButton.icon(
+            onPressed: onUpdate,
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.system_update_alt),
+            label: Text(failed ? l10n.retry : l10n.updateNowAction),
+          ),
+        ],
+      ),
+    );
   }
 }

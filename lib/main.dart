@@ -510,13 +510,16 @@ class AkwarystaProApp extends StatelessWidget {
   }
 
   Widget _buildApp(BuildContext context, bool firebaseReady) {
-    return MaterialApp(
+    final locale = context.watch<LocaleController>().locale;
+    final themeMode = context.watch<ThemeController>().themeMode;
+    Widget app(List<NavigatorObserver> observers) => MaterialApp(
       title: 'Akwarysta PRO',
       debugShowCheckedModeBanner: false,
-      locale: context.watch<LocaleController>().locale,
+      navigatorObservers: observers,
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      themeMode: context.watch<ThemeController>().themeMode,
+      themeMode: themeMode,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       home: firebaseReady
@@ -526,6 +529,12 @@ class AkwarystaProApp extends StatelessWidget {
         '/login': (_) => const LoginScreen(),
         '/dashboard': (_) => const MainShell(),
       },
+    );
+    // The update config lives in Firestore.
+    if (!firebaseReady) return app(const []);
+    return ForcedUpdateGate(
+      service: AppUpdateService.instance,
+      builder: (observer) => app([observer]),
     );
   }
 }
